@@ -8,7 +8,7 @@ Everything to paste into App Store Connect for the iPhone app, and the steps to 
    Run the app from Xcode once and finish, edit and reorder a few tasks first, so every field has been created in Development.
 2. **Create the app** in [App Store Connect](https://appstoreconnect.apple.com) → Apps → **+** → New App:
    - Platform: iOS
-   - Name: **Finito** (if it's taken, try *Finito: One Task at a Time*)
+   - Name: **Finito Daily** ("Finito" alone is taken on the App Store; the home-screen name is still Finito)
    - Primary language: English (U.K.) or English (U.S.)
    - Bundle ID: `app.finito.Finito`
    - SKU: `finito-ios`
@@ -29,7 +29,7 @@ The build already declares that it uses no non-exempt encryption (`ITSAppUsesNon
 
 | Field | Value |
 | --- | --- |
-| Name | Finito |
+| Name | Finito Daily |
 | Subtitle (30) | One task at a time |
 | Category | Productivity (secondary: Lifestyle) |
 | Age rating | 4+ (answer "None" to every question) |
