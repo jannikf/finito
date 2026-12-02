@@ -87,7 +87,7 @@ to do,todo,tasks,checklist,focus,daily,planner,simple,list,productivity,habit,do
 
 ## Screenshots
 
-Upload the five in [`screenshots/iphone-6.9`](screenshots/iphone-6.9), in order. They're 1320 × 2868, the 6.9-inch size; App Store Connect scales them down for smaller iPhones.
+Upload the five in [`screenshots/iphone-6.3`](screenshots/iphone-6.3), in order, under **App Previews and Screenshots → iPhone with Dynamic Island (medium display)**. They're 1206 × 2622, from the iPhone 17 Pro, which is the size App Store Connect asks for.
 
 | File | Shows |
 | --- | --- |
@@ -97,7 +97,7 @@ Upload the five in [`screenshots/iphone-6.9`](screenshots/iphone-6.9), in order.
 | `04-crowded.png` | Ten tasks: Gazza begs for mercy |
 | `05-dark.png` | Today in dark mode |
 
-To retake them, build Release for the iPhone 17 Pro Max simulator and launch with `-FinitoDemo` (add `-FinitoShowTray`, `-FinitoCleared` or `-FinitoCrowded`, and `-appearance light` or `dark`), after `xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100`.
+To retake them, build Release for the iPhone 17 Pro simulator and launch with `-FinitoDemo` (add `-FinitoShowTray`, `-FinitoCleared` or `-FinitoCrowded`, and `-appearance light` or `dark`), after `xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100`.
 
 ## App Review notes
 
