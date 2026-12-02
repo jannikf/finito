@@ -317,9 +317,14 @@ struct MacTodayView: View {
         .transition(.opacity)
         .onChange(of: addFocused) { _, focused in
             // Clicking away keeps what was typed; an empty row goes away.
-            if !focused && drafting {
-                let committed = commitDraft()
-                endDraft(animated: !committed)
+            guard !focused && drafting else { return }
+            if commitDraft() {
+                endDraft(animated: false)
+            } else {
+                // Not until the click is over: the list sits at the bottom of the panel, so
+                // the row leaving moves every task down, and the click (say, on a task's
+                // circle) would end up off its target and do nothing.
+                afterMouseUp { if !addFocused { endDraft() } }
             }
         }
     }
@@ -330,6 +335,19 @@ struct MacTodayView: View {
             drafting = true
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { addFocused = true }
+    }
+
+    /// Runs `action` once the mouse button is up and the click has reached its target.
+    private func afterMouseUp(_ action: @escaping @MainActor () -> Void) {
+        guard NSEvent.pressedMouseButtons != 0 else { action(); return }
+        let box = MonitorBox()
+        box.monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseUp, .rightMouseUp]) { event in
+            if let monitor = box.monitor { NSEvent.removeMonitor(monitor) }
+            box.monitor = nil
+            // After the event has been delivered, so the button under it acts first.
+            DispatchQueue.main.async { action() }
+            return event
+        }
     }
 
     /// Takes the typing row away. When its text has just become a task, it goes at once:
@@ -470,4 +488,9 @@ struct GlyphButton: View {
         .help(help)
         .accessibilityLabel(help)
     }
+}
+
+/// Holds an event monitor so its handler can remove it.
+private final class MonitorBox {
+    var monitor: Any?
 }

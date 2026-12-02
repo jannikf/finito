@@ -53,6 +53,27 @@ final class PanelEditingUITests: XCTestCase {
         app.terminate()
     }
 
+    /// Return keeps an empty row for the next task. Clicking a task's circle straight after
+    /// must finish it the first time, even though that click also ends typing.
+    func testFirstClickFinishesATaskJustAdded() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FinitoDemo", "-FinitoEmpty", "-FinitoShowPanel", "-panelPinned", "YES"]
+        app.launch()
+        let add = app.buttons["addTaskButton"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        add.click()
+        let field = app.textFields["addTaskField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 2))
+        field.typeText("First task\r")
+
+        let complete = app.buttons["Complete First task"]
+        XCTAssertTrue(complete.waitForExistence(timeout: 2))
+        complete.click()
+        XCTAssertTrue(app.descendants(matching: .any)["Today’s tray, 1 done today"].waitForExistence(timeout: 3),
+                      "one click should finish the task")
+        app.terminate()
+    }
+
     func testEditingUpNextDoesNotMoveTheList() throws {
         let app = launch()
         let upNext = app.staticTexts["Call Mom"]
