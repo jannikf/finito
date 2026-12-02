@@ -48,6 +48,27 @@ final class FinitoUITests: XCTestCase {
         XCTAssertTrue(app.buttons["complete-Buy flowers"].exists)
     }
 
+    /// Return keeps the typing row for the next task. Tapping a task's circle straight after
+    /// must finish it the first time.
+    func testFirstTapFinishesATaskJustAdded() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FinitoDemo", "-FinitoEmpty"]
+        app.launch()
+        Thread.sleep(forTimeInterval: 1.5)
+
+        app.buttons["addTaskButton"].tap()
+        let field = app.textFields["addTaskField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 2))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 2))
+        Thread.sleep(forTimeInterval: 0.6)
+        field.typeText("First task\n")
+
+        let complete = app.buttons["complete-First task"]
+        XCTAssertTrue(complete.waitForExistence(timeout: 2))
+        complete.tap()
+        XCTAssertTrue(tray(app, 1).waitForExistence(timeout: 3), "one tap should finish the task")
+    }
+
     /// Finishing a task flies a tile into the tray. The list stays: no full-screen reaction.
     func testFinishingATaskKeepsTheList() {
         let app = XCUIApplication()
