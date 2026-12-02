@@ -37,7 +37,8 @@ The build already declares that it uses no non-exempt encryption (`ITSAppUsesNon
 | Support URL | https://github.com/jannikf/finito/issues |
 | Marketing URL | https://github.com/jannikf/finito |
 | Copyright | 2026 *your name* |
-| Price | Your choice |
+| Price | Free |
+| Availability | Every country except China mainland, which needs separate security and AI-content filings before review |
 
 ## App privacy
 
