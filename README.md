@@ -28,17 +28,17 @@
 - **One thing at a time.** The top task is your Up Next. Everything else waits below it.
 - **Finishing feels good.** A task is struck through, then folds into a tile and drops into today's tray with a click. Clear the list and the tray closes, and a magpie nudges the last tile into place.
 - **Always a step away on the Mac.** Rest the pointer on the right edge of the screen and a side panel slides in. Move away and it slides out again.
-- **Every day starts fresh.** A new day empties the tray onto the Shelf, and unfinished tasks carry over in order.
+- **Every day starts fresh.** A new day empties the tray, and unfinished tasks carry over in order. The past week shows as a strip of tiles under Today's tray, and every earlier day is a tap away, grouped by month.
 - **Private.** Tasks live on your devices and in your own private iCloud database. There's no server and no analytics.
 
 ## Install
 
-- **iPhone:** coming to the App Store.
+- **iPhone:** coming soon to the App Store.
 - **Mac:** download **Finito-x.y.z.dmg** from the [latest release](https://github.com/jannikf/finito/releases/latest), open it and drag **Finito** to **Applications**. It's signed with a Developer ID and notarized by Apple, so it opens without warnings. New versions install themselves: Finito checks once a day and asks first. You can also choose **Check for Updates…** in the menu bar menu or in Settings.
 
 ## Using it
 
-**iPhone.** Type a task and press Return. The keyboard stays up for the next one. Tap the circle to finish a task, tap the text to edit it, drag to reorder, and swipe to remove. Undo appears after each finished task. Tap the tray to see what you've done today, or open the Shelf to look back at past days.
+**iPhone.** Type a task and press Return. The keyboard stays up for the next one. Tap the circle to finish a task, tap the text to edit it, drag to reorder, and swipe to remove. Undo appears after each finished task. Tap the tray, or swipe right, to see what you've done today and the past week; **All days** goes back further.
 
 **Mac.** A menu-bar app with no Dock icon. Rest the pointer on the right edge of any screen and the panel slides in. It closes when the pointer leaves, when you click elsewhere or when you press Esc. The pin button keeps it open. The panel doesn't take keyboard focus until you click into it, so it never steals your typing.
 
@@ -100,9 +100,9 @@ xcodebuild test -scheme Finito -destination 'platform=iOS Simulator,name=iPhone 
 ```
 
 - `FinitoTests` runs on both platforms. It covers store behavior, ordering and sort keys, local-change reporting, merging remote changes, the CloudKit record mapping, and migrating older files.
-- `FinitoMacTests` covers the edge-dwell detector: the dwell timing, ignoring a pointer already parked at the edge, drags, hot corners, and seams between displays.
+- `FinitoMacTests` covers the edge-dwell detector (the dwell timing, ignoring a pointer already parked at the edge, drags, hot corners, and seams between displays) and the drop slots when dragging a task.
 - `FinitoUITests` runs the iPhone flow end to end.
-- `FinitoMacUITests` clicks through the Mac panel and moves the real pointer for about a minute. It checks single-click editing with the caret at the end, saving by clicking elsewhere, that editing Up Next doesn't shift the list, drag to reorder, hold to remove, and adding several tasks in a row. The drag and trash tests need Accessibility access for the test runner and are skipped without it. Close any other running Finito first, or its panel covers the test's.
+- `FinitoMacUITests` clicks through the Mac panel and moves the real pointer for about a minute. It checks single-click editing with the caret at the end, saving by clicking elsewhere, that editing or finishing a task doesn't shift the list, drag to reorder, and hold to remove. The drag and trash tests need Accessibility access for the test runner and are skipped without it. Close any other running Finito first, or its panel covers the test's.
 
 Every push and pull request to `main` builds both apps and runs the unit tests on GitHub Actions.
 
@@ -113,6 +113,8 @@ Every push and pull request to `main` builds both apps and runs the unit tests o
 | `Shared/` | Model, store, CloudKit sync, theme, tray and the click sound. Used by both apps. |
 | `Finito/` | iPhone app and views. |
 | `FinitoMac/App/` | Menu-bar app, edge detection (`EdgeWatcher`), side panel window (`PanelController`). |
-| `FinitoMac/Views/` | Panel contents: Today, rows, Today's tray, Shelf, Settings. |
-| `scripts/`, `signing/` | Mac release script and the Developer ID provisioning profile. |
-| `Brand/` | Logo, mascot and the prompts used to make them. |
+| `FinitoMac/Views/` | Panel contents: Today, rows, dragging to reorder, Today's tray, earlier days, Settings. |
+| `scripts/` | Mac release script. It expects the Developer ID provisioning profile at `signing/Finito_Mac_Developer_ID.provisionprofile`. |
+| `Brand/` | Logo, mascot poses and pattern. |
+| `docs/app-store/` | App Store listing, screenshots and review notes. |
+| `docs/privacy.md` | The privacy policy. |
