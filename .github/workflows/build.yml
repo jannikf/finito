@@ -55,6 +55,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test -scheme Finito -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -parallel-testing-enabled NO \
             -resultBundlePath UIReview.xcresult \
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" | tee ui-review.log | tail -50
       - name: Export screenshots

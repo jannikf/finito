@@ -44,7 +44,7 @@
 
 - Click a task to edit it. The caret starts at the end, and clicking outside saves.
 - Drag a task to reorder it. A placeholder shows where it will land.
-- Hold the trash button to remove a task. A red ring fills while you hold; let go early to cancel.
+- Hold the small eraser to remove a task. A pencilled red ring fills as the title rubs away; let go early to restore it and cancel.
 
 Settings has the reveal delay, how long to hold the trash button, pin, open at login, sound and updates.
 

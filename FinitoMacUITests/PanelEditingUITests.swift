@@ -10,6 +10,30 @@ final class PanelEditingUITests: XCTestCase {
         return app
     }
 
+    /// Window-only captures keep review images limited to disposable demo content.
+    func testNotebookScreens() throws {
+        let app = launch()
+        let completed = app.buttons["completedTasksButton"]
+        XCTAssertTrue(completed.waitForExistence(timeout: 10))
+        func capture(_ name: String) {
+            let attachment = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        capture("mac-today")
+        completed.click()
+        XCTAssertTrue(app.descendants(matching: .any)["completedTasksSummary"].waitForExistence(timeout: 5))
+        capture("mac-completed")
+        app.buttons["Back"].click()
+        let settings = app.buttons["Settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        settings.click()
+        XCTAssertTrue(app.descendants(matching: .any)["Reveal delay"].waitForExistence(timeout: 5))
+        capture("mac-settings")
+        app.terminate()
+    }
+
     func testSingleClickEditsWithCaretAtEndAndClickOutsideSaves() throws {
         let app = launch()
 

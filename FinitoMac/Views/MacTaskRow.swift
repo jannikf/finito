@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// A task in the side panel, drawn as in the Finito sketches: the first task on the Up Next
-/// card, the rest as pencil rows. The trash appears on hover and removes after a hold.
+/// card, the rest as pencil rows. A small eraser appears on hover and removes after a hold.
 struct MacTaskRow: View {
     let task: TaskItem
     let isFirst: Bool
@@ -22,6 +22,8 @@ struct MacTaskRow: View {
     @State private var draft = ""
     @State private var hovering = false
     @State private var holdingDelete = false
+    @State private var eraseProgress: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The circles of the card and of the rows share one centre line.
     private let checkCentre: CGFloat = 27
@@ -47,6 +49,7 @@ struct MacTaskRow: View {
             }
         }
         .contentShape(Rectangle())
+        .transition(.opacity)
         .background(HoverTracker { h in withAnimation(.easeOut(duration: 0.12)) { hovering = h } })
         .contextMenu {
             Button("Edit") { beginEditing() }
@@ -89,6 +92,7 @@ struct MacTaskRow: View {
                 .padding(.leading, checkCentre - 14)
             title
                 .padding(.leading, 9)
+                .padding(.vertical, 10)
             trailingControl
                 .padding(.trailing, 6)
         }
@@ -107,7 +111,7 @@ struct MacTaskRow: View {
         }
     }
 
-    /// The grip while dragged; otherwise the trash, shown on hover.
+    /// The grip while dragged; otherwise the small eraser, shown on hover.
     private var trailingControl: some View {
         Color.clear
             .frame(width: 29, height: 29)
@@ -116,7 +120,7 @@ struct MacTaskRow: View {
                     SketchGlyph(kind: .grip, size: 20)
                 } else if (hovering || holdingDelete) && !isEditing && !isStruck {
                     // Stays visible while held, even if the pointer drifts off the row.
-                    HoldToDeleteButton(onDelete: onDelete) { holding in
+                    HoldToDeleteButton(onDelete: onDelete, onEraseProgress: { eraseProgress = $0 }) { holding in
                         holdingDelete = holding
                         onDeleteHold(holding)
                     }
@@ -174,6 +178,9 @@ struct MacTaskRow: View {
                     .trim(from: 0, to: isStruck ? 1 : 0)
                     .stroke(Theme.ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
             }
+            .mask {
+                PencilErasure(progress: reduceMotion ? 0 : eraseProgress)
+            }
             .contentShape(Rectangle())
             .onTapGesture { beginEditing() }
             .textPointer(!isStruck && !isEditing)
@@ -216,4 +223,31 @@ private struct TextPointer: ViewModifier {
 extension View {
     /// Shows the text (I-beam) pointer while hovering, to signal the text can be edited.
     func textPointer(_ enabled: Bool) -> some View { modifier(TextPointer(enabled: enabled)) }
+}
+
+/// A slightly uneven edge rubs the title out without changing its layout or hit targets.
+/// The mask reverses on early release; Reduce Motion leaves the title intact until removal.
+private struct PencilErasure: Shape {
+    var progress: CGFloat
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let progress = min(1, max(0, progress))
+        guard progress < 1 else { return Path() }
+        guard progress > 0 else { return Path(rect) }
+        let edge = rect.minX + rect.width * progress
+        var path = Path()
+        path.move(to: CGPoint(x: edge, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        for step in stride(from: 12, through: 0, by: -1) {
+            let y = rect.minY + rect.height * CGFloat(step) / 12
+            path.addLine(to: CGPoint(x: min(rect.maxX, edge + (step.isMultiple(of: 2) ? 0 : 1.5)), y: y))
+        }
+        path.closeSubpath()
+        return path
+    }
 }

@@ -170,7 +170,8 @@ struct MacTodayView: View {
                 VStack(spacing: 0) {
                     TodayOverture(reaction: reaction, openCount: store.tasks.count, compact: true)
                         .padding(.horizontal, inset)
-                        .padding(.bottom, 8)
+                        // The opaque note covers the portrait’s cropped lower edge.
+                        .padding(.bottom, -6)
                     rows(width: size.width)
                         .padding(.horizontal, inset)
                         // Room for the + over the corner.
@@ -245,7 +246,7 @@ struct MacTodayView: View {
                 }
             },
             onDelete: {
-                withAnimation(.snappy) { store.delete(task.id) }
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { store.delete(task.id) }
                 finisher.gazza.respond(to: .removed, open: store.tasks.count)
             },
             onMoveToTop: index == 0 ? nil : {

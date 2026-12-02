@@ -64,6 +64,7 @@ struct TaskRow: View {
                 if isEditing { editor } else { titleText }
             }
             .padding(.leading, 4)
+            .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(minHeight: 45)

@@ -127,7 +127,7 @@ struct Pigment<S: Shape>: View {
 
 /// The hand-drawn icons of the sketches, drawn in a unit square.
 enum SketchGlyphKind {
-    case plus, close, back, right, check, settings, pin, pinFilled, trash, grip, sunset
+    case plus, close, back, right, check, settings, pin, pinFilled, trash, eraser, grip, sunset
 }
 
 struct SketchGlyph: View {
@@ -173,6 +173,12 @@ struct SketchGlyph: View {
                 line([(0.23, 0.29), (0.29, 0.9), (0.71, 0.87), (0.78, 0.28)]); line([(0.15, 0.26), (0.86, 0.25)])
                 line([(0.36, 0.23), (0.41, 0.11), (0.61, 0.12), (0.66, 0.23)])
                 line([(0.42, 0.39), (0.43, 0.72)]); line([(0.59, 0.39), (0.58, 0.72)])
+            case .eraser:
+                // A little slanted rubber, drawn with the same pencil as the task circles.
+                line([(0.15, 0.60), (0.50, 0.17), (0.88, 0.47), (0.55, 0.88),
+                      (0.36, 0.88), (0.15, 0.60)], 1.25)
+                line([(0.34, 0.37), (0.71, 0.67)], 1.0)
+                line([(0.35, 0.91), (0.87, 0.91)], 0.9)
             case .sunset:
                 // Half a sun sitting on the horizon, with short rays: today.
                 var sun = Path()

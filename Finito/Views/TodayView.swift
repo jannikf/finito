@@ -145,13 +145,14 @@ struct TodayView: View {
             List {
                 TodayOverture(reaction: reaction, openCount: store.tasks.count)
                     .padding(.horizontal, inset)
+                    .padding(.bottom, -6)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                 ForEach(Array(store.tasks.enumerated()), id: \.element.id) { index, task in
                     taskRow(task, index: index)
                         .listRowInsets(index == 0
-                                       ? EdgeInsets(top: 8, leading: inset, bottom: 14, trailing: inset)
+                                       ? EdgeInsets(top: 0, leading: inset, bottom: 14, trailing: inset)
                                        : EdgeInsets(top: 0, leading: inset, bottom: 0, trailing: inset))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)

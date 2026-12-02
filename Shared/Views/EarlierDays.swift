@@ -11,6 +11,7 @@ struct CompletedOverview: View {
                 Text(count == 0 ? "Nothing completed yet" : "\(count) completed today")
                     .font(Theme.text(compact ? 15 : 17, .medium))
                     .foregroundStyle(Theme.faded)
+                    .accessibilityLabel(count == 0 ? "Nothing completed yet" : "\(count) completed today")
                     .accessibilityIdentifier("completedTasksSummary")
                 if count == 0 {
                     Text("Your finished tasks will appear here.")
@@ -28,6 +29,7 @@ struct CompletedOverview: View {
             .frame(width: compact ? 140 : 155)
         }
         .padding(.top, 10)
+        .accessibilityElement(children: .contain)
     }
 }
 

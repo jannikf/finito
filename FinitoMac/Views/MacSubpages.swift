@@ -132,12 +132,15 @@ private struct OpenTaskRow: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.leading, 4)
+            .padding(.vertical, 8)
             .frame(minHeight: 28)
             SketchRule(opacity: showsRule ? 0.47 : 0)
                 .padding(.leading, 35)
                 .padding(.top, 5)
         }
         .frame(minHeight: 40, alignment: .top)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title), still open")
     }
 }
 
@@ -240,7 +243,7 @@ private struct MacSettingsPage: View {
                 }
 
                 SettingsSection("Removing tasks") {
-                    SliderRow(title: "Hold the trash button", value: $deleteHold, range: HoldToDeleteButton.holdRange,
+                    SliderRow(title: "Hold to remove", value: $deleteHold, range: HoldToDeleteButton.holdRange,
                               step: 0.25, detail: deleteHold.formatted(.number.precision(.fractionLength(0...2))) + " s",
                               top: 18, bottom: 8)
                         .accessibilityLabel("Hold time to remove a task")

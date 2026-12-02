@@ -81,6 +81,7 @@ struct GazzaSpeech: View {
             .foregroundStyle(Theme.ink)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(text)
             .accessibilityIdentifier("gazzaDialogue")
     }
 }
@@ -94,6 +95,24 @@ struct GazzaPortrait: View {
             .scaledToFit()
             .accessibilityHidden(true)
             .allowsHitTesting(false)
+    }
+}
+
+/// A portrait crop for the small stage above Up Next; the full pose is used elsewhere.
+struct GazzaBust: View {
+    let pose: GazzaPose
+
+    var body: some View {
+        GeometryReader { geometry in
+            Image(decorative: pose.rawValue)
+                .resizable()
+                .scaledToFit()
+                .frame(width: geometry.size.width * 1.25, height: geometry.size.width * 1.25)
+                .offset(x: -geometry.size.width * 0.125, y: -geometry.size.width * 0.1)
+        }
+        .clipped()
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
     }
 }
 
@@ -125,8 +144,8 @@ struct TodayOverture: View {
                 VStack(spacing: 0) {
                     GazzaSpeech(text: reaction.line, size: compact ? 18 : 20)
                         .frame(maxWidth: .infinity, minHeight: 55, maxHeight: 76)
-                    GazzaPortrait(pose: reaction.pose)
-                        .frame(height: compact ? 115 : 137)
+                    GazzaBust(pose: reaction.pose)
+                        .frame(height: compact ? 125 : 137)
                 }
                 .frame(width: compact ? 168 : 180)
             }

@@ -38,7 +38,7 @@ final class RedesignScreenshots: XCTestCase {
         let completed = app.buttons["completedTasksButton"]
         XCTAssertTrue(completed.waitForExistence(timeout: 10))
         completed.tap()
-        XCTAssertTrue(app.staticTexts["completedTasksSummary"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["completedTasksSummary"].waitForExistence(timeout: 5))
         shot(app, "06-completed")
         let earlier = app.buttons.matching(identifier: "pastDay").firstMatch
         if !earlier.isHittable { app.swipeUp() }

@@ -139,7 +139,7 @@ final class FinitoUITests: XCTestCase {
 
         // Completed tasks (swipe right from Today), and an earlier day from it.
         app.swipeRight()
-        let summary = app.staticTexts["completedTasksSummary"]
+        let summary = app.descendants(matching: .any)["completedTasksSummary"]
         XCTAssertTrue(summary.waitForExistence(timeout: 2))
         XCTAssertEqual(summary.label, "10 completed today")
         XCTAssertTrue(app.descendants(matching: .any)["Water plants, done"].exists)
@@ -189,7 +189,7 @@ final class FinitoUITests: XCTestCase {
 
         XCTAssertTrue(completed(app, 0).waitForExistence(timeout: 3))
         app.swipeRight()
-        let summary = app.staticTexts["completedTasksSummary"]
+        let summary = app.descendants(matching: .any)["completedTasksSummary"]
         XCTAssertTrue(summary.waitForExistence(timeout: 2))
         XCTAssertEqual(summary.label, "Nothing completed yet")
         XCTAssertFalse(app.buttons.matching(identifier: "pastDay").firstMatch.exists)

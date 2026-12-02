@@ -8,7 +8,7 @@ These five boards are the approved visual references, not screenshots of a runni
 - [Empty, completed and dark states](states.png)
 - [Welcome guide](welcome.png)
 
-The implementation keeps the existing native task interactions, the sunset/count control beside Settings, and the original Gazza artwork. The paper behind Up Next tilts slightly; the text and hit targets stay level. This avoids moving the task list or pointer targets during editing and dragging. The left red binding is intentionally absent.
+The implementation keeps the existing native task interactions, the sunset/count control beside Settings, and the original Gazza artwork. The paper behind Up Next tilts slightly; the text and hit targets stay level. This avoids moving the task list or pointer targets during editing and dragging. The left red binding is intentionally absent. Wrapped task titles have vertical breathing room. On Mac, holding the small eraser gently rubs the title away while a thin ring measures the hold; early release restores it, and Reduce Motion keeps the title intact.
 
 Gazza’s live text comes from local UI events in `Shared/Model/GazzaReactions.swift`. No task title is passed into that component. A new performance does not start on sync, launch, history navigation, day rollover or panel reveal. Ordinary reactions have a three-second cooldown, recent lines do not repeat, and the pose settles after eight seconds. Important final-task, cleared-list and undo events bypass the cooldown.
 
