@@ -119,7 +119,11 @@ final class GazzaDirector {
         // Fast entry and completion stay fast. A reaction never interrupts typing or taps.
         guard important || now.timeIntervalSince(lastOrdinaryReaction) >= 3 else { return }
         let choices = event.lines.filter { !recent.contains($0) }
-        let line = (choices.isEmpty ? event.lines : choices).randomElement() ?? event.lines[0]
+        // Once a small category is exhausted, reuse its least-recently heard line.
+        // Random fallback could otherwise repeat the very last line.
+        let line = choices.randomElement() ?? event.lines.min {
+            (recent.lastIndex(of: $0) ?? -1) < (recent.lastIndex(of: $1) ?? -1)
+        } ?? event.lines[0]
         recent.append(line)
         if recent.count > 16 { recent.removeFirst() }
         reaction = GazzaReaction(line: line, pose: event.pose)

@@ -6,7 +6,6 @@ struct TodayView: View {
     @Environment(FinitoStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.dynamicTypeSize) private var textSize
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
 
     @State private var finisher = Finisher()
@@ -19,7 +18,7 @@ struct TodayView: View {
     @State private var showAllDays = false
     /// A new task being typed in the row the + adds at the end of the list.
     @State private var drafting = false
-    /// 0 is completed tasks, 1 is Today. Screenshots can start on the tray with -FinitoShowTray.
+    /// 0 is completed tasks, 1 is Today. Screenshots can start on completed work with -FinitoShowCompleted.
     @State private var page = (ProcessInfo.processInfo.arguments.contains("-FinitoShowCompleted") || ProcessInfo.processInfo.arguments.contains("-FinitoShowTray")) ? 0 : 1
 
     private let inset: CGFloat = 23
@@ -199,8 +198,7 @@ struct TodayView: View {
         }
     }
 
-    private func taskRow(_ task: TaskItem, index: Int,
-                         heroBehind: (width: CGFloat, inset: CGFloat)? = nil) -> some View {
+    private func taskRow(_ task: TaskItem, index: Int) -> some View {
         TaskRow(
             task: task,
             isFirst: index == 0,
@@ -215,8 +213,7 @@ struct TodayView: View {
                     finisher.gazza.respond(to: .edited, open: store.tasks.count)
                 }
             },
-            showsDivider: index > 0 && index < store.tasks.count - 1,
-            heroBehind: index == 0 ? heroBehind : nil
+            showsDivider: index > 0 && index < store.tasks.count - 1
         )
     }
 

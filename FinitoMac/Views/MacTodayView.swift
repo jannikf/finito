@@ -229,8 +229,7 @@ struct MacTodayView: View {
         .overlay(alignment: .topLeading) { liftedRow }
     }
 
-    private func taskRow(_ task: TaskItem, index: Int, showsDivider: Bool,
-                         heroBehind: (width: CGFloat, inset: CGFloat)? = nil) -> some View {
+    private func taskRow(_ task: TaskItem, index: Int, showsDivider: Bool) -> some View {
         MacTaskRow(
             task: task,
             isFirst: index == 0,
@@ -254,8 +253,7 @@ struct MacTodayView: View {
                 finisher.gazza.respond(to: .reordered, open: store.tasks.count)
             },
             onDeleteHold: { holdingDeleteID = $0 ? task.id : nil },
-            showsDivider: showsDivider,
-            heroBehind: heroBehind
+            showsDivider: showsDivider
         )
     }
 

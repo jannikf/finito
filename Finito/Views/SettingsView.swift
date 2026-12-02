@@ -289,10 +289,7 @@ private struct IconPickerSheet: View {
             Spacer(minLength: 0)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
-                    Text("App icon")
-                        .font(Theme.text(27, .heavy))
-                        .foregroundStyle(Theme.ink)
-                        .accessibilityAddTraits(.isHeader)
+                    NotebookTitle(title: "App icon", size: 27)
                     Spacer()
                     Button(action: close) { SketchGlyph(kind: .close, size: 20).padding(6) }
                         .buttonStyle(.plain)

@@ -19,10 +19,6 @@ struct MacTaskRow: View {
     /// Drawn on the slip being dragged: a grip instead of the trash, and no paper of its own
     /// (the slip draws that, so it can stretch between a row and the card).
     var lifted = false
-    /// When the Up Next card sits over Gazza's portrait: the portrait's width and the card's
-    /// inset, so the glass shows him through it.
-    var heroBehind: (width: CGFloat, inset: CGFloat)? = nil
-
     @State private var draft = ""
     @State private var hovering = false
     @State private var holdingDelete = false
@@ -65,7 +61,7 @@ struct MacTaskRow: View {
     @ViewBuilder
     private var upNext: some View {
         if lifted { upNextContent } else {
-            upNextContent.notebookCard(tilted: !isEditing)
+            upNextContent.notebookCard()
         }
     }
 
