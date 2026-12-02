@@ -1,21 +1,23 @@
 import SwiftUI
 
 /// Finishing tasks on Today, the same on iPhone and Mac: the tick and strike-through, the
-/// tile's flight to the tray, the Undo slip, and Gazza's celebration once the list is clear.
+/// check’s flight to Completed, the Undo slip, and Gazza's celebration once the list is clear.
 @MainActor
 @Observable
 final class Finisher {
-    /// Where each row is, for tiles to fly from, and where the tray icon is, for them to land.
+    /// Where each row is, for tiles to fly from, and where the Completed icon is, for them to land.
     /// Not observed: rows report their frames as they move, and that mustn't redraw anything.
+    let gazza = GazzaDirector()
+
     @ObservationIgnored let frameBook = FrameBook()
-    @ObservationIgnored let trayFrame = FrameBox()
+    @ObservationIgnored let completedFrame = FrameBox()
     /// Whether Today is on screen. Celebrations only start while it is.
     @ObservationIgnored var isShowingToday = false
 
     /// Ticked rows, filed once their strike-through has been drawn.
     private(set) var striking: Set<UUID> = []
-    private(set) var flights: [TileFlight] = []
-    /// Bumped as each tile lands, for the tray's bounce.
+    private(set) var flights: [CompletionFlight] = []
+    /// Bumped as each check lands, for the count’s bounce.
     private(set) var landings = 0
     /// The last finished task, while its Undo slip shows.
     var receipt: FileReceipt?
@@ -36,7 +38,7 @@ final class Finisher {
 
     // MARK: Finishing
 
-    /// Ticks the task, strikes it through, then files it and sends its tile to the tray.
+    /// Ticks the task, strikes it through, then files it and sends a check to Completed.
     func complete(_ task: TaskItem, in store: FinitoStore, reduceMotion: Bool) {
         guard !striking.contains(task.id) else { return }
         FinitoFeedback.shared.prepare()
@@ -56,18 +58,19 @@ final class Finisher {
         striking.remove(task.id)
         guard let receipt = store.file(task.id) else { return }
         self.receipt = receipt
+        if isShowingToday { gazza.respond(to: .completed, open: store.tasks.count) }
         if isShowingToday {
             celebration.filed(receipt.filedID, cleared: store.tasks.isEmpty)
         }
-        if animated, let from, !trayFrame.frame.isEmpty {
-            flights.append(TileFlight(id: receipt.filedID, title: task.title,
-                                      from: from, to: TrayButton.target(in: trayFrame.frame)))
+        if animated, let from, !completedFrame.frame.isEmpty {
+            flights.append(CompletionFlight(id: receipt.filedID, title: task.title,
+                                      from: from, to: CompletedButton.target(in: completedFrame.frame)))
         } else {
             landed(receipt.filedID, in: store)
         }
     }
 
-    /// A tile is in: the tray bounces and clicks, and a cleared list may celebrate.
+    /// A check is in: the count bounces and clicks, and a cleared list may celebrate.
     func landed(_ id: UUID, in store: FinitoStore) {
         flights.removeAll { $0.id == id }
         landings += 1
@@ -84,6 +87,7 @@ final class Finisher {
         withAnimation(.snappy) {
             flights.removeAll { $0.id == receipt.filedID }
             store.undo(receipt)
+            gazza.respond(to: .undone, open: store.tasks.count)
             celebration.reopened()
             self.receipt = nil
         }
@@ -102,17 +106,26 @@ extension View {
         onAppear { finisher.isShowingToday = showingToday }
             .onChange(of: showingToday) { _, visible in
                 finisher.isShowingToday = visible
-                if !visible { finisher.resetCelebration() }
+                if !visible {
+                    finisher.resetCelebration()
+                    finisher.gazza.settle()
+                }
             }
-            .onChange(of: store.today) { _, _ in finisher.resetCelebration() }
+            .onChange(of: store.today) { _, _ in
+                finisher.resetCelebration()
+                finisher.gazza.settle()
+            }
             .onChange(of: store.tasks.isEmpty) { _, empty in
                 if !empty { finisher.resetCelebration() }
             }
-            .onDisappear { finisher.resetCelebration() }
+            .onDisappear {
+                finisher.resetCelebration()
+                finisher.gazza.settle()
+            }
     }
 }
 
-/// Tiles in flight to the tray, drawn over the whole screen.
+/// Checks in flight to Completed, drawn over the whole screen.
 struct FlightLayer: View {
     let finisher: Finisher
     let store: FinitoStore
@@ -121,7 +134,7 @@ struct FlightLayer: View {
         GeometryReader { geometry in
             let origin = geometry.frame(in: .global).origin
             ForEach(finisher.flights) { flight in
-                FlyingTileView(flight: flight.offsetBy(dx: -origin.x, dy: -origin.y)) {
+                FlyingCheckView(flight: flight.offsetBy(dx: -origin.x, dy: -origin.y)) {
                     guard finisher.flights.contains(where: { $0.id == flight.id }) else { return }
                     finisher.landed(flight.id, in: store)
                 }

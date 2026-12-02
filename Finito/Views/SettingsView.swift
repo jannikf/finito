@@ -26,6 +26,10 @@ struct SettingsView: View {
                     syncSection
                     appearanceSection
                     finito
+                    GazzaPortrait(pose: .confident)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .frame(height: 110)
+                        .padding(.top, 20)
                 }
                 .padding(.horizontal, sketchInset)
                 .padding(.bottom, 30)
@@ -50,8 +54,8 @@ struct SettingsView: View {
 
     private var tileLands: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SketchSectionLabel(title: "When a tile lands")
-                .padding(.top, 37)
+            SketchSectionLabel(title: "When a task is completed")
+                .padding(.top, 23)
             VStack(spacing: 0) {
                 Toggle(isOn: $soundOn) { rowTitle("Sound") }
                     .toggleStyle(SketchToggleStyle())
@@ -67,9 +71,9 @@ struct SettingsView: View {
             .padding(.trailing, 13)
             .sketchCard()
             .padding(.top, 9)
-            footnote("The soft click follows your ringer switch.")
+            footnote("Sound follows your ringer switch.")
                 .padding(.top, 17)
-            footnote("With Reduce Motion, finished tasks appear in the tray in place.")
+            footnote("With Reduce Motion, tasks finish in place.")
                 .padding(.top, 12)
         }
     }
@@ -100,7 +104,7 @@ struct SettingsView: View {
     private var appearanceSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             SketchSectionLabel(title: "Appearance")
-                .padding(.top, 46)
+                .padding(.top, 25)
             PencilSegments(selection: $appearance)
                 .padding(9)
                 .sketchCard()
@@ -111,7 +115,7 @@ struct SettingsView: View {
     private var finito: some View {
         VStack(alignment: .leading, spacing: 0) {
             SketchSectionLabel(title: "Finito")
-                .padding(.top, 34)
+                .padding(.top, 25)
             VStack(spacing: 0) {
                 Button { showOnboarding = true } label: {
                     linkRow("Show welcome guide", detail: nil)

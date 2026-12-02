@@ -28,7 +28,7 @@ struct TaskItem: Codable, Identifiable, Equatable, Sendable {
     }
 }
 
-/// A completed task, shown as a tile in its dated tray.
+/// A completed task, shown in its dated completed-task list.
 struct FiledItem: Codable, Identifiable, Equatable, Sendable {
     var id: UUID
     var title: String

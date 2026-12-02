@@ -20,7 +20,7 @@ enum SettingsKey {
     static let skippedUpdateVersion = "skippedUpdateVersion"
 }
 
-/// The click and light haptic when a tile lands in the tray.
+/// The click and light haptic when a completion check lands.
 @MainActor
 final class FinitoFeedback {
     static let shared = FinitoFeedback()

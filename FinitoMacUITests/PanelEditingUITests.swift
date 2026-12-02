@@ -47,9 +47,9 @@ final class PanelEditingUITests: XCTestCase {
         let complete = app.buttons["Complete Book a haircut"]
         XCTAssertTrue(complete.waitForExistence(timeout: 5))
         complete.click()
-        XCTAssertTrue(app.descendants(matching: .any)["Today’s tray, 4 done today"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.descendants(matching: .any)["Completed tasks, 4 completed today"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["Do laundry"].exists, "the list stays on screen")
-        XCTAssertFalse(app.descendants(matching: .any)["One down. I’ll allow it."].exists)
+        XCTAssertTrue(app.buttons["addTaskButton"].exists, "Gazza never blocks the controls")
         app.terminate()
     }
 
@@ -69,7 +69,7 @@ final class PanelEditingUITests: XCTestCase {
         let complete = app.buttons["Complete First task"]
         XCTAssertTrue(complete.waitForExistence(timeout: 2))
         complete.click()
-        XCTAssertTrue(app.descendants(matching: .any)["Today’s tray, 1 done today"].waitForExistence(timeout: 3),
+        XCTAssertTrue(app.descendants(matching: .any)["Completed tasks, 1 completed today"].waitForExistence(timeout: 3),
                       "one click should finish the task")
         app.terminate()
     }

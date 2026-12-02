@@ -17,8 +17,8 @@ enum Theme {
     static let toggleOff = dynamic(light: 0xE7D5BF, dark: 0x5A4339)
     static let accent = dynamic(light: 0xD7362B, dark: 0xFF8A76)
     static let danger = accent
-    static let tray = pigment(0xD7362B)
-    static let trayInset = pigment(0x742B25)
+    static let pomodoro = pigment(0xD7362B)
+    static let toast = pigment(0x742B25)
     static let butter = pigment(0xF6C945)
     static let ivory = pigment(0xFFF8EC)
     private static func pigment(_ hex: UInt32) -> Color {
@@ -28,7 +28,7 @@ enum Theme {
 
     /// Avenir Next: the humanist sans of the Finito sketches.
     static func text(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        .custom(avenirName(weight), fixedSize: size)
+        .custom(avenirName(weight), size: size, relativeTo: .body)
     }
     static func title(_ size: CGFloat, weight: Font.Weight = .heavy) -> Font {
         text(size, weight)

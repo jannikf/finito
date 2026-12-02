@@ -1,9 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Today, laid out after the Finito sketches: the wordmark and today's tray, Gazza's portrait
-/// behind the Up Next card, the open tasks, and the big + over the corner. Today's tray is the
-/// page to the left: swipe right to see it.
+/// Today: compact Gazza overture, a taped paper Up Next card, and the original task controls.
 struct TodayView: View {
     @Environment(FinitoStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -16,13 +14,13 @@ struct TodayView: View {
     @State private var lastAddedID: UUID?
 
     @State private var showSettings = false
-    /// A past day opened from today's tray.
+    /// A past day opened from completed tasks.
     @State private var openDay: ArchiveDay?
     @State private var showAllDays = false
     /// A new task being typed in the row the + adds at the end of the list.
     @State private var drafting = false
-    /// 0 is today's tray, 1 is Today. Screenshots can start on the tray with -FinitoShowTray.
-    @State private var page = ProcessInfo.processInfo.arguments.contains("-FinitoShowTray") ? 0 : 1
+    /// 0 is completed tasks, 1 is Today. Screenshots can start on the tray with -FinitoShowTray.
+    @State private var page = (ProcessInfo.processInfo.arguments.contains("-FinitoShowCompleted") || ProcessInfo.processInfo.arguments.contains("-FinitoShowTray")) ? 0 : 1
 
     private let inset: CGFloat = 23
 
@@ -30,13 +28,15 @@ struct TodayView: View {
         scenePhase == .active && page == 1 && !showSettings && openDay == nil && !showAllDays
     }
 
-    /// Ten or more open: Gazza is overwhelmed.
-    private var isCrowded: Bool { store.tasks.count >= TodayHero.crowd }
+    /// A live local reaction, or a quiet pose for the current workload.
+    private var reaction: GazzaReaction {
+        finisher.gazza.reaction ?? .resting(open: store.tasks.count, completed: store.filedToday.count)
+    }
 
     var body: some View {
         NavigationStack {
             TabView(selection: $page) {
-                TodayTrayView(onToday: { withAnimation(.snappy) { page = 1 } },
+                CompletedTasksView(onToday: { withAnimation(.snappy) { page = 1 } },
                                onOpenDay: { openDay = $0 },
                                onOpenAllDays: { showAllDays = true })
                     .ignoresSafeArea(.container, edges: .bottom)
@@ -50,6 +50,11 @@ struct TodayView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $openDay) { ArchiveDayView(day: $0) }
             .navigationDestination(isPresented: $showAllDays) { AllDaysView() }
+        }
+        .task(id: finisher.gazza.revision) {
+            try? await Task.sleep(for: .seconds(8))
+            guard !Task.isCancelled else { return }
+            finisher.gazza.settle()
         }
         .overlay { FlightLayer(finisher: finisher, store: store).ignoresSafeArea() }
         .finishing(finisher, store: store, showingToday: showingToday)
@@ -102,7 +107,7 @@ struct TodayView: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("finitoWordmark")
             Spacer()
-            TrayButton(done: finisher.doneShown(in: store), landings: finisher.landings, frame: finisher.trayFrame) {
+            CompletedButton(done: finisher.doneShown(in: store), landings: finisher.landings, frame: finisher.completedFrame) {
                 withAnimation(.snappy) { page = 0 }
             }
             .frame(width: 44, height: 44)
@@ -136,52 +141,35 @@ struct TodayView: View {
         }
     }
 
-    /// Gazza stays while adding or editing, so nothing jumps; the list scrolls to the field.
-    private var showHero: Bool { !textSize.isAccessibilitySize }
-
-    /// The space above Gazza: whatever the content leaves of the height, less the room kept
-    /// for the + at the bottom. Worked out from the rows' heights rather than measured, so it
-    /// can't feed back into the layout. Zero once the list is longer than the screen.
-    private func topSpace(_ size: CGSize) -> CGFloat {
-        let hero = showHero ? TodayHero.rowHeight(width: size.width, crowded: isCrowded) : 8
-        let upNext: CGFloat = store.tasks.isEmpty ? 0 : 102 + 9
-        let rows = CGFloat(max(0, store.tasks.count - 1)) * 45 + (drafting ? 45 : 0)
-        return max(0, (size.height - 90 - hero - upNext - rows).rounded())
-    }
-
     private func taskList(_ size: CGSize) -> some View {
         ScrollViewReader { proxy in
             List {
-                // Space above Gazza, so a short list sits at the bottom within reach of a thumb.
-                Color.clear
-                    .frame(height: topSpace(size))
+                TodayOverture(reaction: reaction, openCount: store.tasks.count)
+                    .padding(.horizontal, inset)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
-                    .accessibilityHidden(true)
-                if showHero {
-                    TodayHero(width: size.width, crowded: isCrowded)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                }
                 ForEach(Array(store.tasks.enumerated()), id: \.element.id) { index, task in
-                    taskRow(task, index: index, heroBehind: showHero && !isCrowded ? (size.width, inset) : nil)
+                    taskRow(task, index: index)
                         .listRowInsets(index == 0
-                                       ? EdgeInsets(top: showHero ? 0 : 8, leading: inset, bottom: 9, trailing: inset)
+                                       ? EdgeInsets(top: 8, leading: inset, bottom: 14, trailing: inset)
                                        : EdgeInsets(top: 0, leading: inset, bottom: 0, trailing: inset))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button(role: .destructive) {
                                 withAnimation { store.delete(task.id) }
+                                finisher.gazza.respond(to: .removed, open: store.tasks.count)
                             } label: {
                                 Text("Remove")
                             }
                             .tint(Theme.accent)
                         }
                 }
-                .onMove { from, to in store.move(fromOffsets: from, toOffset: to) }
+                .onMove { from, to in
+                    store.move(fromOffsets: from, toOffset: to)
+                    finisher.gazza.respond(to: .reordered, open: store.tasks.count)
+                }
                 if drafting {
                     draftRow
                         .id("draft")
@@ -220,56 +208,28 @@ struct TodayView: View {
             frameBook: finisher.frameBook,
             editingID: $editingID,
             onComplete: { complete(task) },
-            onRename: { store.rename(task.id, to: $0) },
+            onRename: { title in
+                let before = store.task(task.id)?.title
+                store.rename(task.id, to: title)
+                if store.task(task.id)?.title != before {
+                    finisher.gazza.respond(to: .edited, open: store.tasks.count)
+                }
+            },
             showsDivider: index > 0 && index < store.tasks.count - 1,
             heroBehind: index == 0 ? heroBehind : nil
         )
     }
 
     private func emptyWorkbench(_ size: CGSize) -> some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 12)
-            Image(decorative: "GazzaSceptical")
-                .resizable()
-                .scaledToFit()
-                .frame(width: size.width - 50, height: min(302, size.height * 0.48))
-            Text("A clear workbench.")
-                .font(Theme.text(34, .heavy))
-                .foregroundStyle(Theme.ink)
-                .minimumScaleFactor(0.7)
-                .lineLimit(1)
-                .padding(.top, 33)
-                .accessibilityIdentifier("workbenchStatus")
-            Text("Add a task to get started.")
-                .font(Theme.text(18))
-                .foregroundStyle(Theme.faded)
-                .padding(.top, 14)
-            Spacer(minLength: 12)
+        WorkbenchState(cleared: false, completedCount: 0, reaction: reaction) {
+            withAnimation(.snappy) { page = 0 }
         }
-        .multilineTextAlignment(.center)
-        .padding(.horizontal, inset)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// List cleared: Gazza's moment with "All done!" under it, the group centred on the page.
     private func cleared(_ size: CGSize) -> some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 12)
-            GazzaMoment(kind: .cleared, width: size.width, height: size.height - 150, inset: inset,
-                        celebrationID: finisher.celebration.clearID)
-            Text("All done!")
-                .font(Theme.text(31, .heavy))
-                .foregroundStyle(Theme.ink)
-                .padding(.top, 20)
-                .accessibilityIdentifier("workbenchStatus")
-            Text("A new day tomorrow.")
-                .font(Theme.hand(21))
-                .foregroundStyle(Theme.faded)
-                .padding(.top, 8)
-            Spacer(minLength: 12)
+        WorkbenchState(cleared: true, completedCount: store.filedToday.count, reaction: reaction) {
+            withAnimation(.snappy) { page = 0 }
         }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     // MARK: Adding
@@ -288,7 +248,10 @@ struct TodayView: View {
                 var still = Transaction()
                 still.disablesAnimations = true
                 withTransaction(still) {
-                    if let task = store.add(title) { lastAddedID = task.id }
+                    if let task = store.add(title) {
+                        lastAddedID = task.id
+                        finisher.gazza.respond(to: .added, open: store.tasks.count)
+                    }
                 }
             }
             .frame(minHeight: 30)

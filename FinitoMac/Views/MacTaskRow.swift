@@ -65,9 +65,7 @@ struct MacTaskRow: View {
     @ViewBuilder
     private var upNext: some View {
         if lifted { upNextContent } else {
-            upNextContent.glassCard(radius: 17) {
-                if let heroBehind { HeroBackdrop(width: heroBehind.width, inset: heroBehind.inset) }
-            }
+            upNextContent.notebookCard(tilted: !isEditing)
         }
     }
 

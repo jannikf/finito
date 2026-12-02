@@ -19,6 +19,7 @@ struct TaskRow: View {
     @FocusState private var focused: Bool
 
     var showsDivider = false
+    /// Legacy geometry passed by drag and row layout; paper is now opaque.
     /// When the Up Next card sits over Gazza's portrait: the portrait's width and the card's
     /// inset, so the glass shows him through it.
     var heroBehind: (width: CGFloat, inset: CGFloat)? = nil
@@ -57,9 +58,7 @@ struct TaskRow: View {
         .padding(.top, 17)
         .padding(.bottom, 22)
         .frame(minHeight: 102)
-        .glassCard(radius: 17) {
-            if let heroBehind { HeroBackdrop(width: heroBehind.width, inset: heroBehind.inset) }
-        }
+        .notebookCard(tilted: !isEditing)
     }
 
     private var row: some View {

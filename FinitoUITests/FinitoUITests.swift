@@ -8,23 +8,12 @@ final class FinitoUITests: XCTestCase {
 
     private func tray(_ app: XCUIApplication, _ count: Int) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "identifier == %@ AND label == %@",
-                                         "todayTray", "Today’s tray, \(count) done today")).firstMatch
+                                         "completedTasksButton", "Completed tasks, \(count) completed today")).firstMatch
     }
 
-    /// Gazza's reaction to a finished task or a crowded list. (The cleared list's reaction stays.)
-    private func moment(_ app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(
-            format: "label IN %@",
-            ["One down. I’ll allow it.", "Ten tasks?! Have mercy!"]
-        )).firstMatch
-    }
-
-    /// Taps Gazza's moment away if it's showing.
+    /// Reactions are passive header text; there is no modal to dismiss.
     private func dismissMoment(_ app: XCUIApplication) {
-        let m = moment(app)
-        if m.exists { m.tap() }
-        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: m)
-        wait(for: [gone], timeout: 4)
+        XCTAssertTrue(app.buttons["addTaskButton"].exists)
     }
 
     /// The + adds an empty row to the list with the keyboard up; an empty Return takes it away.
@@ -80,7 +69,7 @@ final class FinitoUITests: XCTestCase {
         first.tap()
         XCTAssertTrue(tray(app, 4).waitForExistence(timeout: 3), "the tile lands in the tray")
         XCTAssertTrue(app.buttons["complete-Book a haircut"].exists, "the list stays on screen")
-        XCTAssertFalse(app.descendants(matching: .any)["One down. I’ll allow it."].exists)
+        XCTAssertTrue(app.buttons["addTaskButton"].exists, "Gazza never blocks the controls")
         shot(app, "task-finished")
     }
 
@@ -141,15 +130,15 @@ final class FinitoUITests: XCTestCase {
 
         // Today's tray (swipe right from Today), and an earlier day from it.
         app.swipeRight()
-        let summary = app.staticTexts["todayTraySummary"]
+        let summary = app.staticTexts["completedTasksSummary"]
         XCTAssertTrue(summary.waitForExistence(timeout: 2))
-        XCTAssertEqual(summary.label, "10 done today")
+        XCTAssertEqual(summary.label, "10 completed today")
         XCTAssertTrue(app.descendants(matching: .any)["Water plants, done"].exists)
         shot(app, "5-tray")
         // The week strip: yesterday is the right-most day.
         let week = app.buttons.matching(identifier: "pastDay")
         XCTAssertTrue(week.firstMatch.waitForExistence(timeout: 2))
-        let yesterday = week.element(boundBy: week.count - 1)
+        let yesterday = week.firstMatch
         if !yesterday.isHittable { app.swipeUp() }
         shot(app, "6-earlier")
         yesterday.tap()
@@ -191,9 +180,9 @@ final class FinitoUITests: XCTestCase {
 
         XCTAssertTrue(tray(app, 0).waitForExistence(timeout: 3))
         app.swipeRight()
-        let summary = app.staticTexts["todayTraySummary"]
+        let summary = app.staticTexts["completedTasksSummary"]
         XCTAssertTrue(summary.waitForExistence(timeout: 2))
-        XCTAssertEqual(summary.label, "Nothing done yet")
+        XCTAssertEqual(summary.label, "Nothing completed yet")
         XCTAssertFalse(app.buttons.matching(identifier: "pastDay").firstMatch.exists)
         shot(app, "empty-tray")
         app.buttons["Today"].tap()
