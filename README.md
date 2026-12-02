@@ -1,0 +1,118 @@
+<p align="center">
+  <img src="Shared/Resources/Assets.xcassets/MacAppIcon.appiconset/icon_256x256@2x.png" width="96" alt="Finito app icon">
+</p>
+
+<h1 align="center">Finito</h1>
+
+<p align="center">
+  <b>Get through everyday tasks one at a time, on iPhone and Mac.</b><br>
+  Finish a task and it folds into a tile in today's tray. No account, no tracking: your tasks sync through your own iCloud.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/iOS-17%2B-555" alt="iOS 17+">
+  <img src="https://img.shields.io/badge/macOS-14%2B-555" alt="macOS 14+">
+  <img src="https://img.shields.io/badge/Swift-6-f05138" alt="Swift 6">
+  <a href="https://github.com/jannikf/finito/releases/latest"><img src="https://img.shields.io/github/v/release/jannikf/finito?label=Mac%20download&color=293FB1" alt="Latest Mac release"></a>
+  <a href="https://github.com/jannikf/finito/actions/workflows/build.yml"><img src="https://github.com/jannikf/finito/actions/workflows/build.yml/badge.svg" alt="Build"></a>
+</p>
+
+<p align="center">
+  <img src="docs/images/iphone.png" height="560" alt="Finito on iPhone: Up Next, today's list and the tray">
+  &nbsp;&nbsp;
+  <img src="docs/images/mac-panel.png" height="560" alt="The Finito side panel on the Mac">
+</p>
+
+## Why Finito
+
+- **One thing at a time.** The top task is your Up Next. Everything else waits below it.
+- **Finishing feels good.** A task is struck through, then folds into a tile and drops into today's tray with a click. Clear the list and the tray closes, and a magpie nudges the last tile into place.
+- **Always a step away on the Mac.** Rest the pointer on the right edge of the screen and a side panel slides in. Move away and it slides out again.
+- **Every day starts fresh.** A new day empties the tray onto the Shelf, and unfinished tasks carry over in order.
+- **Private.** Tasks live on your devices and in your own private iCloud database. There's no server and no analytics.
+
+## Install
+
+- **iPhone:** coming to the App Store.
+- **Mac:** download **Finito-x.y.z.dmg** from the [latest release](https://github.com/jannikf/finito/releases/latest), open it and drag **Finito** to **Applications**. It's signed with a Developer ID and notarized by Apple, so it opens without warnings. New versions install themselves: Finito checks once a day and asks first. You can also choose **Check for Updates…** in the menu bar menu or in Settings.
+
+## Using it
+
+**iPhone.** Type a task and press Return. The keyboard stays up for the next one. Tap the circle to finish a task, tap the text to edit it, drag to reorder, and swipe to remove. Undo appears after each finished task. Tap the tray to see what you've done today, or open the Shelf to look back at past days.
+
+**Mac.** A menu-bar app with no Dock icon. Rest the pointer on the right edge of any screen and the panel slides in. It closes when the pointer leaves, when you click elsewhere or when you press Esc. The pin button keeps it open. The panel doesn't take keyboard focus until you click into it, so it never steals your typing.
+
+- Click a task to edit it. The caret starts at the end, and clicking outside saves.
+- Drag a task to reorder it. A placeholder shows where it will land.
+- Hold the trash button to remove a task. A red ring fills while you hold; let go early to cancel.
+
+Settings has the reveal delay, how long to hold the trash button, pin, open at login, sound and updates.
+
+## iCloud sync
+
+Both apps sync through the user's private CloudKit database (`iCloud.app.finito.Finito`, zone `Finito`) using `CKSyncEngine`.
+
+- Each open task is a `Task` record and each finished task is a `Filed` record, so edits on different devices merge rather than overwrite.
+- Order is a fractional `sortKey` on each task. Moving a task re-keys only that task.
+- Finishing a task deletes its `Task` record and creates a `Filed` record. Undo does the reverse.
+- Conflicts resolve as last writer wins. An edit to a task that was finished on another device is dropped.
+- Changes arrive by silent push, and are also fetched when the app comes forward or the panel opens.
+
+Builds run from Xcode use CloudKit's Development environment; App Store, TestFlight and the released Mac app use Production. The two databases are separate, so each keeps its own sync bookkeeping (`sync-state.json` and `sync-state-production.json`), and the first launch against an environment uploads the local tasks to it.
+
+Local data lives in `finito.json` in Application Support. The released Mac app isn't sandboxed (so it can update itself) and keeps its files in `~/Library/Application Support/app.finito.Finito.mac/`. Mac builds run from Xcode are sandboxed and use `~/Library/Containers/app.finito.Finito.mac/`.
+
+Sync logs use subsystem `app.finito`, category `sync`:
+
+```sh
+log stream --level info --predicate 'subsystem == "app.finito"'
+```
+
+## Build from source
+
+Requires Xcode 16 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`). The Xcode project is generated from `project.yml` and isn't checked in.
+
+```sh
+xcodegen generate
+open Finito.xcodeproj
+```
+
+Run the `Finito` scheme on an iPhone, or `FinitoMac` on My Mac. To run it under your own Apple account, change `DEVELOPMENT_TEAM`, the bundle IDs and the iCloud container in `project.yml` and the entitlements files.
+
+The launch argument `-FinitoDemo` loads sample content that is never saved or synced. On the Mac, `-FinitoShowPanel` opens the panel on launch.
+
+The CloudKit schema is created automatically in the Development environment. Before a TestFlight or App Store release, deploy it to Production in the CloudKit Console.
+
+## Releasing the Mac app
+
+The released Mac app is the `Release-Direct` configuration: outside the App Sandbox, Production iCloud, and with the updater (`FinitoMac/App/Updater.swift`). It's signed with the Developer ID provisioning profile in `signing/`, which carries the iCloud and push entitlements.
+
+- **From GitHub:** Actions → **Release Mac app** → Run workflow, and enter a version such as `1.0.0`. It needs the same five repository secrets as Blink (listed in `.github/workflows/release.yml`).
+- **From this Mac:** `scripts/release-mac.sh 1.0.0` builds, signs and notarizes into `dist/`, using the saved `blink-notary` credentials. Then publish with `gh release create v1.0.0 dist/Finito-1.0.0.dmg dist/Finito-1.0.0.zip dist/SHA256SUMS.txt --generate-notes`.
+
+The updater reads the latest (non-pre-release) GitHub release, downloads its zip, and installs it only if it's signed by this team's Developer ID and notarized by Apple.
+
+## Tests
+
+```sh
+xcodebuild test -scheme FinitoMac -destination 'platform=macOS'
+xcodebuild test -scheme Finito -destination 'platform=iOS Simulator,name=iPhone 16 Pro'
+```
+
+- `FinitoTests` runs on both platforms. It covers store behavior, ordering and sort keys, local-change reporting, merging remote changes, the CloudKit record mapping, and migrating older files.
+- `FinitoMacTests` covers the edge-dwell detector: the dwell timing, ignoring a pointer already parked at the edge, drags, hot corners, and seams between displays.
+- `FinitoUITests` runs the iPhone flow end to end.
+- `FinitoMacUITests` clicks through the Mac panel and moves the real pointer for about a minute. It checks single-click editing with the caret at the end, saving by clicking elsewhere, that editing Up Next doesn't shift the list, drag to reorder, hold to remove, and adding several tasks in a row. The drag and trash tests need Accessibility access for the test runner and are skipped without it. Close any other running Finito first, or its panel covers the test's.
+
+Every push and pull request to `main` builds both apps and runs the unit tests on GitHub Actions.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `Shared/` | Model, store, CloudKit sync, theme, tray and the click sound. Used by both apps. |
+| `Finito/` | iPhone app and views. |
+| `FinitoMac/App/` | Menu-bar app, edge detection (`EdgeWatcher`), side panel window (`PanelController`). |
+| `FinitoMac/Views/` | Panel contents: Today, rows, Today's tray, Shelf, Settings. |
+| `scripts/`, `signing/` | Mac release script and the Developer ID provisioning profile. |
+| `Brand/` | Logo, mascot and the prompts used to make them. |

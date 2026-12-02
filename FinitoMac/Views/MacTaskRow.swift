@@ -1,0 +1,225 @@
+import AppKit
+import SwiftUI
+
+/// A task in the side panel, drawn as in the Finito sketches: the first task on the Up Next
+/// card, the rest as pencil rows. The trash appears on hover and removes after a hold.
+struct MacTaskRow: View {
+    let task: TaskItem
+    let isFirst: Bool
+    let isStruck: Bool
+    let frameBook: FrameBook
+    @Binding var editingID: UUID?
+    var onComplete: () -> Void
+    var onRename: (String) -> Void
+    var onDelete: () -> Void
+    var onMoveToTop: (() -> Void)?
+    /// Called when a hold on the trash button starts or ends.
+    var onDeleteHold: (Bool) -> Void = { _ in }
+    var showsDivider = false
+    /// Drawn on the slip being dragged: a grip instead of the trash, and no paper of its own
+    /// (the slip draws that, so it can stretch between a row and the card).
+    var lifted = false
+    /// When the Up Next card sits over Gazza's portrait: the portrait's width and the card's
+    /// inset, so the glass shows him through it.
+    var heroBehind: (width: CGFloat, inset: CGFloat)? = nil
+
+    @State private var draft = ""
+    @State private var hovering = false
+    @State private var holdingDelete = false
+
+    /// The circles of the card and of the rows share one centre line.
+    private let checkCentre: CGFloat = 27
+
+    private var isEditing: Bool { editingID == task.id }
+    private var titleFont: Font { isFirst ? Theme.text(24, .semibold) : Theme.text(17, .medium) }
+    /// The same fonts for the native rename field, so the text doesn't change when editing starts.
+    private var titleNSFont: NSFont {
+        let size: CGFloat = isFirst ? 22 : 17
+        return NSFont(name: isFirst ? "AvenirNext-DemiBold" : "AvenirNext-Medium", size: size)
+            ?? .systemFont(ofSize: size, weight: isFirst ? .semibold : .medium)
+    }
+
+    var body: some View {
+        Group {
+            if isFirst { upNext } else { row }
+        }
+        .background {
+            GeometryReader { g in
+                Color.clear
+                    .onAppear { frameBook.frames[task.id] = g.frame(in: .global) }
+                    .onChange(of: g.frame(in: .global)) { _, f in frameBook.frames[task.id] = f }
+            }
+        }
+        .contentShape(Rectangle())
+        .background(HoverTracker { h in withAnimation(.easeOut(duration: 0.12)) { hovering = h } })
+        .contextMenu {
+            Button("Edit") { beginEditing() }
+            if let onMoveToTop { Button("Move to Top", action: onMoveToTop) }
+            Button("Mark as Done", action: onComplete)
+            Divider()
+            Button("Remove", role: .destructive, action: onDelete)
+        }
+    }
+
+    /// The first task on its own paper card (102pt in the sketch).
+    @ViewBuilder
+    private var upNext: some View {
+        if lifted { upNextContent } else {
+            upNextContent.glassCard(radius: 17) {
+                if let heroBehind { HeroBackdrop(width: heroBehind.width, inset: heroBehind.inset) }
+            }
+        }
+    }
+
+    private var upNextContent: some View {
+        HStack(alignment: .center, spacing: 0) {
+            completeButton(size: 30)
+                .padding(.leading, checkCentre - 19)
+            VStack(alignment: .leading, spacing: 8) {
+                UpNextLabel()
+                title
+            }
+            .padding(.leading, 9)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            trailingControl
+        }
+        .padding(.trailing, 12)
+        .padding(.top, 17)
+        .padding(.bottom, 22)
+        .frame(minHeight: 102)
+    }
+
+    private var row: some View {
+        HStack(alignment: .center, spacing: 0) {
+            completeButton(size: 20)
+                .padding(.leading, checkCentre - 14)
+            title
+                .padding(.leading, 9)
+            trailingControl
+                .padding(.trailing, 6)
+        }
+        .frame(minHeight: 45)
+        .background {
+            if hovering && !isEditing && !lifted {
+                SketchShape(radius: 9).fill(Theme.slip.opacity(0.7))
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if showsDivider && !lifted {
+                SketchRule(opacity: 0.61)
+                    .padding(.leading, checkCentre + 14)
+                    .offset(y: 1)
+            }
+        }
+    }
+
+    /// The grip while dragged; otherwise the trash, shown on hover.
+    private var trailingControl: some View {
+        Color.clear
+            .frame(width: 29, height: 29)
+            .overlay {
+                if lifted {
+                    SketchGlyph(kind: .grip, size: 20)
+                } else if (hovering || holdingDelete) && !isEditing && !isStruck {
+                    // Stays visible while held, even if the pointer drifts off the row.
+                    HoldToDeleteButton(onDelete: onDelete) { holding in
+                        holdingDelete = holding
+                        onDeleteHold(holding)
+                    }
+                    .transition(.opacity)
+                }
+            }
+    }
+
+    private func completeButton(size: CGFloat) -> some View {
+        Button(action: onComplete) {
+            SketchCheck(size: size, done: isStruck, highlighted: hovering && !isStruck && !lifted)
+                // A little pop as the tick goes in.
+                .scaleEffect(isStruck ? 1.15 : 1)
+                .animation(.spring(response: 0.22, dampingFraction: 0.45), value: isStruck)
+                .frame(width: size + 8, height: size + 8)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Mark as done")
+        .accessibilityLabel("Complete \(task.title)")
+        .accessibilityValue(isFirst ? "Up next" : "")
+    }
+
+    /// The title always sets the row's height; while editing, the field sits on top of it in
+    /// a red-pencilled box, so the row doesn't jump when an edit starts or ends.
+    private var title: some View {
+        titleText
+            .opacity(isEditing ? 0 : 1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // Pin the field's text baseline to the title's, so the text can't shift.
+            .overlay(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
+                if isEditing { editor }
+            }
+            .background {
+                if isEditing {
+                    SketchShape(radius: 7, wobble: 0.4).fill(Theme.paper)
+                        .overlay {
+                            PencilStroke(shape: SketchShape(radius: 7, wobble: 0.4), color: Theme.accent,
+                                         opacity: 1, width: 1.3)
+                        }
+                        .padding(.horizontal, -7)
+                        .padding(.vertical, -6)
+                }
+            }
+    }
+
+    private var titleText: some View {
+        Text(task.title)
+            .font(titleFont)
+            .foregroundStyle(isStruck ? Theme.faded : Theme.ink)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .overlay {
+                StrikeLine()
+                    .trim(from: 0, to: isStruck ? 1 : 0)
+                    .stroke(Theme.ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { beginEditing() }
+            .textPointer(!isStruck && !isEditing)
+            .help("Click to edit")
+    }
+
+    private var editor: some View {
+        InlineTextEditor(
+            text: $draft,
+            font: titleNSFont,
+            onCommit: commit,
+            onCancel: { editingID = nil }
+        )
+    }
+
+    private func beginEditing() {
+        guard !isStruck else { return }
+        draft = task.title
+        editingID = task.id
+    }
+
+    private func commit() {
+        guard isEditing else { return }
+        onRename(draft)
+        editingID = nil
+    }
+}
+
+private struct TextPointer: ViewModifier {
+    let enabled: Bool
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content.pointerStyle(enabled ? .horizontalText : nil)
+        } else {
+            content.background(HoverTracker(cursor: enabled ? .iBeam : nil))
+        }
+    }
+}
+
+extension View {
+    /// Shows the text (I-beam) pointer while hovering, to signal the text can be edited.
+    func textPointer(_ enabled: Bool) -> some View { modifier(TextPointer(enabled: enabled)) }
+}

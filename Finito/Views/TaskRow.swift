@@ -1,0 +1,156 @@
+import SwiftUI
+
+/// Where the tick-off circles sit, measured from the list's inset: the Up Next card's circle
+/// and the circles below it share one centre line.
+enum RowMetrics {
+    static let checkCentre: CGFloat = 27
+}
+
+struct TaskRow: View {
+    let task: TaskItem
+    let isFirst: Bool
+    let isStruck: Bool
+    let frameBook: FrameBook
+    @Binding var editingID: UUID?
+    var onComplete: () -> Void
+    var onRename: (String) -> Void
+
+    @State private var draft = ""
+    @FocusState private var focused: Bool
+
+    var showsDivider = false
+    /// When the Up Next card sits over Gazza's portrait: the portrait's width and the card's
+    /// inset, so the glass shows him through it.
+    var heroBehind: (width: CGFloat, inset: CGFloat)? = nil
+
+    private var isEditing: Bool { editingID == task.id }
+    private var titleFont: Font { isFirst ? Theme.text(24, .semibold) : Theme.text(17, .medium) }
+    private var editorFont: Font { isFirst ? Theme.text(22, .semibold) : Theme.text(17, .medium) }
+
+    var body: some View {
+        Group {
+            if isFirst { upNext } else { row }
+        }
+        .background {
+            GeometryReader { g in
+                Color.clear
+                    .onAppear { frameBook.frames[task.id] = g.frame(in: .global) }
+                    .onChange(of: g.frame(in: .global)) { _, f in frameBook.frames[task.id] = f }
+            }
+        }
+        .contentShape(Rectangle())
+    }
+
+    /// The first task on its own paper card (102pt in the sketch).
+    private var upNext: some View {
+        HStack(alignment: .center, spacing: 0) {
+            completeButton(size: 30)
+                .padding(.leading, RowMetrics.checkCentre - 22)
+            VStack(alignment: .leading, spacing: 8) {
+                UpNextLabel()
+                if isEditing { editor } else { titleText }
+            }
+            .padding(.leading, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.trailing, 18)
+        .padding(.top, 17)
+        .padding(.bottom, 22)
+        .frame(minHeight: 102)
+        .glassCard(radius: 17) {
+            if let heroBehind { HeroBackdrop(width: heroBehind.width, inset: heroBehind.inset) }
+        }
+    }
+
+    private var row: some View {
+        HStack(alignment: .center, spacing: 0) {
+            completeButton(size: 20)
+                .padding(.leading, RowMetrics.checkCentre - 22)
+            Group {
+                if isEditing { editor } else { titleText }
+            }
+            .padding(.leading, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(minHeight: 45)
+        .overlay(alignment: .bottom) {
+            if showsDivider {
+                SketchRule(opacity: 0.61)
+                    .padding(.leading, RowMetrics.checkCentre + 20)
+                    .offset(y: 1)
+            }
+        }
+    }
+
+    private func completeButton(size: CGFloat) -> some View {
+        Button(action: onComplete) {
+            SketchCheck(size: size, done: isStruck)
+                // A little pop as the tick goes in.
+                .scaleEffect(isStruck ? 1.15 : 1)
+                .animation(.spring(response: 0.22, dampingFraction: 0.45), value: isStruck)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel("Complete \(task.title)")
+        .accessibilityValue(isFirst ? "Up next" : "")
+        .accessibilityIdentifier("complete-\(task.title)")
+    }
+
+    private var titleText: some View {
+        Text(task.title)
+            .font(titleFont)
+            .foregroundStyle(isStruck ? Theme.faded : Theme.ink)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .overlay {
+                StrikeLine()
+                    .trim(from: 0, to: isStruck ? 1 : 0)
+                    .stroke(Theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                guard !isStruck else { return }
+                draft = task.title
+                editingID = task.id
+            }
+            .accessibilityValue(isFirst ? "Up next" : "")
+            .accessibilityHint("Tap to edit")
+            .accessibilityAddTraits(.isButton)
+    }
+
+    /// The title in a field with a red pencil outline, as in the sketch.
+    private var editor: some View {
+        TextField("Task", text: $draft, axis: .vertical)
+            .font(editorFont)
+            .foregroundStyle(Theme.ink)
+            .tint(Theme.accent)
+            .focused($focused)
+            .submitLabel(.done)
+            .onSubmit(commit)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 6)
+            .background {
+                SketchShape(radius: 7, wobble: 0.4).fill(Theme.paper)
+                    .overlay { PencilStroke(shape: SketchShape(radius: 7, wobble: 0.4), color: Theme.accent, opacity: 1, width: 1.3) }
+            }
+            .padding(.leading, -7)
+            .onChange(of: draft) { _, new in
+                // Vertical-axis fields insert newlines on Return; treat that as submit.
+                if new.contains("\n") {
+                    draft = new.replacingOccurrences(of: "\n", with: "")
+                    commit()
+                }
+            }
+            .onAppear { focused = true }
+            .onChange(of: focused) { _, isFocused in
+                if !isFocused { commit() }
+            }
+    }
+
+    private func commit() {
+        guard isEditing else { return }
+        onRename(draft)
+        editingID = nil
+    }
+}

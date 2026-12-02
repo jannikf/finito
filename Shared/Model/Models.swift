@@ -1,0 +1,72 @@
+import Foundation
+
+/// An open task on the workbench.
+struct TaskItem: Codable, Identifiable, Equatable, Sendable {
+    var id: UUID
+    var title: String
+    var createdAt: Date
+    /// Position in the list. Tasks are shown in ascending order. A number rather
+    /// than an array index so reorders on two devices merge cleanly through iCloud.
+    var sortKey: Double
+
+    init(id: UUID = UUID(), title: String, createdAt: Date, sortKey: Double = 0) {
+        self.id = id
+        self.title = title
+        self.createdAt = createdAt
+        self.sortKey = sortKey
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, title, createdAt, sortKey }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        title = try c.decode(String.self, forKey: .title)
+        createdAt = try c.decode(Date.self, forKey: .createdAt)
+        // Files written before sync existed have no sortKey; the store renumbers them.
+        sortKey = try c.decodeIfPresent(Double.self, forKey: .sortKey) ?? .nan
+    }
+}
+
+/// A completed task, shown as a tile in its dated tray.
+struct FiledItem: Codable, Identifiable, Equatable, Sendable {
+    var id: UUID
+    var title: String
+    var createdAt: Date
+    var filedAt: Date
+}
+
+/// What `FinitoStore.file(_:)` hands back so the action can be undone.
+struct FileReceipt: Equatable, Sendable {
+    let task: TaskItem
+    let index: Int
+    let filedID: UUID
+}
+
+/// A day in the archive that has completed work.
+struct ArchiveDay: Identifiable, Hashable, Sendable {
+    let day: Date          // start of day
+    let items: [FiledItem] // oldest first
+    var id: Date { day }
+
+    // A day is identified by its date; equal days always share it, so hashing it is enough.
+    func hash(into hasher: inout Hasher) { hasher.combine(day) }
+}
+
+/// Everything persisted to disk.
+struct FinitoSnapshot: Codable, Sendable {
+    var tasks: [TaskItem]
+    var filed: [FiledItem]
+}
+
+/// A local edit that iCloud needs to hear about.
+enum RecordChange: Equatable, Sendable {
+    case save(UUID)
+    case delete(UUID)
+}
+
+/// A record that arrived from iCloud.
+enum RemoteRecord: Equatable, Sendable {
+    case task(TaskItem)
+    case filed(FiledItem)
+}

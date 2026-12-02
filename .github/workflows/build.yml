@@ -1,0 +1,39 @@
+name: Build
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen generate
+
+      # No signing identity on the runner, so build without signing. That's fine for a build check.
+      - name: Build and test the Mac app
+        run: |
+          xcodebuild test -scheme FinitoMac -destination 'platform=macOS' \
+            -only-testing:FinitoMacTests \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" | tail -40
+          exit ${PIPESTATUS[0]}
+
+      - name: Build the iPhone app
+        run: |
+          xcodebuild build -scheme Finito -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO | tail -20
+          exit ${PIPESTATUS[0]}
