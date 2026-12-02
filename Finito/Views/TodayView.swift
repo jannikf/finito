@@ -39,13 +39,14 @@ struct TodayView: View {
                 TodayTrayView(onToday: { withAnimation(.snappy) { page = 1 } },
                                onOpenDay: { openDay = $0 },
                                onOpenAllDays: { showAllDays = true })
+                    .ignoresSafeArea(.container, edges: .bottom)
                     .tag(0)
                 todayPage
+                    .ignoresSafeArea(.container, edges: .bottom)
                     .tag(1)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             .background { SketchPaper().ignoresSafeArea() }
-            .ignoresSafeArea(.container, edges: .bottom)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $openDay) { ArchiveDayView(day: $0) }
             .navigationDestination(isPresented: $showAllDays) { AllDaysView() }
