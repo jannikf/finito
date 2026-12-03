@@ -147,16 +147,17 @@ struct MacTodayView: View {
     @ViewBuilder
     private func content(in size: CGSize) -> some View {
         if store.tasks.isEmpty && !drafting {
-            if finisher.flights.isEmpty {
-                if finisher.isCleared(store) { cleared(size) } else { emptyWorkbench(size) }
-            } else {
-                Color.clear
+            Group {
+                if finisher.flights.isEmpty {
+                    if finisher.isCleared(store) { cleared(size) } else { emptyWorkbench(size) }
+                } else {
+                    Color.clear
+                }
             }
+            .transition(TodaySwap.swap)
         } else {
             taskList(size)
-                // Out quickly so it doesn't overlap Gazza's entrance; back in with a gentle rise.
-                .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 14)),
-                                        removal: .opacity.animation(.easeOut(duration: 0.1))))
+                .transition(TodaySwap.swap)
         }
     }
 
@@ -174,6 +175,7 @@ struct MacTodayView: View {
                         .padding(.bottom, -6)
                     .zIndex(reaction.pose == .overwhelmed ? 1 : 0)
                     rows(width: size.width)
+                        .swapVeiled()
                         .padding(.horizontal, inset)
                         // Room for the + over the corner.
                         .padding(.bottom, 90)

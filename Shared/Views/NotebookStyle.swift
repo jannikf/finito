@@ -78,6 +78,64 @@ extension View {
     }
 }
 
+// MARK: Swapping the empty state and the list
+
+/// How far the content around "Today" is shown while the empty state and the list swap:
+/// 1 at rest. The title itself is drawn in the same place by both, so it never fades.
+private struct SwapVeilKey: EnvironmentKey {
+    static let defaultValue: Double = 1
+}
+
+extension EnvironmentValues {
+    var swapVeil: Double {
+        get { self[SwapVeilKey.self] }
+        set { self[SwapVeilKey.self] = newValue }
+    }
+}
+
+/// Hands the swap's progress to the views inside as `swapVeil`, so each fades only what
+/// surrounds the title. Animatable, so the value steps through every frame: an environment
+/// value set straight from a transition phase would jump.
+private struct SwapVeil: ViewModifier, Animatable {
+    var veil: Double
+
+    nonisolated var animatableData: Double {
+        get { veil }
+        set { veil = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content.environment(\.swapVeil, veil)
+    }
+}
+
+/// The outgoing content goes first and the incoming content follows once it has gone,
+/// so the two never show over each other, while "Today" holds still throughout.
+@MainActor
+enum TodaySwap {
+    static let out: Double = 0.14
+    private static let veil = AnyTransition.modifier(active: SwapVeil(veil: 0), identity: SwapVeil(veil: 1))
+    /// The outgoing view fades as a whole: a view being removed no longer updates inside,
+    /// so it can't fade by parts. Its "Today" sits on the incoming one's, which is solid
+    /// from the start, so the title still doesn't flicker.
+    static let swap = AnyTransition.asymmetric(
+        insertion: veil.animation(.easeOut(duration: 0.24).delay(out)),
+        removal: .opacity.animation(.easeIn(duration: out)))
+}
+
+private struct SwapVeiled: ViewModifier {
+    @Environment(\.swapVeil) private var veil
+
+    func body(content: Content) -> some View {
+        content.opacity(veil)
+    }
+}
+
+extension View {
+    /// Fades with the swap between the empty state and the list.
+    func swapVeiled() -> some View { modifier(SwapVeiled()) }
+}
+
 struct NotebookTitle: View {
     let title: String
     var size: CGFloat = 34
@@ -197,13 +255,19 @@ struct TodayOverture: View {
                 .padding(.vertical, 16)
         } else {
             HStack(alignment: .bottom, spacing: 8) {
-                VStack(alignment: .leading, spacing: 9) {
-                    if openCount >= 10 {
-                        Text("\(openCount) tasks")
-                            .font(Theme.text(13, .medium))
-                            .foregroundStyle(Theme.faded)
-                    }
+                VStack(alignment: .leading, spacing: 0) {
                     NotebookTitle(title: "Today", size: compact ? 36 : 42, weight: .bold, brush: true)
+                        // In the room above the title, so the title never moves when it appears.
+                        .overlay(alignment: .topLeading) {
+                            if openCount >= 10 {
+                                Text("\(openCount) tasks")
+                                    .font(Theme.text(13, .medium))
+                                    .foregroundStyle(Theme.faded)
+                                    .fixedSize()
+                                    .alignmentGuide(.top) { $0[.bottom] + 9 }
+                                    .swapVeiled()
+                            }
+                        }
                     Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -216,6 +280,7 @@ struct TodayOverture: View {
                         .frame(height: 125)
                 }
                 .frame(width: compact ? 168 : 180)
+                .swapVeiled()
             }
             .frame(height: (compact ? 205 : 183) + (compact ? 76 : 65) * (textScale - 1))
             .padding(.top, 14)
@@ -240,34 +305,40 @@ struct WorkbenchState: View {
                 HStack(alignment: .top, spacing: 8) {
                     NotebookTitle(title: "Today", size: compact ? 36 : 42, weight: .bold, brush: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 14)
+                        // Exactly where TodayOverture puts it (14 + 43, or 14 + 34 compact), so
+                        // "Today" stays put when the first task arrives or the last one goes.
+                        .padding(.top, compact ? 24 : 23)
                     GazzaSpeech(text: reaction.line, size: compact ? 20 : 22)
                         .frame(width: compact ? 160 : 180)
+                        .swapVeiled()
                 }
                 .padding(.top, compact ? 24 : 34)
-                ReferenceGazza(asset: cleared ? "GazzaCleared" : "GazzaEmpty")
-                    .frame(height: compact ? 210 : 260)
-                    .padding(.top, 14)
-                Text(cleared ? "All done!" : "A clear workbench.")
-                    .font(Theme.text(cleared ? (compact ? 34 : 40) : (compact ? 25 : 28), .bold))
-                    .foregroundStyle(Theme.ink)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 22)
-                    .accessibilityIdentifier("workbenchStatus")
-                if cleared { NotebookUnderline(width: 145).padding(.top, 4) }
-                Text(cleared ? completedSummary : "Tap + to add your first task.")
-                    .font(Theme.text(compact ? 16 : 18))
-                    .foregroundStyle(Theme.ink)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 16)
-                if cleared {
-                    Button("View completed", action: openCompleted)
-                        .buttonStyle(.plain)
-                        .font(Theme.text(18, .medium))
-                        .foregroundStyle(Theme.accent)
-                        .underline()
-                        .padding(.top, 18)
+                VStack(spacing: 0) {
+                    ReferenceGazza(asset: cleared ? "GazzaCleared" : "GazzaEmpty")
+                        .frame(height: compact ? 210 : 260)
+                        .padding(.top, 14)
+                    Text(cleared ? "All done!" : "A clear workbench.")
+                        .font(Theme.text(cleared ? (compact ? 34 : 40) : (compact ? 25 : 28), .bold))
+                        .foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 22)
+                        .accessibilityIdentifier("workbenchStatus")
+                    if cleared { NotebookUnderline(width: 145).padding(.top, 4) }
+                    Text(cleared ? completedSummary : "Tap + to add your first task.")
+                        .font(Theme.text(compact ? 16 : 18))
+                        .foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 16)
+                    if cleared {
+                        Button("View completed", action: openCompleted)
+                            .buttonStyle(.plain)
+                            .font(Theme.text(18, .medium))
+                            .foregroundStyle(Theme.accent)
+                            .underline()
+                            .padding(.top, 18)
+                    }
                 }
+                .swapVeiled()
             }
             .padding(.horizontal, compact ? 28 : 23)
             .padding(.bottom, 100)

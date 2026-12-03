@@ -29,6 +29,10 @@ struct TodayView: View {
     /// Where the list sits on screen: the lifted slip is drawn over it. Kept out of view
     /// state, so turning the page doesn't redraw Today on every frame.
     @State private var listBox = FrameBox()
+    /// Where the typing row and the keyboard are on screen, so the list scrolls only when
+    /// the row would end up under them. Kept out of view state, like `listBox`.
+    @State private var draftBox = FrameBox()
+    @State private var keyboardBox = FrameBox()
     @State private var drag: RowDrag?
     /// Where the finger was when the task lifted, and where it is now, on screen.
     @State private var dragStartY: CGFloat = 0
@@ -140,16 +144,17 @@ struct TodayView: View {
     @ViewBuilder
     private func content(in size: CGSize) -> some View {
         if store.tasks.isEmpty && !drafting {
-            if finisher.flights.isEmpty {
-                if finisher.isCleared(store) { cleared(size) } else { emptyWorkbench(size) }
-            } else {
-                Color.clear
+            Group {
+                if finisher.flights.isEmpty {
+                    if finisher.isCleared(store) { cleared(size) } else { emptyWorkbench(size) }
+                } else {
+                    Color.clear
+                }
             }
+            .transition(TodaySwap.swap)
         } else {
             taskList(size)
-                // Out quickly so it doesn't overlap Gazza's entrance; back in with a gentle rise.
-                .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 14)),
-                                        removal: .opacity.animation(.easeOut(duration: 0.1))))
+                .transition(TodaySwap.swap)
         }
     }
 
@@ -169,6 +174,7 @@ struct TodayView: View {
                         // While dragging, the task's own slot shows where it will land.
                         .opacity(isDragged ? 0 : 1)
                         .background { if isDragged { DropPlaceholder() } }
+                        .swapVeiled()
                         .listRowInsets(index == 0
                                        ? EdgeInsets(top: 0, leading: inset, bottom: 14, trailing: inset)
                                        : EdgeInsets(top: 0, leading: inset, bottom: 0, trailing: inset))
@@ -191,7 +197,9 @@ struct TodayView: View {
                 })
                 if drafting {
                     draftRow
+                        .swapVeiled()
                         .id(draftNumber)
+                        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { draftBox.frame = $0 }
                         .listRowInsets(EdgeInsets(top: 0, leading: inset, bottom: store.tasks.isEmpty ? 14 : 0, trailing: inset))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
@@ -215,20 +223,39 @@ struct TodayView: View {
             .modifier(TaskReorderPress.Attach(canBegin: { liftableIndex(at: $0) != nil }, onPress: reorderPress))
             .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { listBox.frame = $0 }
             .overlay(alignment: .topLeading) { liftedRow }
+            // After the row has moved, and only if it has gone under the keyboard or Done.
+            // Scrolling every time snapped the header up even with room to spare.
             .onChange(of: lastAddedID) { _, _ in
-                // Instantly, so adding doesn't set the rows sliding.
-                proxy.scrollTo("draftEnd", anchor: .bottom)
+                DispatchQueue.main.async { revealDraft(proxy) }
             }
             .onChange(of: drafting) { _, on in
-                guard on else { return }
-                withAnimation(.snappy) { proxy.scrollTo("draftEnd", anchor: .bottom) }
+                guard on else { draftBox.frame = .zero; return }
+                DispatchQueue.main.async { revealDraft(proxy) }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+                keyboardBox.frame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .zero
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                keyboardBox.frame = .zero
             }
             // The keyboard arrives after the row; keep the row in view above it.
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
-                guard drafting else { return }
-                withAnimation(.snappy) { proxy.scrollTo("draftEnd", anchor: .bottom) }
+                revealDraft(proxy)
             }
         }
+    }
+
+    /// Glides the typing row up above the keyboard and Done when it would sit under them,
+    /// and leaves the list alone when it is already in clear view.
+    private func revealDraft(_ proxy: ScrollViewProxy) {
+        guard drafting else { return }
+        let row = draftBox.frame
+        var floor = listBox.frame.maxY
+        if keyboardBox.frame.height > 0 { floor = min(floor, keyboardBox.frame.minY) }
+        // The room the spacer under the row keeps, for Done.
+        let room: CGFloat = 64
+        guard row == .zero || row.maxY + room > floor else { return }
+        withAnimation(.snappy) { proxy.scrollTo("draftEnd", anchor: .bottom) }
     }
 
     private func taskRow(_ task: TaskItem, index: Int) -> some View {
