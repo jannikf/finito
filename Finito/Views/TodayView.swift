@@ -18,6 +18,9 @@ struct TodayView: View {
     @State private var showAllDays = false
     /// A new task being typed in the row the + adds at the end of the list.
     @State private var drafting = false
+    /// Counts the times the + opened a typing row. Each one is a new row, so a quick + after
+    /// closing one doesn't bring back the old field as it fades, which wouldn't take the keyboard.
+    @State private var draftNumber = 0
     /// Today first, completed tasks to its right. Screenshots can start on completed work with
     /// -FinitoShowCompleted.
     private enum Page: Hashable { case today, completed }
@@ -91,16 +94,11 @@ struct TodayView: View {
                 UndoSlip(finisher: finisher, store: store, inset: inset, hidden: drafting || editingID != nil)
             }
             .overlay(alignment: .bottomTrailing) {
-                if !drafting && editingID == nil {
-                    FloatingPlusButton(action: startDraft)
-                        .padding(.trailing, 22)
-                        .padding(.bottom, 14)
-                        .transition(.scale.combined(with: .opacity))
-                }
+                // + while browsing; Done while typing, just above the keyboard.
+                PlusDoneButton(isDone: drafting || editingID != nil, onAdd: startDraft, onDone: endTyping)
+                    .padding(.trailing, 22)
+                    .padding(.bottom, 14)
             }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if editingID != nil { editDoneBar }
         }
         .background { SketchPaper().ignoresSafeArea() }
     }
@@ -191,10 +189,18 @@ struct TodayView: View {
                 })
                 if drafting {
                     draftRow
-                        .id("draft")
+                        .id(draftNumber)
                         .listRowInsets(EdgeInsets(top: store.tasks.isEmpty ? 8 : 0, leading: inset, bottom: 0, trailing: inset))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
+                    // Room under the typing row, so it sits above Done and the keyboard.
+                    Color.clear
+                        .frame(height: 64)
+                        .id("draftEnd")
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .accessibilityHidden(true)
                 }
             }
             .listStyle(.plain)
@@ -209,16 +215,16 @@ struct TodayView: View {
             .overlay(alignment: .topLeading) { liftedRow }
             .onChange(of: lastAddedID) { _, _ in
                 // Instantly, so adding doesn't set the rows sliding.
-                proxy.scrollTo("draft", anchor: .bottom)
+                proxy.scrollTo("draftEnd", anchor: .bottom)
             }
             .onChange(of: drafting) { _, on in
                 guard on else { return }
-                withAnimation(.snappy) { proxy.scrollTo("draft", anchor: .bottom) }
+                withAnimation(.snappy) { proxy.scrollTo("draftEnd", anchor: .bottom) }
             }
             // The keyboard arrives after the row; keep the row in view above it.
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
                 guard drafting else { return }
-                withAnimation(.snappy) { proxy.scrollTo("draft", anchor: .bottom) }
+                withAnimation(.snappy) { proxy.scrollTo("draftEnd", anchor: .bottom) }
             }
         }
     }
@@ -369,6 +375,7 @@ struct TodayView: View {
 
     private func startDraft() {
         if hapticsOn { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+        draftNumber += 1
         withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8)) {
             drafting = true
         }
@@ -383,18 +390,10 @@ struct TodayView: View {
         withTransaction(transaction) { drafting = false }
     }
 
-    /// While a task is being edited: the keyboard's "Done", as in the sketch.
-    private var editDoneBar: some View {
-        HStack {
-            Spacer()
-            Button("Done") {
-                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-            }
-            .font(Theme.text(17, .bold))
-            .foregroundStyle(Theme.accent)
-        }
-        .padding(.horizontal, inset + 8)
-        .padding(.vertical, 12)
+    /// Done: puts the keyboard away. A renamed task keeps its new title; a task being added
+    /// keeps what's typed and its row closes, as tapping away does.
+    private func endTyping() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
     // MARK: Finishing

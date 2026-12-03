@@ -43,6 +43,15 @@ final class FinitoUITests: XCTestCase {
         XCTAssertTrue(app.buttons["addTaskButton"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.buttons["complete-Buy flowers"].exists)
 
+        // Done above the keyboard keeps what's typed and closes the row.
+        app.buttons["addTaskButton"].tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 2))
+        Thread.sleep(forTimeInterval: 0.6)
+        field.typeText("Post the letter")
+        app.buttons["doneTypingButton"].tap()
+        XCTAssertFalse(field.waitForExistence(timeout: 1))
+        XCTAssertTrue(app.buttons["complete-Post the letter"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["addTaskButton"].waitForExistence(timeout: 2))
     }
 
     /// Return keeps the typing row for the next task. Tapping a task's circle straight after
