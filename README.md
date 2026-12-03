@@ -68,9 +68,7 @@ Sync logs use subsystem `app.finito`, category `sync`:
 log stream --level info --predicate 'subsystem == "app.finito"'
 ```
 
-## UI redesign
-
-The `ui-redesign` branch implements the approved notebook direction. Reference concepts are in [`docs/ui-redesign/`](docs/ui-redesign/); those images are design references, not app screenshots. The Build workflow uploads actual iPhone simulator captures as the `ui-review` artifact.
+## Gazza's reactions
 
 Gazza has a local, event-based repertoire in `Shared/Model/GazzaReactions.swift`. He never reads task titles. Recent lines are not repeated, ordinary reactions have a three-second cooldown, and a reaction settles after eight seconds. New tasks, finishing, undo, editing, removing and reordering feed the same director on both platforms.
 

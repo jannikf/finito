@@ -1,6 +1,6 @@
 # Finito icons
 
-The app icon follows the large Pomodoro proposal on `docs/ui-redesign/settings.png`: left-facing Gazza, half-closed eye, red scarf and three gold flourishes. The cream Mozzarella variant keeps the same composition. Masters were generated with the built-in image generation tool; prompts and provenance are in `generation.json`.
+The app icon follows the large Pomodoro proposal from the notebook redesign concepts: left-facing Gazza, half-closed eye, red scarf and three gold flourishes. The cream Mozzarella variant keeps the same composition. Masters were generated with the built-in image generation tool; prompts and provenance are in `generation.json`.
 
 The masters are full-bleed square artwork. iPhone exports are opaque 1024 × 1024 PNGs; the system supplies the corner mask. Mac exports have the existing inset rounded silhouette, with all ten pixel sizes regenerated. Settings previews use the matching 256 × 256 artwork.
 

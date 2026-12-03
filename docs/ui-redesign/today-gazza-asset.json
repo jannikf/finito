@@ -1,6 +1,0 @@
-{
-  "asset": "Shared/Resources/Assets.xcassets/GazzaTodayConfident.imageset/GazzaTodayConfident.png",
-  "tool": "built-in image_gen",
-  "reference": "docs/ui-redesign/today.png (leftmost Everyday phone)",
-  "prompt": "Recreate only Gazza from the leftmost Everyday phone: chest-up, beak facing left and slightly upwards, proud half-closed white eye, swept head feathers pointing right, vermilion scarf tied on right, one white-tipped wing folded over his chest. Match pose, silhouette, expression, fine pencil and gouache texture and espresso outlines. Include the three small golden expression strokes. Transparent background, tightly framed, straight bottom crop to rest behind the card. No phone, paper, text, speech tail, UI, legs or ground shadow."
-}
