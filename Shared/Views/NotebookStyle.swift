@@ -51,25 +51,30 @@ struct TodayBrushUnderline: View {
 
 private struct NotebookCard: ViewModifier {
     var tilted: Bool
+    var shown: Bool
 
     func body(content: Content) -> some View {
         // Only the paper tilts. Text, hit targets, and measured drag slots stay level.
+        // Hidden, it leaves the content as it is, so a view can go on and off the card
+        // without being rebuilt.
         content.background {
-            SketchShape(radius: 13)
-                .fill(Theme.slip)
-                .overlay { PencilStroke(shape: SketchShape(radius: 13), opacity: 0.72, width: 0.9) }
-                .rotationEffect(.degrees(tilted ? 1 : 0))
-                .shadow(color: Theme.ink.opacity(0.09), radius: 5, y: 3)
+            if shown {
+                SketchShape(radius: 13)
+                    .fill(Theme.slip)
+                    .overlay { PencilStroke(shape: SketchShape(radius: 13), opacity: 0.72, width: 0.9) }
+                    .rotationEffect(.degrees(tilted ? 1 : 0))
+                    .shadow(color: Theme.ink.opacity(0.09), radius: 5, y: 3)
+            }
         }
         .overlay(alignment: .topLeading) {
-            NotebookTape().offset(x: 27, y: -8)
+            if shown { NotebookTape().offset(x: 27, y: -8) }
         }
     }
 }
 
 extension View {
-    func notebookCard(tilted: Bool = true) -> some View {
-        modifier(NotebookCard(tilted: tilted))
+    func notebookCard(tilted: Bool = true, shown: Bool = true) -> some View {
+        modifier(NotebookCard(tilted: tilted, shown: shown))
     }
 }
 

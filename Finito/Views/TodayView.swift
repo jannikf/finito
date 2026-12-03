@@ -192,7 +192,7 @@ struct TodayView: View {
                 if drafting {
                     draftRow
                         .id(draftNumber)
-                        .listRowInsets(EdgeInsets(top: store.tasks.isEmpty ? 8 : 0, leading: inset, bottom: 0, trailing: inset))
+                        .listRowInsets(EdgeInsets(top: 0, leading: inset, bottom: store.tasks.isEmpty ? 14 : 0, trailing: inset))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                     // Room under the typing row, so it sits above Done and the keyboard.
@@ -396,30 +396,46 @@ struct TodayView: View {
     // MARK: Adding
 
     /// The row the + adds at the end of the list: an empty task waiting for its title. Return
-    /// keeps it for the next one; leaving it empty takes it away again.
+    /// keeps it for the next one; leaving it empty takes it away again. In an empty list the
+    /// first task will be Up Next, so the row is the Up Next card, with Gazza perched on it.
+    /// It stays the same view either way, so the field keeps the keyboard when the card's
+    /// task is added and the row below takes over.
     private var draftRow: some View {
-        HStack(spacing: 0) {
-            SketchCheck(size: 20)
+        let card = store.tasks.isEmpty
+        return HStack(spacing: 0) {
+            SketchCheck(size: card ? 30 : 20)
                 .opacity(0.4)
                 .frame(width: 44, height: 44)
                 .padding(.leading, RowMetrics.checkCentre - 22)
-            AddTaskField(placeholder: "New task", onClose: { committed in endDraft(animated: !committed) }) { title in
-                // The typed row becomes the task where it stands, and a fresh empty row takes
-                // its place underneath: no animation, so nothing seems to slide or fade.
-                var still = Transaction()
-                still.disablesAnimations = true
-                withTransaction(still) {
-                    if let task = store.add(title) {
-                        lastAddedID = task.id
-                        finisher.gazza.respond(to: .added, open: store.tasks.count)
-                    }
+            VStack(alignment: .leading, spacing: 8) {
+                if card { UpNextLabel() }
+                draftField(card: card)
+            }
+            .padding(.leading, card ? 6 : 4)
+        }
+        .padding(.trailing, card ? 18 : 0)
+        .padding(.vertical, card ? 19 : 0)
+        .frame(minHeight: card ? 102 : 45)
+        .notebookCard(shown: card)
+        .transition(.opacity)
+    }
+
+    private func draftField(card: Bool) -> some View {
+        let size: CGFloat = card ? 24 : 17
+        let font = UIFont(name: Theme.avenirName(card ? .semibold : .medium), size: size) ?? .preferredFont(forTextStyle: .body)
+        return AddTaskField(placeholder: "New task", font: font, onClose: { committed in endDraft(animated: !committed) }) { title in
+            // The typed row becomes the task where it stands, and a fresh empty row takes
+            // its place underneath: no animation, so nothing seems to slide or fade.
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) {
+                if let task = store.add(title) {
+                    lastAddedID = task.id
+                    finisher.gazza.respond(to: .added, open: store.tasks.count)
                 }
             }
-            .frame(minHeight: 30)
-            .padding(.leading, 4)
         }
-        .frame(minHeight: 45)
-        .transition(.opacity)
+        .frame(minHeight: 30)
     }
 
     private func startDraft() {

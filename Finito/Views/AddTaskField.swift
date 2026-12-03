@@ -39,6 +39,7 @@ struct AddTaskField: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: UITextField, context: Context) {
+        if uiView.font != font { uiView.font = font }
         context.coordinator.onSubmit = onSubmit
         context.coordinator.onClose = onClose
     }
