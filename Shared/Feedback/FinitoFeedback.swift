@@ -81,7 +81,7 @@ final class FinitoFeedback {
         if let pool = pools[sound] { return pool }
         let pool: [AVAudioPlayer] = (0..<3).compactMap { _ in
             let p = sound.makePlayer()
-            p?.volume = 0.8
+            p?.volume = 0.55
             p?.prepareToPlay()
             return p
         }
