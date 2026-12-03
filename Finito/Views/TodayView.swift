@@ -247,6 +247,12 @@ struct TodayView: View {
             .scrollDismissesKeyboard(.interactively)
             .environment(\.defaultMinListRowHeight, 0)
             .contentMargins(.bottom, 90, for: .scrollContent)
+            // While typing, Done stands over the bottom of the list. The inset keeps the field
+            // being typed in, new or renamed, above it rather than under it.
+            // Inside the edge-reaching below, or the list would ignore this room as well.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if drafting || editingID != nil { Color.clear.frame(height: Self.doneRoom) }
+            }
             // Tasks scroll on under the home indicator to the screen's edge, fading into the
             // paper on the way rather than stopping at a hard line; at the top they fade out
             // under the header the same way. At rest nothing sits in the top fade.
@@ -266,11 +272,6 @@ struct TodayView: View {
             // and a gesture on the row could be torn down with it mid-drag.
             .modifier(TaskReorderPress.Attach(canBegin: { liftableIndex(at: $0) != nil }, onPress: reorderPress))
             .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { listBox.frame = $0 }
-            // While typing, Done stands over the bottom of the list. The inset keeps the field
-            // being typed in, new or renamed, above it rather than under it.
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if drafting || editingID != nil { Color.clear.frame(height: Self.doneRoom) }
-            }
             .background { PagerSwipeGuard() }
             .overlay(alignment: .topLeading) { liftedRow }
             // After the row has moved, and only if it has gone under the keyboard or Done.

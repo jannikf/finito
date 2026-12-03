@@ -143,13 +143,16 @@ struct TaskRow: View {
             .focused($focused)
             .submitLabel(.done)
             .onSubmit(commit)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 6)
+            // The outline is drawn out into the row's own spacing rather than padding the
+            // text, so starting or ending a rename doesn't move or resize anything. On the
+            // right it stays inside the row, which clips.
+            .padding(.trailing, 7)
             .background {
                 SketchShape(radius: 7, wobble: 0.4).fill(Theme.paper)
                     .overlay { PencilStroke(shape: SketchShape(radius: 7, wobble: 0.4), color: Theme.accent, opacity: 1, width: 1.3) }
+                    .padding(.leading, -7)
+                    .padding(.vertical, -6)
             }
-            .padding(.leading, -7)
             .onChange(of: draft) { _, new in
                 // Vertical-axis fields insert newlines on Return; treat that as submit.
                 if new.contains("\n") {
