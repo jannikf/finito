@@ -58,7 +58,7 @@ enum TapeRoll {
 
     /// Waits for the card before to fade out, so its tape doesn't hide the new one going on.
     static let delay: TimeInterval = 0.35
-    static let duration: TimeInterval = 0.55
+    static let duration: TimeInterval = 0.8
 
     private static var last: AnyHashable?
     /// When the tape began going onto `last`; nil when it went on without a roll.
