@@ -36,7 +36,8 @@ struct NotebookTape: View {
     private func consider(_ key: AnyHashable?) {
         guard TapeRoll.shouldRoll(for: key), !reduceMotion else { return }
         laid = 0
-        withAnimation(.timingCurve(0.3, 0.6, 0.35, 1, duration: 0.45).delay(0.08)) { laid = 1 }
+        // Once the card before has faded out, so its tape doesn't hide the new one going on.
+        withAnimation(.timingCurve(0.3, 0.6, 0.35, 1, duration: 0.55).delay(0.35)) { laid = 1 }
     }
 }
 
