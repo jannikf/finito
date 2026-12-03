@@ -44,6 +44,8 @@ struct TodayView: View {
     private let inset: CGFloat = 23
     /// Done's height and the gap under it, kept clear of whatever is being typed.
     static let doneRoom: CGFloat = 76
+    /// The task whose Remove tag was last swiped open; opening another closes it.
+    @State private var swipedOpen: UUID?
 
     private var showingToday: Bool {
         scenePhase == .active && page == .today && !showSettings && openDay == nil && !showAllDays
@@ -58,6 +60,7 @@ struct TodayView: View {
         NavigationStack {
             TabView(selection: $page) {
                 todayPage
+                    .background { PagerEdgesStayPut() }
                     .ignoresSafeArea(.container, edges: .bottom)
                     .tag(Page.today)
                 CompletedTasksView(onToday: { withAnimation(.snappy) { page = .today } },
@@ -182,16 +185,10 @@ struct TodayView: View {
                                        : EdgeInsets(top: 0, leading: inset, bottom: 0, trailing: inset))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
-                        // Up Next has its own paper swipe; the plain rows keep the system one.
-                        .modifier(UpNextSwipe(enabled: index == 0 && drag == nil && editingID != task.id) {
+                        .modifier(TaskSwipe(id: task.id, openID: $swipedOpen, card: index == 0,
+                                            enabled: drag == nil && editingID != task.id) {
                             remove(task)
                         })
-                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                            if index > 0 {
-                                Button(role: .destructive) { remove(task) } label: { Text("Remove") }
-                                    .tint(Theme.accent)
-                            }
-                        }
                 }
                 // iOS 17 has no long-press recognizer for SwiftUI, so it keeps the system drag.
                 .onMove(perform: TaskReorderPress.isAvailable ? nil : { from, to in

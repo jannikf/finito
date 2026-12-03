@@ -396,7 +396,10 @@ struct TodayOverture: View {
                                     .font(Theme.text(13, .medium))
                                     .foregroundStyle(Theme.faded)
                                     .fixedSize()
-                                    .alignmentGuide(.top) { $0[.bottom] + 9 }
+                                    // Hung from a zero-height strip at the title's top edge,
+                                    // so it always sits just above "Today", never on it.
+                                    .frame(height: 0, alignment: .bottom)
+                                    .offset(y: 4)
                                     .swapVeiled()
                             }
                         }

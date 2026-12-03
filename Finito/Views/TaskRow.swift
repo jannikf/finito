@@ -22,7 +22,7 @@ struct TaskRow: View {
     /// Drawn on the slip being dragged: a grip at the end, and no paper or rule of its own
     /// (the slip draws the paper, so it can stretch between a row and the card).
     var lifted = false
-    @Environment(\.upNextSlide) private var upNextSlide
+    @Environment(\.taskSlide) private var taskSlide
     private var isEditing: Bool { editingID == task.id }
     private var titleFont: Font { isFirst ? Theme.text(24, .semibold) : Theme.text(17, .medium) }
     /// The same as the title, so a renamed task doesn't change size when it's saved.
@@ -60,7 +60,7 @@ struct TaskRow: View {
         .padding(.bottom, 22)
         .frame(minHeight: 102)
         // Swiping to remove slides the task along inside the card; the paper stays put.
-        .offset(x: upNextSlide)
+        .offset(x: taskSlide)
         .clipShape(Rectangle())
         .modifier(CardPaper(drawn: !lifted))
     }
@@ -79,6 +79,9 @@ struct TaskRow: View {
                 .padding(.trailing, 6)
         }
         .frame(minHeight: 45)
+        // Swiping to remove slides the task along; the ruled line stays put.
+        .offset(x: taskSlide)
+        .clipShape(Rectangle())
         .overlay(alignment: .bottom) {
             if showsDivider && !lifted {
                 SketchRule(opacity: 0.61)

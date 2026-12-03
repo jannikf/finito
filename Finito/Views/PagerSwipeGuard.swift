@@ -89,3 +89,30 @@ struct PagerSwipeGuard: UIViewRepresentable {
                                shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
     }
 }
+
+/// Today is the first page and Completed the last: with nothing beyond either, a swipe
+/// toward the edge shouldn't slide the whole screen and spring it back. On the Today page
+/// itself, so it holds even before there is a task list (the empty workbench).
+struct PagerEdgesStayPut: UIViewRepresentable {
+    func makeUIView(context: Context) -> Probe { Probe() }
+    func updateUIView(_ uiView: Probe, context: Context) {}
+
+    final class Probe: UIView {
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+        }
+
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window != nil else { return }
+            DispatchQueue.main.async { [weak self] in
+                var view = self?.superview
+                while let v = view, !((v as? UIScrollView)?.isPagingEnabled ?? false) { view = v.superview }
+                (view as? UIScrollView)?.bounces = false
+            }
+        }
+    }
+}
