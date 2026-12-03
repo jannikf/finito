@@ -34,24 +34,19 @@ struct SketchShape: Shape {
     }
 }
 
-/// A pencil stroke drawn in three passes: a firm line, then two lighter strokes that wander
-/// off it a little, as when a contour is gone over again by hand.
+/// One fine pencil contour with a faint close echo, as in the approved notebook screens.
 struct PencilStroke<S: Shape>: View {
     let shape: S
     var color: Color = Theme.ink
     var opacity: Double = 0.9
-    var width: CGFloat = 1.3
+    var width: CGFloat = 1.0
 
     var body: some View {
         ZStack {
             shape.stroke(color.opacity(min(1, opacity)), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
-            shape.stroke(color.opacity(opacity * 0.42), style: StrokeStyle(lineWidth: width * 0.7, lineCap: .round, lineJoin: .round))
-                .rotationEffect(.degrees(0.35))
-                .offset(x: 0.9, y: 1.3)
-            shape.stroke(color.opacity(opacity * 0.28), style: StrokeStyle(lineWidth: width * 0.5, lineCap: .round, lineJoin: .round))
-                .scaleEffect(1.006)
-                .rotationEffect(.degrees(-0.3))
-                .offset(x: -0.7, y: -0.5)
+            shape.stroke(color.opacity(opacity * 0.18), style: StrokeStyle(lineWidth: width * 0.6, lineCap: .round, lineJoin: .round))
+                .rotationEffect(.degrees(0.15))
+                .offset(x: 0.3, y: 0.4)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -326,7 +321,7 @@ struct SketchSlider: View {
 
 // MARK: - Page header
 
-/// A page title in heavy rounded type, an optional back chevron and a red trailing action,
+/// A page title in bold notebook type, an optional back chevron and a red trailing action,
 /// over a pencil rule.
 struct SketchNavHeader: View {
     let title: String
@@ -334,6 +329,7 @@ struct SketchNavHeader: View {
     var back: (() -> Void)? = nil
     var trailing: (title: String, action: () -> Void)? = nil
     var inset: CGFloat = 23
+    var inlineTitle = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 17) {
@@ -342,7 +338,7 @@ struct SketchNavHeader: View {
                     Button(action: back) {
                         HStack(spacing: 4) {
                             SketchGlyph(kind: .back, size: 18)
-                            Text("Back").font(Theme.text(14, .medium))
+                            if !inlineTitle { Text("Back").font(Theme.text(14, .medium)) }
                         }
                         .frame(minHeight: 44)
                     }
@@ -353,6 +349,10 @@ struct SketchNavHeader: View {
                     .resizable().scaledToFit()
                     .frame(width: 91, height: 38)
                     .accessibilityHidden(true)
+                if inlineTitle {
+                    Rectangle().fill(Theme.rule).frame(width: 1, height: 36)
+                    NotebookTitle(title: title, size: 26)
+                }
                 Spacer(minLength: 8)
                 if let trailing {
                     Button(trailing.title, action: trailing.action)
@@ -362,14 +362,14 @@ struct SketchNavHeader: View {
                         .frame(minHeight: 44)
                 }
             }
-            VStack(alignment: .leading, spacing: 7) {
-                NotebookTitle(title: title, size: 30)
+            if !inlineTitle { VStack(alignment: .leading, spacing: 7) {
+                NotebookTitle(title: title, size: 34)
                 if let subtitle {
                     Text(subtitle)
                         .font(Theme.text(14, .medium))
                         .foregroundStyle(Theme.faded)
                 }
-            }
+            } }
         }
         .foregroundStyle(Theme.ink)
         .padding(.horizontal, inset)
@@ -397,6 +397,7 @@ struct ArchivedTaskRow: View {
     let time: Date
     var size: CGFloat = 17
     var showsRule = true
+    var verticalPadding: CGFloat = 10
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -412,7 +413,7 @@ struct ArchivedTaskRow: View {
                     .font(Theme.text(14))
                     .foregroundStyle(Theme.faded)
             }
-            .padding(.vertical, 10)
+            .padding(.vertical, verticalPadding)
             if showsRule { SketchRule(opacity: 0.55).padding(.leading, 36) }
         }
         .accessibilityElement(children: .ignore)

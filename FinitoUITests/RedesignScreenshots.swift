@@ -23,7 +23,7 @@ final class RedesignScreenshots: XCTestCase {
             ("02-crowded", ["-FinitoCrowded", "-appearance", "light"]),
             ("03-empty", ["-FinitoEmpty", "-appearance", "light"]),
             ("04-cleared", ["-FinitoCleared", "-appearance", "light"]),
-            ("05-dark", ["-appearance", "dark"])
+            ("05-dark", ["-FinitoFinale", "-appearance", "dark"])
         ]
         for (name, arguments) in states {
             let app = launch(arguments)

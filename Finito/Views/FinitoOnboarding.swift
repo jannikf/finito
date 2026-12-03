@@ -31,11 +31,11 @@ struct FinitoOnboarding: View {
             case .finito: "I shall accept the applause."
             }
         }
-        var pose: GazzaPose {
+        var asset: String {
             switch self {
-            case .plan: .confident
-            case .doTask: .excited
-            case .finito: .dramatic
+            case .plan: "GazzaWelcomePlan"
+            case .doTask: "GazzaWelcomeDo"
+            case .finito: "GazzaWelcomeBow"
             }
         }
         var following: Page? { Page(rawValue: rawValue + 1) }
@@ -49,32 +49,36 @@ struct FinitoOnboarding: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         Text(page.heading)
-                            .font(Theme.text(48, .heavy))
+                            .font(Theme.text(48, .bold))
                             .foregroundStyle(Theme.ink)
                             .accessibilityAddTraits(.isHeader)
                             .padding(.top, 18)
                         NotebookUnderline(width: page == .finito ? 150 : 115)
                             .padding(.top, 3)
                         GazzaSpeech(text: page.line, size: 25)
-                            .frame(minHeight: 72)
-                            .padding(.horizontal, 22)
+                            .frame(width: 235, height: 72)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.leading, 50)
                             .padding(.top, 16)
-                        ZStack(alignment: .bottomTrailing) {
-                            GazzaPortrait(pose: page.pose)
-                            if page != .finito {
-                                HStack(spacing: 7) {
-                                    SketchCheck(size: 18, done: page == .doTask)
-                                    SketchRule()
+                        ReferenceGazza(asset: page.asset)
+                            .frame(height: min(305, geometry.size.height * 0.40))
+                            .frame(maxWidth: .infinity)
+                            .overlay(alignment: page == .plan ? .topTrailing : .bottomTrailing) {
+                                if page != .finito {
+                                    HStack(spacing: 10) {
+                                        SketchCheck(size: 20, done: page == .doTask)
+                                        SketchRule()
+                                    }
+                                    .frame(width: 110, height: 65)
+                                    .padding(.horizontal, 12)
+                                    .notebookCard()
+                                    .rotationEffect(.degrees(page == .plan ? 2 : -3))
+                                    .padding(.top, page == .plan ? 75 : 0)
+                                    .padding(.bottom, page == .doTask ? 12 : 0)
+                                    .padding(.trailing, 0)
                                 }
-                                .frame(width: 94, height: 45)
-                                .padding(.horizontal, 12)
-                                .notebookCard()
-                                .rotationEffect(.degrees(-3))
-                                .padding(.trailing, 10)
                             }
-                        }
-                        .frame(height: min(250, geometry.size.height * 0.34))
-                        .padding(.horizontal, 30)
+                            .padding(.horizontal, 25)
                         Text(page.detail)
                             .font(Theme.text(20, .medium))
                             .foregroundStyle(Theme.ink)

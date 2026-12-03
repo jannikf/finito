@@ -26,9 +26,9 @@ struct SettingsView: View {
                     syncSection
                     appearanceSection
                     finito
-                    GazzaPortrait(pose: .confident)
+                    ReferenceGazza(asset: "GazzaTodayConfident")
+                        .frame(width: 135, height: 105)
                         .frame(maxWidth: .infinity, alignment: .trailing)
-                        .frame(height: 110)
                         .padding(.top, 20)
                 }
                 .padding(.horizontal, sketchInset)
@@ -57,12 +57,12 @@ struct SettingsView: View {
             SketchSectionLabel(title: "When a task is completed")
                 .padding(.top, 23)
             VStack(spacing: 0) {
-                Toggle(isOn: $soundOn) { rowTitle("Sound") }
+                Toggle(isOn: $soundOn) { rowTitle("Sound", icon: "speaker.wave.2") }
                     .toggleStyle(SketchToggleStyle())
                     .padding(.top, 16).padding(.bottom, 8)
                     .accessibilityIdentifier("soundToggle")
                 SketchRule(opacity: 0.61).padding(.trailing, 1)
-                Toggle(isOn: $hapticsOn) { rowTitle("Haptics") }
+                Toggle(isOn: $hapticsOn) { rowTitle("Haptics", icon: "waveform") }
                     .toggleStyle(SketchToggleStyle())
                     .padding(.top, 13).padding(.bottom, 12)
                     .accessibilityIdentifier("hapticsToggle")
@@ -72,9 +72,7 @@ struct SettingsView: View {
             .sketchCard()
             .padding(.top, 9)
             footnote("Sound follows your ringer switch.")
-                .padding(.top, 17)
-            footnote("With Reduce Motion, tasks finish in place.")
-                .padding(.top, 12)
+                .padding(.top, 8)
         }
     }
 
@@ -83,7 +81,7 @@ struct SettingsView: View {
             SketchSectionLabel(title: "Sync")
                 .padding(.top, 25)
             HStack {
-                rowTitle("iCloud")
+                rowTitle("iCloud", icon: "icloud")
                 Spacer(minLength: 8)
                 Text(sync?.statusText ?? String(localized: "Off in demo mode"))
                     .font(Theme.text(13.5))
@@ -97,7 +95,7 @@ struct SettingsView: View {
             .accessibilityElement(children: .combine)
             .padding(.top, 8)
             footnote("Tasks and history sync through your private iCloud.")
-                .padding(.top, 16)
+                .padding(.top, 8)
         }
     }
 
@@ -121,7 +119,7 @@ struct SettingsView: View {
                     linkRow("Show welcome guide", detail: nil)
                 }
                 .buttonStyle(.plain)
-                .padding(.top, 21).padding(.bottom, 8)
+                .padding(.vertical, 2)
                 .accessibilityIdentifier("showWelcomeGuide")
                 if UIApplication.shared.supportsAlternateIcons {
                     SketchRule(opacity: 0.57).padding(.trailing, 1)
@@ -132,7 +130,7 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(iconIsChanging)
-                    .padding(.top, 18).padding(.bottom, 14)
+                    .padding(.vertical, 2)
                     .accessibilityIdentifier("appIconRow")
                 }
             }
@@ -145,17 +143,20 @@ struct SettingsView: View {
 
     // MARK: Pieces
 
-    private func rowTitle(_ title: LocalizedStringKey) -> some View {
-        Text(title)
-            .font(Theme.text(16.5, .medium))
-            .foregroundStyle(Theme.ink)
+    private func rowTitle(_ title: LocalizedStringKey, icon: String? = nil) -> some View {
+        HStack(spacing: 13) {
+            if let icon { Image(systemName: icon).font(.system(size: 19, weight: .regular)).frame(width: 23) }
+            Text(title).font(Theme.text(16.5, .medium))
+        }
+        .foregroundStyle(Theme.ink)
     }
 
     private func footnote(_ text: LocalizedStringKey) -> some View {
         Text(text)
-            .font(Theme.text(14))
+            .font(Theme.text(13))
+            .italic()
             .foregroundStyle(Theme.faded)
-            .lineSpacing(3)
+            .lineSpacing(2)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.leading, 3)
     }
@@ -173,6 +174,7 @@ struct SettingsView: View {
             SketchGlyph(kind: .right, size: 14)
                 .padding(.trailing, -6)
         }
+        .frame(minHeight: 44)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(title)
@@ -207,6 +209,7 @@ struct SettingsView: View {
         }
         .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: showIconPicker)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: iconError)
+        .allowsHitTesting(showIconPicker || iconError != nil)
     }
 
     private func closePicker() {
@@ -311,7 +314,7 @@ private struct IconPickerSheet: View {
                 Button("Done") { choose(pick) }
                     .buttonStyle(SketchButtonStyle(primary: true, height: 43))
                     .padding(.horizontal, 17)
-                    .padding(.top, 41)
+                    .padding(.top, 20)
                     .padding(.bottom, 31)
                     .accessibilityIdentifier("iconPickerDone")
             }
@@ -326,23 +329,27 @@ private struct IconPickerSheet: View {
     private func cell(_ name: LocalizedStringKey, image: String, value: String?) -> some View {
         let selected = pick == value
         return Button { pick = value } label: {
-            VStack(spacing: 0) {
+            VStack(spacing: 10) {
                 Image(decorative: image)
                     .resizable()
                     .scaledToFill()
-                    .frame(width: 83, height: 83)
-                    .clipShape(SketchShape(radius: 16))
-                    .padding(.top, 14)
+                    .frame(width: 112, height: 112)
+                    .clipShape(RoundedRectangle(cornerRadius: 23))
+                    .overlay { RoundedRectangle(cornerRadius: 23).stroke(Theme.ink.opacity(0.35), lineWidth: 0.6) }
+                    .overlay(alignment: .bottomTrailing) {
+                        if selected {
+                            Circle().fill(Theme.slip)
+                                .overlay { Circle().stroke(Theme.pomodoro, lineWidth: 2) }
+                                .overlay { SketchGlyph(kind: .check, size: 18, color: Theme.pomodoro) }
+                                .frame(width: 29, height: 29)
+                                .offset(x: 3, y: 3)
+                        }
+                    }
                 Text(name)
-                    .font(Theme.text(17, .bold))
+                    .font(Theme.text(16, .medium))
                     .foregroundStyle(Theme.ink)
-                    .padding(.top, 15)
-                SketchCheck(size: 16, done: selected)
-                    .padding(.top, 5)
-                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, minHeight: 168, maxHeight: 168)
-            .sketchCard(fill: selected ? Theme.highlight : Theme.paper)
+            .frame(maxWidth: .infinity, minHeight: 150)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

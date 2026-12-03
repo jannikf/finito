@@ -8,7 +8,7 @@ struct CompletedOverview: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 10) {
-                Text(count == 0 ? "Nothing completed yet" : "\(count) completed today")
+                Text(count == 0 ? "Nothing completed yet" : "Today · \(count) completed")
                     .font(Theme.text(compact ? 15 : 17, .medium))
                     .foregroundStyle(Theme.faded)
                     .accessibilityLabel(count == 0 ? "Nothing completed yet" : "\(count) completed today")
@@ -23,12 +23,16 @@ struct CompletedOverview: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(spacing: 0) {
                 GazzaSpeech(text: count == 0 ? "The reviews are not in yet." : "A respectable performance.", size: 18)
-                GazzaPortrait(pose: count == 0 ? .sceptical : .proud)
-                    .frame(height: compact ? 95 : 110)
+                if count > 0 {
+                    ReferenceGazza(asset: "GazzaTodayConfident").frame(height: 85)
+                } else {
+                    ReferenceGazza(asset: "GazzaEmpty").frame(height: 85)
+                }
             }
             .frame(width: compact ? 140 : 155)
         }
-        .padding(.top, 10)
+        .padding(.top, 0)
+        .padding(.bottom, count > 0 ? -6 : 0)
         .accessibilityElement(children: .contain)
     }
 }
@@ -139,6 +143,7 @@ struct HistoryList: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(day.day.formatted(.dateTime.weekday(.wide).day().month(.wide))), \(day.items.count) completed")
                     .accessibilityIdentifier("historyDay")
+                    .accessibilityAddTraits(.isButton)
                 }
             }
         }
@@ -149,12 +154,16 @@ struct ArchiveSpot: View {
     var compact = false
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .trailing, spacing: 0) {
             GazzaSpeech(text: "The reviews were excellent.", size: 20)
-            GazzaPortrait(pose: .proud)
-                .frame(height: compact ? 125 : 155)
+                .frame(width: 165)
+                .padding(.trailing, 65)
+            ReferenceGazza(asset: "GazzaEncore")
+                .frame(width: compact ? 180 : 205, height: compact ? 120 : 140)
         }
+        .frame(width: compact ? 230 : 250)
         .frame(maxWidth: .infinity, alignment: .trailing)
         .padding(.top, 14)
+        .overlay(alignment: .bottom) { SketchRule(opacity: 0.6) }
     }
 }

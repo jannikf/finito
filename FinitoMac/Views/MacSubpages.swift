@@ -10,7 +10,7 @@ struct MacSubpage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SketchNavHeader(title: title, subtitle: subtitle, back: goBack, inset: MacPage.inset)
+            SketchNavHeader(title: title, subtitle: subtitle, back: goBack, inset: MacPage.inset, inlineTitle: title == "Settings")
                 .padding(.top, 24)
                 .background {
                     // ⌘[ goes back, like the chevron.
@@ -43,15 +43,15 @@ struct MacSubpage: View {
         switch route {
         case .completedTasks: "Completed"
         case .allDays: "All days"
-        case .day(let date): date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
+        case .day(let date): date.formatted(.dateTime.weekday(.wide))
         case .settings: "Settings"
         }
     }
 
     private var subtitle: String? {
         switch route {
-        case .allDays: "\(store.earlierDays.doneCount) completed"
-        case .day(let date): store.archiveDay(date).map { "\($0.items.count) completed" }
+        case .allDays: nil
+        case .day(let date): store.archiveDay(date).map { "\(date.formatted(.dateTime.day().month(.wide))) · \($0.items.count) completed" }
         case .completedTasks, .settings: nil
         }
     }
@@ -60,9 +60,6 @@ struct MacSubpage: View {
 /// Measurements shared by the pages.
 private enum MacPage {
     static let inset: CGFloat = 28
-    /// The sketch's archived rows start their tick 4 pt below the row top; ours carry 10 pt
-    /// of padding, so the list is lifted by the difference.
-    static let rowLift: CGFloat = 6
 }
 
 // MARK: - Completed tasks
@@ -88,7 +85,6 @@ private struct CompletedTasksPage: View {
                     }
                     .padding(14)
                     .notebookCard(tilted: false)
-                    .padding(.top, 8)
                 }
                 if !store.tasks.isEmpty {
                     SketchSectionLabel(title: "Still open · \(store.tasks.count)")
@@ -168,9 +164,12 @@ private struct AllDaysPage: View {
 
     var body: some View {
         ScrollView {
-            HistoryList(days: store.earlierDays, calendar: store.calendar, rowHeight: 40) { day in
-                model.dayFromAllDays = true
-                model.route = .day(day.day)
+            VStack(spacing: 28) {
+                HistoryList(days: store.earlierDays, calendar: store.calendar, rowHeight: 40) { day in
+                    model.dayFromAllDays = true
+                    model.route = .day(day.day)
+                }
+                ReferenceGazza(asset: "GazzaArchive").frame(height: 110)
             }
             .padding(.horizontal, MacPage.inset)
             .padding(.top, 24)
@@ -191,9 +190,7 @@ private struct DayPage: View {
             VStack(alignment: .leading, spacing: 0) {
                 if let day = store.archiveDay(date) {
                     ArchiveSpot(compact: true)
-                        .padding(.bottom, 12)
                     ArchivedList(items: day.items.reversed())
-                        .padding(.top, 20 - MacPage.rowLift)
                 }
             }
             .padding(.horizontal, MacPage.inset)

@@ -101,14 +101,9 @@ final class FinitoUITests: XCTestCase {
         // File the first task, even after entry scrolled to the bottom.
         reveal(app.buttons["complete-Call Mom"], in: app)
         app.buttons["complete-Call Mom"].tap()
-        Thread.sleep(forTimeInterval: 0.22)
-        shot(app, "2-midflight")
-        XCTAssertTrue(completed(app, 4).waitForExistence(timeout: 3))
-        dismissMoment(app)
-        XCTAssertFalse(app.buttons["complete-Call Mom"].exists)
-        shot(app, "3-filed")
-
-        // Undo puts it back on top.
+        // Tap within the app's normal four-second Undo window. Screenshot capture can
+        // take several seconds on a simulator, so it belongs after this interaction.
+        XCTAssertTrue(app.buttons["undoButton"].waitForExistence(timeout: 2))
         app.buttons["undoButton"].tap()
         XCTAssertTrue(completed(app, 3).waitForExistence(timeout: 2))
         XCTAssertTrue(app.buttons["complete-Call Mom"].waitForExistence(timeout: 2))
@@ -127,14 +122,13 @@ final class FinitoUITests: XCTestCase {
         let status = app.staticTexts["workbenchStatus"]
         XCTAssertTrue(status.waitForExistence(timeout: 3))
         XCTAssertEqual(status.label, "All done!")
-        shot(app, "4-cleared")
-
         app.buttons["undoButton"].tap()
         XCTAssertTrue(completed(app, 9).waitForExistence(timeout: 2))
         XCTAssertTrue(app.buttons["complete-Water plants"].exists)
         XCTAssertFalse(app.staticTexts["workbenchStatus"].exists)
         app.buttons["complete-Water plants"].tap()
         XCTAssertTrue(completed(app, 10).waitForExistence(timeout: 3))
+        shot(app, "4-cleared")
         dismissMoment(app)
 
         // Completed tasks (swipe right from Today), and an earlier day from it.

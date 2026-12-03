@@ -172,6 +172,7 @@ struct MacTodayView: View {
                         .padding(.horizontal, inset)
                         // The opaque note covers the portrait’s cropped lower edge.
                         .padding(.bottom, -6)
+                    .zIndex(reaction.pose == .overwhelmed ? 1 : 0)
                     rows(width: size.width)
                         .padding(.horizontal, inset)
                         // Room for the + over the corner.

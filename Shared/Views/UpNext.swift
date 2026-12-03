@@ -7,7 +7,8 @@ struct UpNextLabel: View {
     var body: some View {
         Text("Up Next")
             .font(Theme.text(size, .semibold))
-            .foregroundStyle(Theme.ink)
+            .italic()
+            .foregroundStyle(Theme.faded)
             .accessibilityHidden(true)
     }
 }

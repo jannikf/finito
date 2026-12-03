@@ -255,6 +255,7 @@ final class FinitoStore {
         if arguments.contains("-FinitoCrowded") {
             titles += ["Answer emails", "Book dinner", "Plan next trip", "Buy stamps", "Fix the shelf", "Call the plumber"]
         }
+        if arguments.contains("-FinitoFinale") { titles = ["Return library books"] }
         if arguments.contains("-FinitoCleared") { titles = [] }
         store.tasks = titles.enumerated().map { TaskItem(title: $1, createdAt: now, sortKey: Double($0)) }
         let past: [(Int, [String])] = [

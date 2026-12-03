@@ -27,11 +27,12 @@ struct SketchPage<Content: View>: View {
 
 private struct FinishedRows: View {
     let items: [FiledItem]
+    var compact = false
 
     var body: some View {
         VStack(spacing: 0) {
             ForEach(items.reversed()) { item in
-                ArchivedTaskRow(title: item.title, time: item.filedAt)
+                ArchivedTaskRow(title: item.title, time: item.filedAt, verticalPadding: compact ? 7 : 10)
             }
         }
     }
@@ -53,19 +54,18 @@ struct CompletedTasksView: View {
                             Text("Finished")
                                 .font(Theme.text(19, .bold))
                                 .accessibilityAddTraits(.isHeader)
-                            FinishedRows(items: store.filedToday)
+                            FinishedRows(items: store.filedToday, compact: true)
                         }
                         .foregroundStyle(Theme.ink)
                         .padding(.horizontal, 14)
-                        .padding(.vertical, 12)
+                        .padding(.vertical, 10)
                         .notebookCard(tilted: false)
-                        .padding(.top, 8)
                     }
                     if !store.tasks.isEmpty {
                         Text("Still open · \(store.tasks.count)")
                             .font(Theme.text(19, .bold))
                             .foregroundStyle(Theme.ink)
-                            .padding(.top, 24)
+                            .padding(.top, 20)
                             .accessibilityAddTraits(.isHeader)
                         VStack(spacing: 0) {
                             ForEach(store.tasks) { task in
@@ -77,7 +77,7 @@ struct CompletedTasksView: View {
                                         .fixedSize(horizontal: false, vertical: true)
                                     Spacer(minLength: 0)
                                 }
-                                .padding(.vertical, 11)
+                                .padding(.vertical, 5)
                                 .overlay(alignment: .bottom) { SketchRule(opacity: 0.45).padding(.leading, 35) }
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel("\(task.title), still open")
@@ -87,7 +87,7 @@ struct CompletedTasksView: View {
                     if !store.earlierDays.isEmpty {
                         EarlierSection(days: store.earlierDays, today: store.today, calendar: store.calendar,
                                        openDay: onOpenDay, openAllDays: onOpenAllDays)
-                            .padding(.top, 26)
+                            .padding(.top, 18)
                     }
                 }
                 .padding(.horizontal, sketchInset)
@@ -108,7 +108,7 @@ struct AllDaysView: View {
             ScrollView {
                 VStack(spacing: 28) {
                     HistoryList(days: store.earlierDays, calendar: store.calendar) { openDay = $0 }
-                    GazzaPortrait(pose: .satisfied).frame(height: 110)
+                    ReferenceGazza(asset: "GazzaArchive").frame(height: 110)
                 }
                 .padding(.horizontal, sketchInset)
                 .padding(.top, 24)
@@ -129,7 +129,7 @@ struct ArchiveDayView: View {
                    subtitle: "\(day.day.formatted(.dateTime.day().month(.wide))) · \(day.items.count) completed",
                    back: { dismiss() }, headerID: "pastDayHeader") {
             ScrollView {
-                VStack(spacing: 12) {
+                VStack(spacing: 0) {
                     ArchiveSpot()
                     FinishedRows(items: day.items)
                 }

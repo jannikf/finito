@@ -146,6 +146,7 @@ struct TodayView: View {
                 TodayOverture(reaction: reaction, openCount: store.tasks.count)
                     .padding(.horizontal, inset)
                     .padding(.bottom, -6)
+                    .zIndex(reaction.pose == .overwhelmed ? 1 : 0)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
