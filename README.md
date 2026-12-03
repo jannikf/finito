@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Get through everyday tasks one at a time, on iPhone and Mac.</b><br>
-  Finish a task and it folds into a tile in today's tray. No account, no tracking: your tasks sync through your own iCloud.
+  Finish a task with a pencilled tick, a soft click, and a little encouragement from Gazza. No account, no tracking: your tasks sync through your own iCloud.
 </p>
 
 <p align="center">
@@ -26,9 +26,9 @@
 ## Why Finito
 
 - **One thing at a time.** The top task is your Up Next. Everything else waits below it.
-- **Finishing feels good.** A task is struck through, then folds into a tile and drops into today's tray with a click. Clear the list and the tray closes, and a magpie nudges the last tile into place.
+- **Finishing feels good.** A task is ticked and struck through, and a small check travels to the completed-work icon with a soft click. Gazza, the operatic Italian magpie, reacts to your progress. Clear the list and he takes a bow.
 - **Always a step away on the Mac.** Rest the pointer on the right edge of the screen and a side panel slides in. Move away and it slides out again.
-- **Every day starts fresh.** A new day empties the tray, and unfinished tasks carry over in order. The past week shows as a strip of tiles under Today's tray, and every earlier day is a tap away, grouped by month.
+- **Every day starts fresh.** Unfinished tasks carry over in order. Completed tasks stay in a dated history, grouped by month, with the most recent days one tap away.
 - **Private.** Tasks live on your devices and in your own private iCloud database. There's no server and no analytics.
 
 ## Install
@@ -38,13 +38,13 @@
 
 ## Using it
 
-**iPhone.** Type a task and press Return. The keyboard stays up for the next one. Tap the circle to finish a task, tap the text to edit it, drag to reorder, and swipe to remove. Undo appears after each finished task. Tap the tray, or swipe right, to see what you've done today and the past week; **All days** goes back further.
+**iPhone.** Type a task and press Return. The keyboard stays up for the next one. Tap the circle to finish a task, tap the text to edit it, drag to reorder, and swipe to remove. Undo appears after each finished task. Tap the sunset icon next to Settings, or swipe left, to see what you’ve completed today and on previous days; **All days** opens the full history.
 
 **Mac.** A menu-bar app with no Dock icon. Rest the pointer on the right edge of any screen and the panel slides in. It closes when the pointer leaves, when you click elsewhere or when you press Esc. The pin button keeps it open. The panel doesn't take keyboard focus until you click into it, so it never steals your typing.
 
 - Click a task to edit it. The caret starts at the end, and clicking outside saves.
 - Drag a task to reorder it. A placeholder shows where it will land.
-- Hold the trash button to remove a task. A red ring fills while you hold; let go early to cancel.
+- Hold the small eraser to remove a task. A pencilled red ring fills as the title rubs away; let go early to restore it and cancel.
 
 Settings has the reveal delay, how long to hold the trash button, pin, open at login, sound and updates.
 
@@ -68,6 +68,10 @@ Sync logs use subsystem `app.finito`, category `sync`:
 log stream --level info --predicate 'subsystem == "app.finito"'
 ```
 
+## Gazza's reactions
+
+Gazza has a local, event-based repertoire in `Shared/Model/GazzaReactions.swift`. He never reads task titles. Recent lines are not repeated, ordinary reactions have a three-second cooldown, and a reaction settles after eight seconds. New tasks, finishing, undo, editing, removing and reordering feed the same director on both platforms.
+
 ## Build from source
 
 Requires Xcode 16 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`). The Xcode project is generated from `project.yml` and isn't checked in.
@@ -79,7 +83,7 @@ open Finito.xcodeproj
 
 Run the `Finito` scheme on an iPhone, or `FinitoMac` on My Mac. To run it under your own Apple account, change `DEVELOPMENT_TEAM`, the bundle IDs and the iCloud container in `project.yml` and the entitlements files.
 
-The launch argument `-FinitoDemo` loads sample content that is never saved or synced. On the Mac, `-FinitoShowPanel` opens the panel on launch.
+The launch argument `-FinitoDemo` loads sample content that is never saved or synced. Add `-FinitoCrowded`, `-FinitoEmpty`, `-FinitoCleared`, or `-FinitoShowCompleted` for visual review. Add `-appearance dark` to inspect dark mode. On the Mac, `-FinitoShowPanel` opens the panel on launch.
 
 The CloudKit schema is created automatically in the Development environment. Before a TestFlight or App Store release, deploy it to Production in the CloudKit Console.
 
@@ -110,10 +114,10 @@ Every push and pull request to `main` builds both apps and runs the unit tests o
 
 | Path | What |
 | --- | --- |
-| `Shared/` | Model, store, CloudKit sync, theme, tray and the click sound. Used by both apps. |
+| `Shared/` | Model, store, CloudKit sync, notebook design, completed-work views and the click sound. Used by both apps. |
 | `Finito/` | iPhone app and views. |
 | `FinitoMac/App/` | Menu-bar app, edge detection (`EdgeWatcher`), side panel window (`PanelController`). |
-| `FinitoMac/Views/` | Panel contents: Today, rows, dragging to reorder, Today's tray, earlier days, Settings. |
+| `FinitoMac/Views/` | Panel contents: Today, rows, dragging to reorder, completed work, previous days, Settings. |
 | `scripts/` | Mac release script. It expects the Developer ID provisioning profile at `signing/Finito_Mac_Developer_ID.provisionprofile`. |
 | `Brand/` | Logo, mascot poses and pattern. |
 | `docs/app-store/` | App Store listing, screenshots and review notes. |

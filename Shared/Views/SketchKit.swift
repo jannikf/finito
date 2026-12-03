@@ -34,24 +34,19 @@ struct SketchShape: Shape {
     }
 }
 
-/// A pencil stroke drawn in three passes: a firm line, then two lighter strokes that wander
-/// off it a little, as when a contour is gone over again by hand.
+/// One fine pencil contour with a faint close echo, as in the approved notebook screens.
 struct PencilStroke<S: Shape>: View {
     let shape: S
     var color: Color = Theme.ink
     var opacity: Double = 0.9
-    var width: CGFloat = 1.3
+    var width: CGFloat = 1.0
 
     var body: some View {
         ZStack {
             shape.stroke(color.opacity(min(1, opacity)), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
-            shape.stroke(color.opacity(opacity * 0.42), style: StrokeStyle(lineWidth: width * 0.7, lineCap: .round, lineJoin: .round))
-                .rotationEffect(.degrees(0.35))
-                .offset(x: 0.9, y: 1.3)
-            shape.stroke(color.opacity(opacity * 0.28), style: StrokeStyle(lineWidth: width * 0.5, lineCap: .round, lineJoin: .round))
-                .scaleEffect(1.006)
-                .rotationEffect(.degrees(-0.3))
-                .offset(x: -0.7, y: -0.5)
+            shape.stroke(color.opacity(opacity * 0.18), style: StrokeStyle(lineWidth: width * 0.6, lineCap: .round, lineJoin: .round))
+                .rotationEffect(.degrees(0.15))
+                .offset(x: 0.3, y: 0.4)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -64,34 +59,6 @@ extension View {
         background {
             SketchShape(radius: radius).fill(fill)
                 .overlay { if outline { PencilStroke(shape: SketchShape(radius: radius), opacity: strength) } }
-        }
-    }
-}
-
-extension View {
-    /// Frosted glass with a pencil outline: whatever `backdrop` draws shows through, heavily
-    /// blurred, under a light paper tint. The Up Next card puts Gazza's portrait there.
-    func glassCard<Backdrop: View>(radius: CGFloat = 17, tint: Color = Theme.slip,
-                                   @ViewBuilder backdrop: () -> Backdrop = { EmptyView() }) -> some View {
-        let shape = SketchShape(radius: radius)
-        let behind = backdrop()
-        return background {
-            ZStack {
-                shape.fill(tint)
-                    .overlay {
-                        behind
-                            .blur(radius: 14)
-                            .opacity(0.9)
-                    }
-                    .clipShape(shape)
-                shape.fill(tint.opacity(0.28))
-                // A soft light catching the top edge, as on glass.
-                shape.stroke(LinearGradient(colors: [.white.opacity(0.8), .white.opacity(0)],
-                                            startPoint: .top, endPoint: .center), lineWidth: 1.2)
-                    .padding(1.5)
-                PencilStroke(shape: shape)
-            }
-            .shadow(color: Theme.ink.opacity(0.12), radius: 10, y: 6)
         }
     }
 }
@@ -126,7 +93,7 @@ struct SketchRule: View {
 /// Coloured-pencil fill: flat pigment with short pale grain strokes, as on the red controls.
 struct Pigment<S: Shape>: View {
     let shape: S
-    var color: Color = Theme.tray
+    var color: Color = Theme.pomodoro
 
     var body: some View {
         shape.fill(color)
@@ -155,7 +122,7 @@ struct Pigment<S: Shape>: View {
 
 /// The hand-drawn icons of the sketches, drawn in a unit square.
 enum SketchGlyphKind {
-    case plus, close, back, right, check, settings, pin, pinFilled, trash, grip, sunset
+    case plus, close, back, right, check, settings, pin, pinFilled, trash, eraser, grip, sunset
 }
 
 struct SketchGlyph: View {
@@ -201,6 +168,12 @@ struct SketchGlyph: View {
                 line([(0.23, 0.29), (0.29, 0.9), (0.71, 0.87), (0.78, 0.28)]); line([(0.15, 0.26), (0.86, 0.25)])
                 line([(0.36, 0.23), (0.41, 0.11), (0.61, 0.12), (0.66, 0.23)])
                 line([(0.42, 0.39), (0.43, 0.72)]); line([(0.59, 0.39), (0.58, 0.72)])
+            case .eraser:
+                // A little slanted rubber, drawn with the same pencil as the task circles.
+                line([(0.15, 0.60), (0.50, 0.17), (0.88, 0.47), (0.55, 0.88),
+                      (0.36, 0.88), (0.15, 0.60)], 1.25)
+                line([(0.34, 0.37), (0.71, 0.67)], 1.0)
+                line([(0.35, 0.91), (0.87, 0.91)], 0.9)
             case .sunset:
                 // Half a sun sitting on the horizon, with short rays: today.
                 var sun = Path()
@@ -285,7 +258,7 @@ struct SketchToggleStyle: ToggleStyle {
             configuration.label
             Spacer(minLength: 8)
             ZStack(alignment: configuration.isOn ? .trailing : .leading) {
-                Pigment(shape: SketchShape(radius: 12), color: configuration.isOn ? Theme.tray : Theme.toggleOff)
+                Pigment(shape: SketchShape(radius: 12), color: configuration.isOn ? Theme.pomodoro : Theme.toggleOff)
                     .overlay { PencilStroke(shape: SketchShape(radius: 12), opacity: 0.64) }
                 Circle().fill(Theme.slip)
                     .overlay { PencilStroke(shape: Circle(), opacity: 1, width: 0.85) }
@@ -319,7 +292,7 @@ struct SketchSlider: View {
             let x = 7 + (g.size.width - 14) * progress
             ZStack(alignment: .leading) {
                 Capsule().fill(Theme.rule).frame(height: 3)
-                Capsule().fill(Theme.tray).frame(width: max(0, x), height: 3)
+                Capsule().fill(Theme.pomodoro).frame(width: max(0, x), height: 3)
                 Circle().fill(Theme.butter)
                     .overlay { PencilStroke(shape: Circle(), opacity: 1, width: 1.1) }
                     .frame(width: 14, height: 14)
@@ -348,36 +321,42 @@ struct SketchSlider: View {
 
 // MARK: - Page header
 
-/// A page title in heavy rounded type, an optional back chevron and a red trailing action,
+/// A page title in bold notebook type, an optional back chevron and a red trailing action,
 /// over a pencil rule.
 struct SketchNavHeader: View {
     let title: String
     var subtitle: String? = nil
     var back: (() -> Void)? = nil
+    /// What the back control says, and its name for VoiceOver: "Back", or where it leads.
+    var backTitle: LocalizedStringKey = "Back"
     var trailing: (title: String, action: () -> Void)? = nil
     var inset: CGFloat = 23
+    var inlineTitle = false
+    var showsWordmark = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 7) {
+        VStack(alignment: .leading, spacing: 17) {
+            HStack(spacing: 10) {
                 if let back {
-                    Button(action: back) { SketchGlyph(kind: .back, size: 23) }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Back")
-                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 6 }
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(Theme.text(29, .heavy))
-                        .foregroundStyle(Theme.ink)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .accessibilityAddTraits(.isHeader)
-                    if let subtitle {
-                        Text(subtitle)
-                            .font(Theme.text(14, .medium))
-                            .foregroundStyle(Theme.faded)
+                    Button(action: back) {
+                        HStack(spacing: 4) {
+                            SketchGlyph(kind: .back, size: 18)
+                            if !inlineTitle { Text(backTitle).font(Theme.text(14, .medium)) }
+                        }
+                        .frame(minHeight: 44)
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(backTitle)
+                }
+                if showsWordmark {
+                    Image(decorative: "FinitoWordmark")
+                        .resizable().scaledToFit()
+                        .frame(width: 91, height: 38)
+                        .accessibilityHidden(true)
+                }
+                if inlineTitle {
+                    Rectangle().fill(Theme.rule).frame(width: 1, height: 36)
+                    NotebookTitle(title: title, size: 26)
                 }
                 Spacer(minLength: 8)
                 if let trailing {
@@ -385,12 +364,21 @@ struct SketchNavHeader: View {
                         .buttonStyle(.plain)
                         .font(Theme.text(15, .semibold))
                         .foregroundStyle(Theme.accent)
+                        .frame(minHeight: 44)
                 }
             }
-            .padding(.bottom, 12)
-            SketchRule(opacity: 0.62)
+            if !inlineTitle { VStack(alignment: .leading, spacing: 7) {
+                NotebookTitle(title: title, size: 34)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(Theme.text(14, .medium))
+                        .foregroundStyle(Theme.faded)
+                }
+            } }
         }
+        .foregroundStyle(Theme.ink)
         .padding(.horizontal, inset)
+        .padding(.bottom, 6)
     }
 }
 
@@ -406,48 +394,6 @@ struct SketchSectionLabel: View {
     }
 }
 
-// MARK: - Tray
-
-/// The big tray drawing for today's card: empty, or full of ticked tiles once something is done.
-struct TrayIllustration: View {
-    var filled: Bool
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        // The sketches' own art: the empty tray, or the tray with its ticked tiles.
-        Image(decorative: filled ? "TrayFilled" : "TrayEmpty")
-            .resizable()
-            .scaledToFit()
-            .id(filled)
-            .transition(reduceMotion ? .opacity : .scale(scale: 0.9, anchor: .bottom).combined(with: .opacity))
-            .accessibilityHidden(true)
-    }
-}
-
-/// A day on the week strip: a ticked Limone tile when something was done, or a faint
-/// pencil outline when nothing was.
-struct DoneTile: View {
-    let done: Bool
-    var size: CGFloat = 26
-
-    var body: some View {
-        let shape = SketchShape(radius: size * 0.2, wobble: 0.6)
-        ZStack {
-            if done {
-                Pigment(shape: shape, color: Theme.butter)
-                PencilStroke(shape: shape, opacity: 1, width: 1.2)
-                SketchGlyph(kind: .check, size: size * 0.6, color: Color(red: 0.165, green: 0.114, blue: 0.09))
-            } else {
-                shape.stroke(Theme.rule, style: StrokeStyle(lineWidth: 1.2, dash: [3, 3]))
-            }
-        }
-        .frame(width: size, height: size)
-        .rotationEffect(.degrees(done ? -5 : 0))
-        .accessibilityHidden(true)
-    }
-}
-
 // MARK: - Archive rows
 
 /// A finished task: a Limone tick, the title struck through in pencil, and the time.
@@ -456,6 +402,7 @@ struct ArchivedTaskRow: View {
     let time: Date
     var size: CGFloat = 17
     var showsRule = true
+    var verticalPadding: CGFloat = 10
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -464,25 +411,18 @@ struct ArchivedTaskRow: View {
                 Text(title)
                     .font(Theme.text(size, .medium))
                     .foregroundStyle(Theme.ink)
-                    .overlay(alignment: .leading) {
-                        GeometryReader { g in
-                            Path { p in
-                                p.move(to: CGPoint(x: 0, y: g.size.height * 0.55))
-                                p.addLine(to: CGPoint(x: g.size.width + 1, y: g.size.height * 0.5))
-                            }
-                            .stroke(Theme.ink.opacity(0.65), lineWidth: 1.08)
-                        }
-                    }
-                    .lineLimit(1)
+                    .strikethrough(true, color: Theme.ink.opacity(0.65))
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
                 Text(time, format: .dateTime.hour().minute())
                     .font(Theme.text(14))
                     .foregroundStyle(Theme.faded)
             }
-            .padding(.vertical, 10)
+            .padding(.vertical, verticalPadding)
             if showsRule { SketchRule(opacity: 0.55).padding(.leading, 36) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title), done")
+        .accessibilityValue(time.formatted(.dateTime.hour().minute()))
     }
 }

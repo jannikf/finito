@@ -1,14 +1,11 @@
 import SwiftUI
 import UIKit
 
-/// Today, laid out after the Finito sketches: the wordmark and today's tray, Gazza's portrait
-/// behind the Up Next card, the open tasks, and the big + over the corner. Today's tray is the
-/// page to the left: swipe right to see it.
+/// Today: compact Gazza overture, a taped paper Up Next card, and the original task controls.
 struct TodayView: View {
     @Environment(FinitoStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.dynamicTypeSize) private var textSize
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
 
     @State private var finisher = Finisher()
@@ -16,40 +13,65 @@ struct TodayView: View {
     @State private var lastAddedID: UUID?
 
     @State private var showSettings = false
-    /// A past day opened from today's tray.
+    /// A past day opened from completed tasks.
     @State private var openDay: ArchiveDay?
     @State private var showAllDays = false
     /// A new task being typed in the row the + adds at the end of the list.
     @State private var drafting = false
-    /// 0 is today's tray, 1 is Today. Screenshots can start on the tray with -FinitoShowTray.
-    @State private var page = ProcessInfo.processInfo.arguments.contains("-FinitoShowTray") ? 0 : 1
+    /// Counts the times the + opened a typing row. Each one is a new row, so a quick + after
+    /// closing one doesn't bring back the old field as it fades, which wouldn't take the keyboard.
+    @State private var draftNumber = 0
+    /// Today first, completed tasks to its right. Screenshots can start on completed work with
+    /// -FinitoShowCompleted.
+    private enum Page: Hashable { case today, completed }
+    @State private var page: Page = (ProcessInfo.processInfo.arguments.contains("-FinitoShowCompleted") || ProcessInfo.processInfo.arguments.contains("-FinitoShowTray")) ? .completed : .today
+
+    /// Where the list sits on screen: the lifted slip is drawn over it. Kept out of view
+    /// state, so turning the page doesn't redraw Today on every frame.
+    @State private var listBox = FrameBox()
+    @State private var drag: RowDrag?
+    /// Where the finger was when the task lifted, and where it is now, on screen.
+    @State private var dragStartY: CGFloat = 0
+    @State private var dragPointY: CGFloat = 0
+    /// How far the list is scrolled now, while a task is carried; it scrolls by itself near
+    /// its edges. The drag's `stackTop` is how far it was scrolled at the lift.
+    @State private var dragScroll: CGFloat = 0
 
     private let inset: CGFloat = 23
 
     private var showingToday: Bool {
-        scenePhase == .active && page == 1 && !showSettings && openDay == nil && !showAllDays
+        scenePhase == .active && page == .today && !showSettings && openDay == nil && !showAllDays
     }
 
-    /// Ten or more open: Gazza is overwhelmed.
-    private var isCrowded: Bool { store.tasks.count >= TodayHero.crowd }
+    /// A live local reaction, or a quiet pose for the current workload.
+    private var reaction: GazzaReaction {
+        finisher.gazza.reaction ?? .resting(open: store.tasks.count, completed: store.filedToday.count)
+    }
 
     var body: some View {
         NavigationStack {
             TabView(selection: $page) {
-                TodayTrayView(onToday: { withAnimation(.snappy) { page = 1 } },
-                               onOpenDay: { openDay = $0 },
-                               onOpenAllDays: { showAllDays = true })
-                    .ignoresSafeArea(.container, edges: .bottom)
-                    .tag(0)
                 todayPage
                     .ignoresSafeArea(.container, edges: .bottom)
-                    .tag(1)
+                    .tag(Page.today)
+                CompletedTasksView(onToday: { withAnimation(.snappy) { page = .today } },
+                                   onOpenDay: { openDay = $0 },
+                                   onOpenAllDays: { showAllDays = true })
+                    .ignoresSafeArea(.container, edges: .bottom)
+                    .tag(Page.completed)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            // A carried task holds the list and the pages still.
+            .scrollDisabled(drag != nil)
             .background { SketchPaper().ignoresSafeArea() }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $openDay) { ArchiveDayView(day: $0) }
             .navigationDestination(isPresented: $showAllDays) { AllDaysView() }
+        }
+        .task(id: finisher.gazza.revision) {
+            try? await Task.sleep(for: .seconds(8))
+            guard !Task.isCancelled else { return }
+            finisher.gazza.settle()
         }
         .overlay { FlightLayer(finisher: finisher, store: store).ignoresSafeArea() }
         .finishing(finisher, store: store, showingToday: showingToday)
@@ -75,16 +97,11 @@ struct TodayView: View {
                 UndoSlip(finisher: finisher, store: store, inset: inset, hidden: drafting || editingID != nil)
             }
             .overlay(alignment: .bottomTrailing) {
-                if !drafting && editingID == nil {
-                    FloatingPlusButton(action: startDraft)
-                        .padding(.trailing, 22)
-                        .padding(.bottom, 14)
-                        .transition(.scale.combined(with: .opacity))
-                }
+                // + while browsing; Done while typing, just above the keyboard.
+                PlusDoneButton(isDone: drafting || editingID != nil, onAdd: startDraft, onDone: endTyping)
+                    .padding(.trailing, 22)
+                    .padding(.bottom, 14)
             }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if editingID != nil { editDoneBar }
         }
         .background { SketchPaper().ignoresSafeArea() }
     }
@@ -102,8 +119,8 @@ struct TodayView: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("finitoWordmark")
             Spacer()
-            TrayButton(done: finisher.doneShown(in: store), landings: finisher.landings, frame: finisher.trayFrame) {
-                withAnimation(.snappy) { page = 0 }
+            CompletedButton(done: finisher.doneShown(in: store), landings: finisher.landings, frame: finisher.completedFrame) {
+                withAnimation(.snappy) { page = .completed }
             }
             .frame(width: 44, height: 44)
             .padding(.trailing, 14)
@@ -136,58 +153,56 @@ struct TodayView: View {
         }
     }
 
-    /// Gazza stays while adding or editing, so nothing jumps; the list scrolls to the field.
-    private var showHero: Bool { !textSize.isAccessibilitySize }
-
-    /// The space above Gazza: whatever the content leaves of the height, less the room kept
-    /// for the + at the bottom. Worked out from the rows' heights rather than measured, so it
-    /// can't feed back into the layout. Zero once the list is longer than the screen.
-    private func topSpace(_ size: CGSize) -> CGFloat {
-        let hero = showHero ? TodayHero.rowHeight(width: size.width, crowded: isCrowded) : 8
-        let upNext: CGFloat = store.tasks.isEmpty ? 0 : 102 + 9
-        let rows = CGFloat(max(0, store.tasks.count - 1)) * 45 + (drafting ? 45 : 0)
-        return max(0, (size.height - 90 - hero - upNext - rows).rounded())
-    }
-
     private func taskList(_ size: CGSize) -> some View {
         ScrollViewReader { proxy in
             List {
-                // Space above Gazza, so a short list sits at the bottom within reach of a thumb.
-                Color.clear
-                    .frame(height: topSpace(size))
+                TodayOverture(reaction: reaction, openCount: store.tasks.count)
+                    .padding(.horizontal, inset)
+                    .padding(.bottom, -6)
+                    .zIndex(reaction.pose == .overwhelmed ? 1 : 0)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
-                    .accessibilityHidden(true)
-                if showHero {
-                    TodayHero(width: size.width, crowded: isCrowded)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                }
-                ForEach(Array(store.tasks.enumerated()), id: \.element.id) { index, task in
-                    taskRow(task, index: index, heroBehind: showHero && !isCrowded ? (size.width, inset) : nil)
+                ForEach(Array(displayedTasks.enumerated()), id: \.element.id) { index, task in
+                    let isDragged = drag?.id == task.id
+                    taskRow(task, index: index)
+                        // While dragging, the task's own slot shows where it will land.
+                        .opacity(isDragged ? 0 : 1)
+                        .background { if isDragged { DropPlaceholder() } }
                         .listRowInsets(index == 0
-                                       ? EdgeInsets(top: showHero ? 0 : 8, leading: inset, bottom: 9, trailing: inset)
+                                       ? EdgeInsets(top: 0, leading: inset, bottom: 14, trailing: inset)
                                        : EdgeInsets(top: 0, leading: inset, bottom: 0, trailing: inset))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button(role: .destructive) {
                                 withAnimation { store.delete(task.id) }
+                                finisher.gazza.respond(to: .removed, open: store.tasks.count)
                             } label: {
                                 Text("Remove")
                             }
                             .tint(Theme.accent)
                         }
                 }
-                .onMove { from, to in store.move(fromOffsets: from, toOffset: to) }
+                // iOS 17 has no long-press recognizer for SwiftUI, so it keeps the system drag.
+                .onMove(perform: TaskReorderPress.isAvailable ? nil : { from, to in
+                    store.move(fromOffsets: from, toOffset: to)
+                    finisher.gazza.respond(to: .reordered, open: store.tasks.count)
+                })
                 if drafting {
                     draftRow
-                        .id("draft")
+                        .id(draftNumber)
                         .listRowInsets(EdgeInsets(top: store.tasks.isEmpty ? 8 : 0, leading: inset, bottom: 0, trailing: inset))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
+                    // Room under the typing row, so it sits above Done and the keyboard.
+                    Color.clear
+                        .frame(height: 64)
+                        .id("draftEnd")
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .accessibilityHidden(true)
                 }
             }
             .listStyle(.plain)
@@ -195,24 +210,28 @@ struct TodayView: View {
             .scrollDismissesKeyboard(.interactively)
             .environment(\.defaultMinListRowHeight, 0)
             .contentMargins(.bottom, 90, for: .scrollContent)
+            // On the list, not the rows: a row carried to the top becomes the Up Next card,
+            // and a gesture on the row could be torn down with it mid-drag.
+            .modifier(TaskReorderPress.Attach(canBegin: { liftableIndex(at: $0) != nil }, onPress: reorderPress))
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { listBox.frame = $0 }
+            .overlay(alignment: .topLeading) { liftedRow }
             .onChange(of: lastAddedID) { _, _ in
                 // Instantly, so adding doesn't set the rows sliding.
-                proxy.scrollTo("draft", anchor: .bottom)
+                proxy.scrollTo("draftEnd", anchor: .bottom)
             }
             .onChange(of: drafting) { _, on in
                 guard on else { return }
-                withAnimation(.snappy) { proxy.scrollTo("draft", anchor: .bottom) }
+                withAnimation(.snappy) { proxy.scrollTo("draftEnd", anchor: .bottom) }
             }
             // The keyboard arrives after the row; keep the row in view above it.
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
                 guard drafting else { return }
-                withAnimation(.snappy) { proxy.scrollTo("draft", anchor: .bottom) }
+                withAnimation(.snappy) { proxy.scrollTo("draftEnd", anchor: .bottom) }
             }
         }
     }
 
-    private func taskRow(_ task: TaskItem, index: Int,
-                         heroBehind: (width: CGFloat, inset: CGFloat)? = nil) -> some View {
+    private func taskRow(_ task: TaskItem, index: Int) -> some View {
         TaskRow(
             task: task,
             isFirst: index == 0,
@@ -220,56 +239,158 @@ struct TodayView: View {
             frameBook: finisher.frameBook,
             editingID: $editingID,
             onComplete: { complete(task) },
-            onRename: { store.rename(task.id, to: $0) },
-            showsDivider: index > 0 && index < store.tasks.count - 1,
-            heroBehind: index == 0 ? heroBehind : nil
+            onRename: { title in
+                let before = store.task(task.id)?.title
+                store.rename(task.id, to: title)
+                if store.task(task.id)?.title != before {
+                    finisher.gazza.respond(to: .edited, open: store.tasks.count)
+                }
+            },
+            showsDivider: index > 0 && index < store.tasks.count - 1
         )
+        .accessibilityAction(named: "Move to Up Next") {
+            guard let from = store.tasks.firstIndex(where: { $0.id == task.id }), from > 0 else { return }
+            withAnimation(.snappy) { store.move(fromOffsets: IndexSet(integer: from), toOffset: 0) }
+            finisher.gazza.respond(to: .reordered, open: store.tasks.count)
+        }
+    }
+
+    // MARK: Reordering
+
+    /// The tasks in the order shown: during a drag, the dragged task sits at its drop position.
+    private var displayedTasks: [TaskItem] {
+        guard let drag, let i = store.tasks.firstIndex(where: { $0.id == drag.id }) else { return store.tasks }
+        var tasks = store.tasks
+        let moving = tasks.remove(at: i)
+        tasks.insert(moving, at: min(drag.to, tasks.count))
+        return tasks
+    }
+
+    /// Hold a task, then drag it. A quick swipe still scrolls the list or turns the page.
+    private func reorderPress(_ phase: TaskReorderPress.Phase, _ carry: TaskReorderPress.Carry) {
+        switch phase {
+        case .began: liftTask(at: carry.point, scroll: carry.scroll)
+        case .moved: trackDrag(carry)
+        case .ended: finishDrag()
+        }
+    }
+
+    /// The task under the finger that can be lifted; none on Gazza or the add row.
+    private func liftableIndex(at point: CGPoint) -> Int? {
+        guard drag == nil, editingID == nil, !drafting, listBox.frame.contains(point) else { return nil }
+        // The rows' frames on screen, which TaskRow keeps for the finishing flight.
+        let frames = finisher.frameBook.frames
+        guard let index = store.tasks.firstIndex(where: { frames[$0.id]?.contains(point) == true }),
+              !finisher.striking.contains(store.tasks[index].id) else { return nil }
+        return index
+    }
+
+    private func liftTask(at point: CGPoint, scroll: CGFloat) {
+        guard let from = liftableIndex(at: point),
+              let lifted = finisher.frameBook.frames[store.tasks[from].id] else { return }
+        dragStartY = point.y
+        dragPointY = point.y
+        dragScroll = scroll
+        drag = RowDrag(id: store.tasks[from].id, from: from,
+                       frames: Self.stackedFrames(of: store.tasks, measured: finisher.frameBook.frames,
+                                                  lining: from, upWith: lifted),
+                       stackTop: scroll)
+        if hapticsOn { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+    }
+
+    /// Every task's frame on screen as the list lays them out, lined up on the lifted row.
+    /// Built from the rows' heights rather than their last places on screen: a row scrolled
+    /// out of sight stops reporting where it is, and the list can scroll to it mid-drag.
+    static func stackedFrames(of tasks: [TaskItem], measured: [UUID: CGRect],
+                              lining index: Int, upWith lifted: CGRect) -> [UUID: CGRect] {
+        var tops: [CGFloat] = []
+        var heights: [CGFloat] = []
+        var y: CGFloat = 0
+        for (i, task) in tasks.enumerated() {
+            // Up Next is a card at least 102pt tall, with 14pt under it.
+            let height = i == 0 ? max(measured[task.id]?.height ?? 0, 102) : (measured[task.id]?.height ?? 45)
+            tops.append(y)
+            heights.append(height)
+            y += height + (i == 0 ? 14 : 0)
+        }
+        let shift = lifted.minY - tops[index]
+        var frames: [UUID: CGRect] = [:]
+        for (i, task) in tasks.enumerated() {
+            frames[task.id] = CGRect(x: lifted.minX, y: tops[i] + shift, width: lifted.width, height: heights[i])
+        }
+        return frames
+    }
+
+    private func trackDrag(_ carry: TaskReorderPress.Carry) {
+        guard var current = drag, !current.settling else { return }
+        // The way through the list: the aim's own movement plus however far the list has
+        // scrolled under it since the lift.
+        let moved = current.track(carry.aimY - dragStartY + carry.scroll - current.stackTop,
+                                  order: store.tasks.map(\.id))
+        dragPointY = carry.point.y
+        dragScroll = carry.scroll
+        if moved {
+            if hapticsOn { UISelectionFeedbackGenerator().selectionChanged() }
+            withAnimation(.snappy(duration: 0.2)) { drag = current }
+        } else {
+            drag = current
+        }
+    }
+
+    /// Settle the lifted task into the placeholder, then commit the move.
+    private func finishDrag() {
+        guard var current = drag, !current.settling else { return }
+        // The placeholder's frame on screen now: it's in view, by the finger.
+        current.settle(into: finisher.frameBook.frames[current.id], stackTop: dragScroll)
+        withAnimation(.snappy(duration: 0.18)) {
+            drag = current
+        } completion: {
+            var noAnimation = Transaction()
+            noAnimation.disablesAnimations = true
+            withTransaction(noAnimation) {
+                // Where the task is now: a sync may have moved it while it was held.
+                if let from = store.tasks.firstIndex(where: { $0.id == current.id }),
+                   let move = RowDrag.move(from: from, to: current.to, count: store.tasks.count) {
+                    store.move(fromOffsets: move.offsets, toOffset: move.destination)
+                    finisher.gazza.respond(to: .reordered, open: store.tasks.count)
+                }
+                drag = nil
+            }
+        }
+    }
+
+    /// The carried task, following the finger. Over the top slot it grows into the Up Next
+    /// card, to show where it will land.
+    @ViewBuilder
+    private var liftedRow: some View {
+        if let drag, let task = store.tasks.first(where: { $0.id == drag.id }),
+           let start = drag.frames[drag.id] {
+            // Centred on the finger, so it grows and shrinks about the middle; kept
+            // inside the list.
+            let listFrame = listBox.frame
+            // Over the top slot it's as tall as the Up Next card.
+            let card = store.tasks.first.flatMap { drag.frames[$0.id]?.height } ?? start.height
+            let half = (drag.to == 0 ? max(start.height, card) : start.height) / 2
+            // Under the finger; once let go, gliding into its slot.
+            let middle = drag.settling ? drag.centre(stackTop: dragScroll) : start.midY + dragPointY - dragStartY
+            let y = min(max(middle, listFrame.minY + half), listFrame.maxY - half)
+            LiftedTaskSlip(task: task, upNext: drag.to == 0, width: start.width)
+                .position(x: start.midX - listFrame.minX, y: y - listFrame.minY)
+                .allowsHitTesting(false)
+                .transition(.identity)
+        }
     }
 
     private func emptyWorkbench(_ size: CGSize) -> some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 12)
-            Image(decorative: "GazzaSceptical")
-                .resizable()
-                .scaledToFit()
-                .frame(width: size.width - 50, height: min(302, size.height * 0.48))
-            Text("A clear workbench.")
-                .font(Theme.text(34, .heavy))
-                .foregroundStyle(Theme.ink)
-                .minimumScaleFactor(0.7)
-                .lineLimit(1)
-                .padding(.top, 33)
-                .accessibilityIdentifier("workbenchStatus")
-            Text("Add a task to get started.")
-                .font(Theme.text(18))
-                .foregroundStyle(Theme.faded)
-                .padding(.top, 14)
-            Spacer(minLength: 12)
+        WorkbenchState(cleared: false, completedCount: 0, reaction: reaction) {
+            withAnimation(.snappy) { page = .completed }
         }
-        .multilineTextAlignment(.center)
-        .padding(.horizontal, inset)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// List cleared: Gazza's moment with "All done!" under it, the group centred on the page.
     private func cleared(_ size: CGSize) -> some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 12)
-            GazzaMoment(kind: .cleared, width: size.width, height: size.height - 150, inset: inset,
-                        celebrationID: finisher.celebration.clearID)
-            Text("All done!")
-                .font(Theme.text(31, .heavy))
-                .foregroundStyle(Theme.ink)
-                .padding(.top, 20)
-                .accessibilityIdentifier("workbenchStatus")
-            Text("A new day tomorrow.")
-                .font(Theme.hand(21))
-                .foregroundStyle(Theme.faded)
-                .padding(.top, 8)
-            Spacer(minLength: 12)
+        WorkbenchState(cleared: true, completedCount: store.filedToday.count, reaction: reaction) {
+            withAnimation(.snappy) { page = .completed }
         }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     // MARK: Adding
@@ -288,7 +409,10 @@ struct TodayView: View {
                 var still = Transaction()
                 still.disablesAnimations = true
                 withTransaction(still) {
-                    if let task = store.add(title) { lastAddedID = task.id }
+                    if let task = store.add(title) {
+                        lastAddedID = task.id
+                        finisher.gazza.respond(to: .added, open: store.tasks.count)
+                    }
                 }
             }
             .frame(minHeight: 30)
@@ -300,6 +424,7 @@ struct TodayView: View {
 
     private func startDraft() {
         if hapticsOn { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+        draftNumber += 1
         withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8)) {
             drafting = true
         }
@@ -314,18 +439,10 @@ struct TodayView: View {
         withTransaction(transaction) { drafting = false }
     }
 
-    /// While a task is being edited: the keyboard's "Done", as in the sketch.
-    private var editDoneBar: some View {
-        HStack {
-            Spacer()
-            Button("Done") {
-                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-            }
-            .font(Theme.text(17, .bold))
-            .foregroundStyle(Theme.accent)
-        }
-        .padding(.horizontal, inset + 8)
-        .padding(.vertical, 12)
+    /// Done: puts the keyboard away. A renamed task keeps its new title; a task being added
+    /// keeps what's typed and its row closes, as tapping away does.
+    private func endTyping() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
     // MARK: Finishing

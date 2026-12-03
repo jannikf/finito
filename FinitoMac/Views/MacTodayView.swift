@@ -56,8 +56,10 @@ struct MacTodayView: View {
 
     private var showingToday: Bool { model.isVisible && model.route == nil }
 
-    /// Ten or more open: Gazza is overwhelmed.
-    private var isCrowded: Bool { store.tasks.count >= TodayHero.crowd }
+    /// A live local reaction, or a quiet pose for the current workload.
+    private var reaction: GazzaReaction {
+        finisher.gazza.reaction ?? .resting(open: store.tasks.count, completed: store.filedToday.count)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -77,6 +79,11 @@ struct MacTodayView: View {
                         .transition(.scale.combined(with: .opacity))
                 }
             }
+        }
+        .task(id: finisher.gazza.revision) {
+            try? await Task.sleep(for: .seconds(8))
+            guard !Task.isCancelled else { return }
+            finisher.gazza.settle()
         }
         .overlay { FlightLayer(finisher: finisher, store: store) }
         .finishing(finisher, store: store, showingToday: showingToday)
@@ -123,10 +130,10 @@ struct MacTodayView: View {
                             help: model.pinned ? "Unpin: hide when the pointer leaves" : "Pin: keep the panel open") {
                     model.pinned.toggle()
                 }
-                TrayButton(done: finisher.doneShown(in: store), landings: finisher.landings, frame: finisher.trayFrame) {
-                    model.route = .todayTray
+                CompletedButton(done: finisher.doneShown(in: store), landings: finisher.landings, frame: finisher.completedFrame) {
+                    model.route = .completedTasks
                 }
-                    .help("Today’s tray and earlier days")
+                    .help("Completed tasks and previous days")
                 GlyphButton(kind: .settings, size: 22, help: "Settings") { model.route = .settings }
             }
         }
@@ -161,9 +168,11 @@ struct MacTodayView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 0) {
-                    // Gazza scrolls away with the tasks; his portrait runs on behind the Up Next card.
-                    TodayHero(width: size.width, crowded: isCrowded)
-                        .zIndex(-1)
+                    TodayOverture(reaction: reaction, openCount: store.tasks.count, compact: true)
+                        .padding(.horizontal, inset)
+                        // The opaque note covers the portrait’s cropped lower edge.
+                        .padding(.bottom, -6)
+                    .zIndex(reaction.pose == .overwhelmed ? 1 : 0)
                     rows(width: size.width)
                         .padding(.horizontal, inset)
                         // Room for the + over the corner.
@@ -171,8 +180,7 @@ struct MacTodayView: View {
                 }
             }
             .scrollIndicators(.never)
-            // Gazza and the tasks sit at the bottom of the panel; space goes on top.
-            .defaultScrollAnchor(.bottom)
+            .defaultScrollAnchor(.top)
             .coordinateSpace(.named(Self.scrollSpace))
             .onChange(of: lastAddedID) { _, _ in
                 // Instantly, so adding doesn't set the rows sliding.
@@ -189,8 +197,7 @@ struct MacTodayView: View {
         VStack(spacing: 0) {
             ForEach(Array(displayedTasks.enumerated()), id: \.element.id) { index, task in
                 let isDragged = drag?.id == task.id
-                taskRow(task, index: index, showsDivider: index > 0 && index < displayedTasks.count - 1,
-                        heroBehind: index == 0 && !isCrowded ? (width, inset) : nil)
+                taskRow(task, index: index, showsDivider: index > 0 && index < displayedTasks.count - 1)
                     // While dragging, the row's own slot shows where it will land.
                     .opacity(isDragged ? 0 : 1)
                     .background { if isDragged { DropPlaceholder() } }
@@ -200,7 +207,7 @@ struct MacTodayView: View {
                                                    value: [task.id: g.frame(in: .named(Self.stackSpace))])
                         }
                     }
-                    .padding(.bottom, index == 0 ? 9 : 0)
+                    .padding(.bottom, index == 0 ? 14 : 0)
                     .id(task.id)
             }
             if drafting {
@@ -224,8 +231,7 @@ struct MacTodayView: View {
         .overlay(alignment: .topLeading) { liftedRow }
     }
 
-    private func taskRow(_ task: TaskItem, index: Int, showsDivider: Bool,
-                         heroBehind: (width: CGFloat, inset: CGFloat)? = nil) -> some View {
+    private func taskRow(_ task: TaskItem, index: Int, showsDivider: Bool) -> some View {
         MacTaskRow(
             task: task,
             isFirst: index == 0,
@@ -233,60 +239,36 @@ struct MacTodayView: View {
             frameBook: finisher.frameBook,
             editingID: $editingID,
             onComplete: { complete(task) },
-            onRename: { store.rename(task.id, to: $0) },
-            onDelete: { withAnimation(.snappy) { store.delete(task.id) } },
+            onRename: { title in
+                let before = store.task(task.id)?.title
+                store.rename(task.id, to: title)
+                if store.task(task.id)?.title != before {
+                    finisher.gazza.respond(to: .edited, open: store.tasks.count)
+                }
+            },
+            onDelete: {
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { store.delete(task.id) }
+                finisher.gazza.respond(to: .removed, open: store.tasks.count)
+            },
             onMoveToTop: index == 0 ? nil : {
                 withAnimation(.snappy) { store.move(fromOffsets: IndexSet(integer: index), toOffset: 0) }
+                finisher.gazza.respond(to: .reordered, open: store.tasks.count)
             },
             onDeleteHold: { holdingDeleteID = $0 ? task.id : nil },
-            showsDivider: showsDivider,
-            heroBehind: heroBehind
+            showsDivider: showsDivider
         )
     }
 
     private func emptyWorkbench(_ size: CGSize) -> some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 12)
-            Image(decorative: "GazzaSceptical")
-                .resizable()
-                .scaledToFit()
-                .frame(width: size.width - 50, height: min(302, size.height * 0.45))
-            Text("A clear workbench.")
-                .font(Theme.text(28, .heavy))
-                .foregroundStyle(Theme.ink)
-                .minimumScaleFactor(0.7)
-                .lineLimit(1)
-                .padding(.top, 28)
-            Text("Add a task to get started.")
-                .font(Theme.text(16))
-                .foregroundStyle(Theme.faded)
-                .padding(.top, 12)
-            Spacer(minLength: 12)
+        WorkbenchState(cleared: false, completedCount: 0, reaction: reaction, compact: true) {
+            model.route = .completedTasks
         }
-        .multilineTextAlignment(.center)
-        .padding(.horizontal, inset)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// List cleared: Gazza's moment with "All done!" under it, the group centred on the page.
     private func cleared(_ size: CGSize) -> some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 12)
-            GazzaMoment(kind: .cleared, width: size.width, height: size.height - 140, inset: inset,
-                        celebrationID: finisher.celebration.clearID)
-            Text("All done!")
-                .font(Theme.text(28, .heavy))
-                .foregroundStyle(Theme.ink)
-                .padding(.top, 20)
-                .accessibilityIdentifier("workbenchStatus")
-            Text("A new day tomorrow.")
-                .font(Theme.hand(19))
-                .foregroundStyle(Theme.faded)
-                .padding(.top, 6)
-            Spacer(minLength: 12)
+        WorkbenchState(cleared: true, completedCount: store.filedToday.count, reaction: reaction, compact: true) {
+            model.route = .completedTasks
         }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     // MARK: Adding
@@ -372,7 +354,10 @@ struct MacTodayView: View {
         still.disablesAnimations = true
         withTransaction(still) {
             draft = ""
-            if let task = store.add(text) { lastAddedID = task.id }
+            if let task = store.add(text) {
+                lastAddedID = task.id
+                finisher.gazza.respond(to: .added, open: store.tasks.count)
+            }
         }
         return true
     }
@@ -438,6 +423,7 @@ struct MacTodayView: View {
                 if let from = store.tasks.firstIndex(where: { $0.id == current.id }),
                    let move = RowDrag.move(from: from, to: current.to, count: store.tasks.count) {
                     store.move(fromOffsets: move.offsets, toOffset: move.destination)
+                    finisher.gazza.respond(to: .reordered, open: store.tasks.count)
                 }
                 drag = nil
             }

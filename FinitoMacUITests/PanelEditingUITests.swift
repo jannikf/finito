@@ -10,6 +10,30 @@ final class PanelEditingUITests: XCTestCase {
         return app
     }
 
+    /// Window-only captures keep review images limited to disposable demo content.
+    func testNotebookScreens() throws {
+        let app = launch()
+        let completed = app.buttons["completedTasksButton"]
+        XCTAssertTrue(completed.waitForExistence(timeout: 10))
+        func capture(_ name: String) {
+            let attachment = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        capture("mac-today")
+        completed.click()
+        XCTAssertTrue(app.descendants(matching: .any)["completedTasksSummary"].waitForExistence(timeout: 5))
+        capture("mac-completed")
+        app.buttons["Back"].click()
+        let settings = app.buttons["Settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        settings.click()
+        XCTAssertTrue(app.descendants(matching: .any)["Reveal delay"].waitForExistence(timeout: 5))
+        capture("mac-settings")
+        app.terminate()
+    }
+
     func testSingleClickEditsWithCaretAtEndAndClickOutsideSaves() throws {
         let app = launch()
 
@@ -47,9 +71,9 @@ final class PanelEditingUITests: XCTestCase {
         let complete = app.buttons["Complete Book a haircut"]
         XCTAssertTrue(complete.waitForExistence(timeout: 5))
         complete.click()
-        XCTAssertTrue(app.descendants(matching: .any)["Today’s tray, 4 done today"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.descendants(matching: .any)["Completed tasks, 4 completed today"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["Do laundry"].exists, "the list stays on screen")
-        XCTAssertFalse(app.descendants(matching: .any)["One down. I’ll allow it."].exists)
+        XCTAssertTrue(app.buttons["addTaskButton"].exists, "Gazza never blocks the controls")
         app.terminate()
     }
 
@@ -69,7 +93,7 @@ final class PanelEditingUITests: XCTestCase {
         let complete = app.buttons["Complete First task"]
         XCTAssertTrue(complete.waitForExistence(timeout: 2))
         complete.click()
-        XCTAssertTrue(app.descendants(matching: .any)["Today’s tray, 1 done today"].waitForExistence(timeout: 3),
+        XCTAssertTrue(app.descendants(matching: .any)["Completed tasks, 1 completed today"].waitForExistence(timeout: 3),
                       "one click should finish the task")
         app.terminate()
     }

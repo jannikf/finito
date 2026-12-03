@@ -10,7 +10,7 @@ struct MacSubpage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SketchNavHeader(title: title, subtitle: subtitle, back: goBack, inset: MacPage.inset)
+            SketchNavHeader(title: title, subtitle: subtitle, back: goBack, inset: MacPage.inset, inlineTitle: title == "Settings")
                 .padding(.top, 24)
                 .background {
                     // ⌘[ goes back, like the chevron.
@@ -22,7 +22,7 @@ struct MacSubpage: View {
                 }
 
             switch route {
-            case .todayTray: TodayTrayPage()
+            case .completedTasks: CompletedTasksPage()
             case .allDays: AllDaysPage()
             case .day(let date): DayPage(date: date)
             case .settings: MacSettingsPage()
@@ -33,26 +33,26 @@ struct MacSubpage: View {
 
     private func goBack() {
         switch route {
-        case .day: model.route = model.dayFromAllDays ? .allDays : .todayTray
-        case .allDays: model.route = .todayTray
-        case .todayTray, .settings: model.route = nil
+        case .day: model.route = model.dayFromAllDays ? .allDays : .completedTasks
+        case .allDays: model.route = .completedTasks
+        case .completedTasks, .settings: model.route = nil
         }
     }
 
     private var title: String {
         switch route {
-        case .todayTray: "Today’s tray"
+        case .completedTasks: "Completed"
         case .allDays: "All days"
-        case .day(let date): date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
+        case .day(let date): date.formatted(.dateTime.weekday(.wide))
         case .settings: "Settings"
         }
     }
 
     private var subtitle: String? {
         switch route {
-        case .allDays: "\(store.earlierDays.doneCount) done"
-        case .day(let date): store.archiveDay(date).map { "\($0.items.count) done" }
-        case .todayTray, .settings: nil
+        case .allDays: nil
+        case .day(let date): store.archiveDay(date).map { "\(date.formatted(.dateTime.day().month(.wide))) · \($0.items.count) completed" }
+        case .completedTasks, .settings: nil
         }
     }
 }
@@ -60,16 +60,13 @@ struct MacSubpage: View {
 /// Measurements shared by the pages.
 private enum MacPage {
     static let inset: CGFloat = 28
-    /// The sketch's archived rows start their tick 4 pt below the row top; ours carry 10 pt
-    /// of padding, so the list is lifted by the difference.
-    static let rowLift: CGFloat = 6
 }
 
-// MARK: - Today's tray
+// MARK: - Completed tasks
 
-/// Today's tray: the day so far on a card, what's finished and what's still open, and
+/// Completed tasks: the day so far on a card, what's finished and what's still open, and
 /// earlier days underneath.
-private struct TodayTrayPage: View {
+private struct CompletedTasksPage: View {
     @Environment(FinitoStore.self) private var store
     @Environment(PanelModel.self) private var model
 
@@ -77,13 +74,17 @@ private struct TodayTrayPage: View {
         let items = store.filedToday
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                TodayTrayCard(count: items.count, compact: true)
-                    .padding(.top, 26)
+                CompletedOverview(count: items.count, compact: true)
                 if !items.isEmpty {
-                    SketchSectionLabel(title: "Finished")
-                        .padding(.top, 28)
-                    ArchivedList(items: items.reversed())
-                        .padding(.top, 8 - MacPage.rowLift)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Finished")
+                            .font(Theme.text(19, .bold))
+                            .foregroundStyle(Theme.ink)
+                            .accessibilityAddTraits(.isHeader)
+                        ArchivedList(items: items.reversed())
+                    }
+                    .padding(14)
+                    .notebookCard(tilted: false)
                 }
                 if !store.tasks.isEmpty {
                     SketchSectionLabel(title: "Still open · \(store.tasks.count)")
@@ -124,15 +125,18 @@ private struct OpenTaskRow: View {
                 Text(title)
                     .font(Theme.text(15))
                     .foregroundStyle(Theme.ink)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.leading, 4)
-            .frame(height: 20)
+            .padding(.vertical, 8)
+            .frame(minHeight: 28)
             SketchRule(opacity: showsRule ? 0.47 : 0)
                 .padding(.leading, 35)
                 .padding(.top, 5)
         }
-        .frame(height: 34, alignment: .top)
+        .frame(minHeight: 40, alignment: .top)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title), still open")
     }
 }
 
@@ -145,7 +149,7 @@ private struct ArchivedList: View {
             ForEach(items) { item in
                 ArchivedTaskRow(title: item.title, time: item.filedAt)
                     .padding(.leading, 5)
-                    .padding(.bottom, 11.5)
+                    .padding(.bottom, 2)
             }
         }
     }
@@ -160,9 +164,12 @@ private struct AllDaysPage: View {
 
     var body: some View {
         ScrollView {
-            HistoryList(days: store.earlierDays, calendar: store.calendar, rowHeight: 40) { day in
-                model.dayFromAllDays = true
-                model.route = .day(day.day)
+            VStack(spacing: 28) {
+                HistoryList(days: store.earlierDays, calendar: store.calendar, rowHeight: 40) { day in
+                    model.dayFromAllDays = true
+                    model.route = .day(day.day)
+                }
+                ReferenceGazza(asset: "GazzaArchive").frame(height: 110)
             }
             .padding(.horizontal, MacPage.inset)
             .padding(.top, 24)
@@ -182,19 +189,8 @@ private struct DayPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let day = store.archiveDay(date) {
-                    Image(decorative: "PastDay")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 202)
-                        .padding(.top, 63)
-                    Text("Finished tasks")
-                        .font(Theme.text(26, .heavy))
-                        .foregroundStyle(Theme.ink)
-                        .padding(.top, 26)
-                        .accessibilityAddTraits(.isHeader)
+                    ArchiveSpot(compact: true)
                     ArchivedList(items: day.items.reversed())
-                        .padding(.top, 20 - MacPage.rowLift)
                 }
             }
             .padding(.horizontal, MacPage.inset)
@@ -244,13 +240,13 @@ private struct MacSettingsPage: View {
                 }
 
                 SettingsSection("Removing tasks") {
-                    SliderRow(title: "Hold the trash button", value: $deleteHold, range: HoldToDeleteButton.holdRange,
+                    SliderRow(title: "Hold to remove", value: $deleteHold, range: HoldToDeleteButton.holdRange,
                               step: 0.25, detail: deleteHold.formatted(.number.precision(.fractionLength(0...2))) + " s",
                               top: 18, bottom: 8)
                         .accessibilityLabel("Hold time to remove a task")
                 }
 
-                SettingsSection("When a tile lands") {
+                SettingsSection("When a task is completed") {
                     ToggleRow(title: "Sound", isOn: $soundOn, height: 52)
                 }
 

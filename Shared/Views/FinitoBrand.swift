@@ -24,32 +24,3 @@ struct FinitoCompletion {
         clearID = nil
     }
 }
-
-struct FinitoClearedArt: View {
-    let celebrationID: UUID?
-    let width: CGFloat
-    let height: CGFloat
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var settled = true
-
-    var body: some View {
-        Image(decorative: celebrationID == nil ? "GazzaSatisfied" : "FinitoListComplete")
-            .resizable()
-            .scaledToFit()
-            .frame(width: width, height: height)
-            .scaleEffect(settled || reduceMotion ? 1 : 0.91, anchor: .bottom)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-            .task(id: celebrationID) {
-                guard celebrationID != nil, !reduceMotion else {
-                    settled = true
-                    return
-                }
-                settled = false
-                await Task.yield()
-                guard !Task.isCancelled else { return }
-                withAnimation(.spring(response: 0.36, dampingFraction: 0.55)) { settled = true }
-            }
-    }
-}

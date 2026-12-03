@@ -1,251 +1,165 @@
 import SwiftUI
 
-// The pieces of Today's tray, shared by iPhone and Mac: the day so far on a card, the past
-// week as a strip of tiles, and a link to every earlier day, grouped by month on its own page.
-
-/// The day so far: the tray, and how many are done.
-struct TodayTrayCard: View {
+/// The same completed-work summary on iPhone and Mac; no container or tray metaphor.
+struct CompletedOverview: View {
     let count: Int
-    /// The Mac panel's slightly smaller sizes.
     var compact = false
 
     var body: some View {
-        VStack(spacing: compact ? 16 : 18) {
-            TrayIllustration(filled: count > 0)
-                .frame(width: compact ? 250 : 270, height: compact ? 84 : 90)
-                .animation(.spring(response: 0.4, dampingFraction: 0.6), value: count > 0)
-            Text(count == 0 ? "Nothing done yet" : count == 1 ? "1 done today" : "\(count) done today")
-                .font(Theme.text(compact ? 26 : 28, .heavy))
-                .foregroundStyle(Theme.ink)
-                .contentTransition(.numericText(value: Double(count)))
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("todayTraySummary")
-            if count == 0 {
-                Text("Finish a task and its tile lands here.")
-                    .font(Theme.text(compact ? 15 : 16))
+        HStack(alignment: .top, spacing: 10) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(count == 0 ? "Nothing completed yet" : "Today · \(count) completed")
+                    .font(Theme.text(compact ? 15 : 17, .medium))
                     .foregroundStyle(Theme.faded)
-                    .padding(.top, compact ? -8 : -10)
-            }
-        }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .padding(.top, compact ? 30 : 34)
-        .padding(.bottom, compact ? 24 : 28)
-        .sketchCard(radius: 18)
-    }
-}
-
-/// The seven days before today, oldest on the left. A day with finished tasks shows a ticked
-/// tile and opens it; an empty day is a faint outline and does nothing.
-struct WeekStrip: View {
-    let days: [ArchiveDay]
-    let today: Date
-    let calendar: Calendar
-    var tileSize: CGFloat = 28
-    let open: (ArchiveDay) -> Void
-
-    private var week: [(date: Date, day: ArchiveDay?)] {
-        (1...7).reversed().compactMap { back in
-            guard let date = calendar.date(byAdding: .day, value: -back, to: today) else { return nil }
-            return (date, days.first { calendar.isDate($0.day, inSameDayAs: date) })
-        }
-    }
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(week, id: \.date) { entry in
-                column(entry.date, entry.day)
-                    .frame(maxWidth: .infinity)
-            }
-        }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 12)
-        .sketchCard(radius: 14)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("The past week")
-    }
-
-    @ViewBuilder
-    private func column(_ date: Date, _ day: ArchiveDay?) -> some View {
-        let count = day?.items.count ?? 0
-        let label = VStack(spacing: 6) {
-            Text(date.formatted(.dateTime.weekday(.abbreviated)))
-                .font(Theme.text(12, .semibold))
-                .foregroundStyle(Theme.faded)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            DoneTile(done: count > 0, size: tileSize)
-                .padding(.vertical, 2)
-            Text(count == 0 ? "–" : "\(count)")
-                .font(Theme.text(14, .bold))
-                .foregroundStyle(count == 0 ? Theme.faded.opacity(0.6) : Theme.ink)
-                .monospacedDigit()
-        }
-        .padding(.vertical, 4)
-        .frame(maxWidth: .infinity)
-        .contentShape(Rectangle())
-
-        let spoken = date.formatted(.dateTime.weekday(.wide).day().month(.wide))
-        if let day {
-            Button { open(day) } label: { label }
-                .buttonStyle(DayPressStyle())
-                .accessibilityLabel("\(spoken), \(count) done")
-                .accessibilityIdentifier("pastDay")
-        } else {
-            label
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(spoken), nothing done")
-        }
-    }
-}
-
-/// A gentle highlight under a pressed (or hovered) day.
-private struct DayPressStyle: ButtonStyle {
-    @State private var hovering = false
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .background {
-                if configuration.isPressed || hovering {
-                    SketchShape(radius: 9).fill(Theme.highlight.opacity(configuration.isPressed ? 1 : 0.7))
+                    .accessibilityLabel(count == 0 ? "Nothing completed yet" : "\(count) completed today")
+                    .accessibilityIdentifier("completedTasksSummary")
+                if count == 0 {
+                    Text("Your finished tasks will appear here.")
+                        .font(Theme.text(14))
+                        .foregroundStyle(Theme.faded)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .onHover { hovering = $0 }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(spacing: 0) {
+                GazzaSpeech(text: count == 0 ? "The reviews are not in yet." : "A respectable performance.", size: 18)
+                if count > 0 {
+                    ReferenceGazza(asset: "GazzaTodayConfident").frame(height: 85)
+                } else {
+                    ReferenceGazza(asset: "GazzaEmpty").frame(height: 85)
+                }
+            }
+            .frame(width: compact ? 140 : 155)
+        }
+        .padding(.top, 0)
+        .padding(.bottom, count > 0 ? -6 : 0)
+        .accessibilityElement(children: .contain)
     }
 }
 
-/// "Earlier" on Today's tray: the past week, and the link to every earlier day. Stays the
-/// same size however long the history grows.
+/// The two most recent days are plain links; the complete archive is one tap further.
 struct EarlierSection: View {
     let days: [ArchiveDay]
     let today: Date
     let calendar: Calendar
-    /// The Mac panel's slightly smaller sizes.
     var compact = false
     let openDay: (ArchiveDay) -> Void
     let openAllDays: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SketchSectionLabel(title: "Earlier")
-            WeekStrip(days: days, today: today, calendar: calendar, tileSize: compact ? 26 : 28, open: openDay)
-            Button(action: openAllDays) {
-                HStack(spacing: 0) {
-                    Text("All days")
-                        .font(Theme.text(compact ? 15.5 : 16.5, .medium))
-                        .foregroundStyle(Theme.ink)
-                    Spacer(minLength: 8)
-                    Text("\(days.count) \(days.count == 1 ? "day" : "days") · \(days.doneCount) done")
-                        .font(Theme.text(13.5))
-                        .foregroundStyle(Theme.faded)
-                        .monospacedDigit()
-                        .padding(.trailing, 9)
-                    SketchGlyph(kind: .right, size: 14)
+        VStack(alignment: .leading, spacing: 7) {
+            Text("Previous days")
+                .font(Theme.text(compact ? 19 : 21, .bold))
+                .foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(Array(days.prefix(2))) { day in
+                Button { openDay(day) } label: {
+                    HStack(spacing: 8) {
+                        Text(dayTitle(day.day))
+                        Spacer(minLength: 4)
+                        Text("\(day.items.count) completed")
+                            .foregroundStyle(Theme.faded)
+                        SketchGlyph(kind: .right, size: 13)
+                    }
+                    .font(Theme.text(compact ? 14 : 15, .medium))
+                    .foregroundStyle(Theme.ink)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                    .overlay(alignment: .bottom) { SketchRule(opacity: 0.5) }
                 }
-                .padding(.leading, 15)
-                .padding(.trailing, 10)
-                .frame(height: 50)
-                .sketchCard()
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("pastDay")
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("allDays")
+            Button("All days", action: openAllDays)
+                .buttonStyle(.plain)
+                .font(Theme.text(15, .medium))
+                .foregroundStyle(Theme.accent)
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("allDays")
         }
+    }
+
+    private func dayTitle(_ date: Date) -> String {
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: today),
+           calendar.isDate(date, inSameDayAs: yesterday) { return "Yesterday" }
+        return date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
     }
 }
 
-extension [ArchiveDay] {
-    /// How many tasks were finished across these days.
-    var doneCount: Int { reduce(0) { $0 + $1.items.count } }
-}
-
-/// Every earlier day, newest first, under a heading for each month. One short ruled row
-/// per day, so even a year of history stays easy to scan.
 struct HistoryList: View {
     let days: [ArchiveDay]
     let calendar: Calendar
-    var rowHeight: CGFloat = 46
+    var rowHeight: CGFloat = 50
     let open: (ArchiveDay) -> Void
 
     private struct Month: Identifiable {
         let start: Date
         let days: [ArchiveDay]
         var id: Date { start }
-        var done: Int { days.doneCount }
     }
 
     private var months: [Month] {
-        let groups = Dictionary(grouping: days) { calendar.dateInterval(of: .month, for: $0.day)?.start ?? $0.day }
-        return groups
+        Dictionary(grouping: days) { calendar.dateInterval(of: .month, for: $0.day)?.start ?? $0.day }
             .map { Month(start: $0.key, days: $0.value.sorted { $0.day > $1.day }) }
             .sorted { $0.start > $1.start }
     }
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 0) {
+            if days.isEmpty {
+                Text("No previous days yet.")
+                    .font(Theme.text(17, .medium))
+                    .foregroundStyle(Theme.faded)
+                    .padding(.vertical, 30)
+            }
             ForEach(months) { month in
-                HStack(alignment: .firstTextBaseline) {
-                    Text(monthTitle(month.start))
-                        .font(Theme.text(14, .bold))
-                        .foregroundStyle(Theme.faded)
-                    Spacer()
-                    Text("\(month.done) done")
-                        .font(Theme.text(13))
-                        .foregroundStyle(Theme.faded)
-                        .monospacedDigit()
-                }
-                .padding(.horizontal, 2)
-                .padding(.top, month.id == months.first?.id ? 0 : 26)
-                .padding(.bottom, 8)
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
-
-                VStack(spacing: 0) {
-                    ForEach(Array(month.days.enumerated()), id: \.element.id) { index, day in
-                        Button { open(day) } label: {
-                            row(day, last: index == month.days.count - 1)
+                Text(month.start.formatted(.dateTime.month(.wide).year()))
+                    .font(Theme.text(21, .bold))
+                    .foregroundStyle(Theme.ink)
+                    .padding(.top, month.id == months.first?.id ? 0 : 28)
+                    .padding(.bottom, 8)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(month.days) { day in
+                    Button { open(day) } label: {
+                        HStack(spacing: 8) {
+                            Text(day.day.formatted(.dateTime.weekday(.wide).day()))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text("\(day.items.count) completed")
+                                .font(Theme.text(13))
+                                .foregroundStyle(Theme.faded)
+                            SketchGlyph(kind: .right, size: 13)
                         }
-                        .buttonStyle(DayPressStyle())
-                        .accessibilityIdentifier("historyDay")
+                        .font(Theme.text(16, .medium))
+                        .foregroundStyle(Theme.ink)
+                        .frame(minHeight: max(44, rowHeight))
+                        .contentShape(Rectangle())
+                        .overlay(alignment: .bottom) { SketchRule(opacity: 0.5) }
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(day.day.formatted(.dateTime.weekday(.wide).day().month(.wide))), \(day.items.count) completed")
+                    .accessibilityIdentifier("historyDay")
+                    .accessibilityAddTraits(.isButton)
                 }
-                .padding(.horizontal, 6)
-                .padding(.vertical, 4)
-                .sketchCard(radius: 14)
             }
         }
     }
+}
 
-    private func row(_ day: ArchiveDay, last: Bool) -> some View {
-        HStack(spacing: 12) {
-            Text(day.day.formatted(.dateTime.day()))
-                .font(Theme.text(19, .bold))
-                .foregroundStyle(Theme.ink)
-                .monospacedDigit()
-                .frame(width: 28, alignment: .trailing)
-            Text(day.day.formatted(.dateTime.weekday(.wide)))
-                .font(Theme.text(16, .medium))
-                .foregroundStyle(Theme.ink)
-            Spacer(minLength: 8)
-            Text("\(day.items.count) done")
-                .font(Theme.text(13.5))
-                .foregroundStyle(Theme.faded)
-                .monospacedDigit()
-            SketchGlyph(kind: .right, size: 13)
-        }
-        .padding(.horizontal, 10)
-        .frame(height: rowHeight)
-        .overlay(alignment: .bottom) {
-            if !last { SketchRule(opacity: 0.5).padding(.leading, 50).padding(.trailing, 8) }
-        }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(day.day.formatted(.dateTime.weekday(.wide).day().month(.wide))), \(day.items.count) done")
-    }
+struct ArchiveSpot: View {
+    var compact = false
 
-    private func monthTitle(_ start: Date) -> String {
-        calendar.isDate(start, equalTo: Date(), toGranularity: .year)
-            ? start.formatted(.dateTime.month(.wide))
-            : start.formatted(.dateTime.month(.wide).year())
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            GazzaSpeech(text: "The reviews were excellent.", size: 20)
+                .frame(width: 165)
+                .padding(.trailing, 65)
+            ReferenceGazza(asset: "GazzaEncore")
+                .frame(width: compact ? 180 : 205, height: compact ? 120 : 140)
+        }
+        .frame(width: compact ? 230 : 250)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding(.top, 14)
+        .overlay(alignment: .bottom) { SketchRule(opacity: 0.6) }
     }
 }

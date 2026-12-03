@@ -1,0 +1,16 @@
+{
+  "tool": "built-in image_gen",
+  "reference": "docs/ui-redesign/settings.png, standalone Pomodoro icon at top centre",
+  "assets": [
+    {
+      "file": "pomodoro-master.png",
+      "prompt": "Production square full-bleed opaque Finito icon. Faithfully recreate the top-centre Pomodoro proposal: vermilion red textured background, left/up-facing Gazza with swept black head feathers to right, ivory pointed beak, half-closed white eye, white chest cropped at bottom, dramatic red scarf flowing right, three gold expression strokes above right. Match proportions, texture, colours and silhouette. No phone, text, outside shadow, border, perspective, rounded corners or external margins."
+    },
+    {
+      "file": "mozzarella-master.png",
+      "edit_target": "pomodoro-master.png",
+      "prompt": "Background-only edit. Keep the exact character, pose, face, colours, texture and framing unchanged. Change only the red background to warm cream ivory #FFF8EC with fine paper grain. Keep the scarf red. Fully opaque full-bleed square, no rounded corners, border, added margins, text or external shadows."
+    }
+  ],
+  "export": "scripts/export-app-icons.swift; resizing, opaque iOS export and Mac inset mask are deterministic build-asset exports."
+}

@@ -6,8 +6,8 @@ import SwiftUI
 @Observable
 final class PanelModel {
     enum Route: Equatable {
-        /// Today's tray, with the past week under it.
-        case todayTray
+        /// Completed tasks, with the past week under it.
+        case completedTasks
         /// Every earlier day, by month.
         case allDays
         case day(Date)

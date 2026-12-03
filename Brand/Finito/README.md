@@ -4,18 +4,18 @@
 
 **Finito** is the product name. **Gazza** is an Italian magpie with a sharp eye, an extravagant red neckerchief and very little patience for unfinished laundry. “Tasks, finished.” can sit under the mark in marketing. It is optional and appears as live text. The writing is short and dry. Task controls and accessibility announcements stay direct and literal.
 
-The close-up the user singled out is Gazza’s visual anchor. The prominent half-lidded cream eye, upward pointed beak, swept head feathers, wide cream chest and generous red scarf knot have priority. Use the oversized Gazza crop as the main Today illustration and overlap it with the live Up Next card. Keep complete silhouettes and comfortable margins for small in-app illustrations. Use colored-pencil pressure, visible hatching and uneven edges deliberately. Keep most of the paper field quiet and let the scarf and eyes carry the expression.
+The close-up the user singled out is Gazza’s visual anchor. The prominent half-lidded cream eye, upward pointed beak, swept head feathers, wide cream chest and generous red scarf knot have priority. Use a compact Gazza vignette alongside Today. The opaque Up Next paper note has a small red tape sticker and a slight tilt; its text and interactive controls remain level. Red pencilled underlines mark page headings. There is no red left binding strip. Keep complete silhouettes and comfortable margins for small in-app illustrations. Use colored-pencil pressure, visible hatching and uneven edges deliberately. Keep most of the paper field quiet and let the scarf and eyes carry the expression.
 
 ## Color
 
-The sketch board’s labeled colors are the light appearance palette. The app uses a matching warm dark appearance for comfortable contrast. Both mode palettes and task tile colors live in `Shared/Views/Theme.swift`. The paper scan is applied to Today and the welcome guide. SwiftUI draws the overlapping Up Next card and its offset pencil contours around the live controls.
+The sketch board’s labeled colors are the light appearance palette. The app uses a matching warm dark appearance for comfortable contrast. Both mode palettes and control colors live in `Shared/Views/Theme.swift`. The paper scan is applied to Today and the welcome guide. SwiftUI draws opaque paper notes, pencil contours, red tape and underlines around live controls.
 
 | Color | sRGB | Use |
 | --- | --- | --- |
-| Pomodoro | `#D7362B` | Gazza’s scarf, add button, tray and primary icon |
+| Pomodoro | `#D7362B` | Gazza’s scarf, add button, tape and underlines |
 | Mozzarella | `#FFF8EC` | Paper, cream feather patches and alternate icon |
 | Espresso | `#2A1D17` | Text, pencil contours and rules |
-| Limone | `#F6C945` | Motion rays, celebration accents and tiles |
+| Limone | `#F6C945` | Motion rays, completed checkmarks and count badges |
 
 ## Wordmark, typography and icons
 
@@ -35,7 +35,7 @@ The primary icon is Gazza on Pomodoro. The alternate is Gazza on Mozzarella. iPh
 | Satisfied | Victory at a conversational volume | Quiet completed state |
 | Overwhelmed | Comic faint at a very long list | Optional time-limited visual or marketing spot |
 
-Use a single expression per moment. “One down. I’ll allow it.” is Gazza’s task-completion line. “Magnifico. I’ll take the credit.” is reserved for clearing the list. “Ten tasks?! Have mercy!” appears in the portrait area while at least ten tasks are open. Never repeat a gag on each launch, sync, rollover, undo or panel reveal. Avoid idle interruptions and extra notifications. The speech balloons retain the ink contours of the approved sketch, and each balloon exposes its words to VoiceOver.
+Use a single expression per moment. “One down. I’ll allow it.” is Gazza’s task-completion line. “Magnifico. I’ll take the credit.” is reserved for clearing the list. “Ten tasks?! Have mercy!” appears in the portrait area while at least ten tasks are open. Never repeat a gag on each launch, sync, rollover, undo or panel reveal. Avoid idle interruptions and extra notifications. Speech is live, accessible handwriting rather than text baked into a bitmap. Reactions come from local UI events only, rotate without recent repeats, and settle into a quiet pose. The repertoire is in `Shared/Model/GazzaReactions.swift`. No line may quote, interpret or classify task titles. Completed work is a dated list, never a tray or tiles. The original sunset glyph and small yellow count badge open completed work beside Settings.
 
 ## Pattern and store artwork
 
