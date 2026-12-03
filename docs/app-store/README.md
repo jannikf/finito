@@ -102,10 +102,46 @@ To retake them, build Release for a 6.3" iPhone Pro simulator and launch with `-
 
 ## App Review notes
 
-> Finito needs no account and no sign-in. Everything works offline.
+Paste this into **App Review Information → Notes**. It answers everything App Review asked for under Guideline 2.1 (Information Needed) on the first submission, so keep it there for later versions too.
+
+> **1. Screen recording.** Attached: a recording on a physical iPhone running the latest iOS. It starts at the Home Screen, launches Finito and shows the whole flow: the welcome guide, adding tasks, finishing one, undo, editing, reordering, removing, the Completed page with previous days, and Settings. Finito has no account registration, login or account deletion, no user-generated content shared with other people, and no paid content or In-App Purchases.
 >
-> If the device is signed in to iCloud, tasks sync between devices through the user's private CloudKit database. Without iCloud the app works the same, on that device only.
+> **2. Purpose and audience.** Finito is a simple daily to-do list for anyone who feels overwhelmed by long task lists. It shows one task at a time as "Up Next", with the rest of today's list below. Finishing a task is quick and satisfying (a pencilled tick, a soft click and a reaction from Gazza, the app's magpie), and a Completed page shows what has been done today and on earlier days. Unfinished tasks carry over to the next day. The value is focus and a small sense of progress, without accounts, ads or tracking.
 >
-> To try it: tap + to add a few tasks (Done puts the keyboard away), tap a circle to finish one (a check flies to the sunset icon at the top right), and swipe left or tap the sunset icon to see what's been completed today and on earlier days. Touch and hold a task, then drag it, to reorder; dropping it on the top card makes it Up Next. Settings (top right) has sound, haptics, appearance, the app icon and the welcome guide.
+> **3. Setup and main features.** No login, account, credentials or sample files are needed; every feature is available right after launch. On first launch a short welcome guide appears (it can be skipped, and shown again from Settings).
+> • Add tasks: tap + at the bottom right, type a task and press Return; the row stays open for the next one. Tap Done to put the keyboard away.
+> • Finish a task: tap its circle. It's struck through and a check flies to the sunset icon at the top right. Tap Undo on the slip that appears to bring it back.
+> • Edit a task: tap its text. Remove a task: swipe it left.
+> • Reorder: touch and hold a task, then drag it. Dropping it on the top card makes it Up Next.
+> • Completed: swipe left, or tap the sunset icon, to see today's finished tasks, what's still open, and previous days; "All days" opens the full history.
+> • Settings (top right): sound, haptics, iCloud sync status, appearance (light, dark or system), the app icon (two choices), and the welcome guide.
+>
+> **4. External services.** The only external service is Apple's iCloud (CloudKit), used to sync the user's tasks between their own devices through their private iCloud database. It's optional: without an iCloud account the app works the same on that device. There are no third-party SDKs, no analytics, no advertising, no authentication service, no payment processor and no AI service. Gazza's lines are prewritten in the app and chosen on the device; he never reads task text.
+>
+> **5. Regional differences.** None. The app works the same in every region where it's offered. It's in English only, and it isn't offered in China mainland.
+>
+> **6. Regulated industries and third-party material.** Not applicable. Finito isn't in a regulated industry and contains no protected third-party material. All artwork, including Gazza and the app icons, is the developer's own.
 
 Contact information and a phone number for App Review go in the same section in App Store Connect.
+
+### The screen recording
+
+App Review wants it from a **physical iPhone on the latest iOS**, starting from the Home Screen. Use Control Center's **Screen Recording**, then attach the video in App Review Information (or reply in the Resolution Center with it). To show the welcome guide, record on a fresh install (delete Finito first). Keep it to about two minutes:
+
+1. From the Home Screen, open Finito. Step through the welcome guide.
+2. Tap +, add three or four tasks (Return after each), then tap Done.
+3. Tap a task's text to edit it, and change a word.
+4. Touch and hold a lower task and drag it onto the Up Next card.
+5. Finish two tasks by tapping their circles; tap Undo once.
+6. Swipe left on a task to remove it.
+7. Swipe to Completed: today's finished tasks and what's still open. Tap "‹ Today" to go back.
+8. Open Settings and show sound, haptics, appearance (switch to dark and back) and the app icon picker.
+
+### Resubmitting
+
+The first submission (version 1.0) was held under Guideline 2.1 for this information. To resubmit with the redesigned app:
+
+1. Upload build **1.1.0 (2)** from Xcode.
+2. On the version page, change the version number from 1.0 to **1.1.0** (it can still be edited, since nothing has been approved yet), and select the new build.
+3. Replace the screenshots with the ones in [`screenshots/iphone-6.3`](screenshots/iphone-6.3), and update the description and promotional text from this page.
+4. Paste the notes above, attach the screen recording, and choose **Resubmit to App Review** (or reply in the Resolution Center).

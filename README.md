@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/iphone.png" height="560" alt="Finito on iPhone: Up Next, today's list and the tray">
+  <img src="docs/images/iphone.png" height="560" alt="Finito on iPhone: Gazza on the Up Next card, today's list below">
   &nbsp;&nbsp;
   <img src="docs/images/mac-panel.png" height="560" alt="The Finito side panel on the Mac">
 </p>
@@ -26,19 +26,19 @@
 ## Why Finito
 
 - **One thing at a time.** The top task is your Up Next. Everything else waits below it.
-- **Finishing feels good.** A task is ticked and struck through, and a small check travels to the completed-work icon with a soft click. Gazza, the operatic Italian magpie, reacts to your progress. Clear the list and he takes a bow.
+- **Finishing feels good.** A task is ticked and struck through, and a small check travels to the completed-work icon with a soft click. Gazza, the operatic Italian magpie, comments on how the day is going from the top of the notebook. Clear the list and he takes a bow.
 - **Always a step away on the Mac.** Rest the pointer on the right edge of the screen and a side panel slides in. Move away and it slides out again.
 - **Every day starts fresh.** Unfinished tasks carry over in order. Completed tasks stay in a dated history, grouped by month, with the most recent days one tap away.
 - **Private.** Tasks live on your devices and in your own private iCloud database. There's no server and no analytics.
 
 ## Install
 
-- **iPhone:** coming soon to the App Store.
+- **iPhone:** coming soon to the App Store as **Finito Daily** (in review).
 - **Mac:** download **Finito-x.y.z.dmg** from the [latest release](https://github.com/jannikf/finito/releases/latest), open it and drag **Finito** to **Applications**. It's signed with a Developer ID and notarized by Apple, so it opens without warnings. New versions install themselves: Finito checks once a day and asks first. You can also choose **Check for Updates…** in the menu bar menu or in Settings.
 
 ## Using it
 
-**iPhone.** Type a task and press Return. The keyboard stays up for the next one. Tap the circle to finish a task, tap the text to edit it, drag to reorder, and swipe to remove. Undo appears after each finished task. Tap the sunset icon next to Settings, or swipe left, to see what you’ve completed today and on previous days; **All days** opens the full history.
+**iPhone.** Tap **+** and type a task, then press Return: the row stays open for the next one, and the + turns into **Done** to put the keyboard away. Tap the circle to finish a task, tap the text to edit it, and swipe to remove. Touch and hold a task and drag it to reorder; drop it on the top card to make it Up Next, and the list scrolls if you hold it near the top or bottom. Undo appears after each finished task. Tap the sunset icon next to Settings, or swipe left, to see what you’ve completed today and on previous days; **All days** opens the full history.
 
 **Mac.** A menu-bar app with no Dock icon. Rest the pointer on the right edge of any screen and the panel slides in. It closes when the pointer leaves, when you click elsewhere or when you press Esc. The pin button keeps it open. The panel doesn't take keyboard focus until you click into it, so it never steals your typing.
 
@@ -83,7 +83,7 @@ open Finito.xcodeproj
 
 Run the `Finito` scheme on an iPhone, or `FinitoMac` on My Mac. To run it under your own Apple account, change `DEVELOPMENT_TEAM`, the bundle IDs and the iCloud container in `project.yml` and the entitlements files.
 
-The launch argument `-FinitoDemo` loads sample content that is never saved or synced. Add `-FinitoCrowded`, `-FinitoEmpty`, `-FinitoCleared`, or `-FinitoShowCompleted` for visual review. Add `-appearance dark` to inspect dark mode. On the Mac, `-FinitoShowPanel` opens the panel on launch.
+The launch argument `-FinitoDemo` loads sample content that is never saved or synced. Add `-FinitoCrowded`, `-FinitoLong`, `-FinitoEmpty`, `-FinitoCleared`, `-FinitoShowCompleted` or `-FinitoOnboarding` for visual review. Add `-appearance dark` to inspect dark mode. On the Mac, `-FinitoShowPanel` opens the panel on launch.
 
 The CloudKit schema is created automatically in the Development environment. Before a TestFlight or App Store release, deploy it to Production in the CloudKit Console.
 
@@ -91,7 +91,7 @@ The CloudKit schema is created automatically in the Development environment. Bef
 
 The released Mac app is the `Release-Direct` configuration: outside the App Sandbox, Production iCloud, and with the updater (`FinitoMac/App/Updater.swift`). It's signed with the Developer ID provisioning profile in `signing/`, which carries the iCloud and push entitlements.
 
-- **From GitHub:** Actions → **Release Mac app** → Run workflow, and enter a version such as `1.0.0`. It needs the same five repository secrets as Blink (listed in `.github/workflows/release.yml`).
+- **From GitHub:** Actions → **Release Mac app** → Run workflow, and enter a version such as `1.1.0`. It needs the same five repository secrets as Blink (listed in `.github/workflows/release.yml`).
 - **From this Mac:** `scripts/release-mac.sh 1.0.0` builds, signs and notarizes into `dist/`, using the saved `blink-notary` credentials. Then publish with `gh release create v1.0.0 dist/Finito-1.0.0.dmg dist/Finito-1.0.0.zip dist/SHA256SUMS.txt --generate-notes`.
 
 The updater reads the latest (non-pre-release) GitHub release, downloads its zip, and installs it only if it's signed by this team's Developer ID and notarized by Apple.
@@ -99,16 +99,18 @@ The updater reads the latest (non-pre-release) GitHub release, downloads its zip
 ## Tests
 
 ```sh
-xcodebuild test -scheme FinitoMac -destination 'platform=macOS'
-xcodebuild test -scheme Finito -destination 'platform=iOS Simulator,name=iPhone 16 Pro'
+xcodebuild test -scheme FinitoMac -destination 'platform=macOS' -only-testing:FinitoMacTests CODE_SIGNING_ALLOWED=NO
+xcodebuild test -scheme Finito -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 ```
 
+Without signing, the Mac UI tests can't run, so the first command runs only the Mac unit tests. Use any iPhone simulator you have for the second.
+
 - `FinitoTests` runs on both platforms. It covers store behavior, ordering and sort keys, local-change reporting, merging remote changes, the CloudKit record mapping, and migrating older files.
-- `FinitoMacTests` covers the edge-dwell detector (the dwell timing, ignoring a pointer already parked at the edge, drags, hot corners, and seams between displays) and the drop slots when dragging a task.
-- `FinitoUITests` runs the iPhone flow end to end.
+- `FinitoMacTests` covers the edge-dwell detector (the dwell timing, ignoring a pointer already parked at the edge, drags, hot corners, and seams between displays) and the drop slots when dragging a task, which the iPhone shares.
+- `FinitoUITests` runs the iPhone flow end to end: adding with + and Done, finishing and undo, hold-and-drag to Up Next (also from far down a long list), the Completed page, Settings and the welcome guide. It runs locally; GitHub Actions builds the iPhone app but doesn't run the UI tests.
 - `FinitoMacUITests` clicks through the Mac panel and moves the real pointer for about a minute. It checks single-click editing with the caret at the end, saving by clicking elsewhere, that editing or finishing a task doesn't shift the list, drag to reorder, and hold to remove. The drag and trash tests need Accessibility access for the test runner and are skipped without it. Close any other running Finito first, or its panel covers the test's.
 
-Every push and pull request to `main` builds both apps and runs the unit tests on GitHub Actions.
+Every push to `main` and every pull request builds both apps and runs the Mac unit tests on GitHub Actions.
 
 ## Layout
 
@@ -120,5 +122,5 @@ Every push and pull request to `main` builds both apps and runs the unit tests o
 | `FinitoMac/Views/` | Panel contents: Today, rows, dragging to reorder, completed work, previous days, Settings. |
 | `scripts/` | Mac release script. It expects the Developer ID provisioning profile at `signing/Finito_Mac_Developer_ID.provisionprofile`. |
 | `Brand/` | Logo, mascot poses and pattern. |
-| `docs/app-store/` | App Store listing, screenshots and review notes. |
+| `docs/app-store/` | App Store listing, screenshots, App Review notes and the submission steps. |
 | `docs/privacy.md` | The privacy policy. |
