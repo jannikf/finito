@@ -605,7 +605,7 @@ struct TodayView: View {
         .padding(.trailing, card ? 18 : 0)
         .padding(.vertical, card ? 19 : 0)
         .frame(minHeight: card ? 102 : 45)
-        .notebookCard(shown: card)
+        .notebookCard(shown: card, tapeRoll: card ? TapeRoll.draft : nil)
         .transition(.opacity)
     }
 

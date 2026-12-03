@@ -11,12 +11,54 @@ struct NotebookUnderline: View {
 }
 
 struct NotebookTape: View {
+    /// What the card holds. When it changes to something new, the tape is pressed on again,
+    /// unrolling from the left; nil keeps it still.
+    var roll: AnyHashable? = nil
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var laid: CGFloat = 1
+
+    private let length: CGFloat = 48
+
     var body: some View {
         Pigment(shape: SketchShape(radius: 1, wobble: 1.2), color: Theme.pomodoro.opacity(0.82))
-            .frame(width: 48, height: 17)
+            .frame(width: length, height: 17)
+            // Unrolled so far from the left; the roll itself rides at the end, lifted a touch.
+            .mask(alignment: .leading) { Rectangle().frame(width: length * laid) }
+            .offset(y: (1 - laid) * -1.5)
             .rotationEffect(.degrees(-7))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+            .onAppear { consider(roll) }
+            .onChange(of: roll) { _, key in consider(key) }
+    }
+
+    private func consider(_ key: AnyHashable?) {
+        guard TapeRoll.shouldRoll(for: key), !reduceMotion else { return }
+        laid = 0
+        withAnimation(.timingCurve(0.3, 0.6, 0.35, 1, duration: 0.45).delay(0.08)) { laid = 1 }
+    }
+}
+
+/// Which card the tape was last pressed onto, shared by every card so a row coming back
+/// into view, or a card redrawn, doesn't roll it again.
+@MainActor
+enum TapeRoll {
+    /// The empty card the first task is typed onto.
+    static let draft: AnyHashable = "draft"
+
+    private static var last: AnyHashable?
+    private static let started = Date()
+
+    static func shouldRoll(for key: AnyHashable?) -> Bool {
+        guard let key, key != last else { return false }
+        let previous = last
+        last = key
+        // Opening the app: the tape is already on.
+        if previous == nil && Date().timeIntervalSince(started) < 1.5 { return false }
+        // The first task typed on the draft card becomes the card's task: same tape.
+        if previous == draft { return false }
+        return true
     }
 }
 
@@ -52,6 +94,7 @@ struct TodayBrushUnderline: View {
 private struct NotebookCard: ViewModifier {
     var tilted: Bool
     var shown: Bool
+    var tapeRoll: AnyHashable?
 
     func body(content: Content) -> some View {
         // Only the paper tilts. Text, hit targets, and measured drag slots stay level.
@@ -67,14 +110,15 @@ private struct NotebookCard: ViewModifier {
             }
         }
         .overlay(alignment: .topLeading) {
-            if shown { NotebookTape().offset(x: 27, y: -8) }
+            if shown { NotebookTape(roll: tapeRoll).offset(x: 27, y: -8) }
         }
     }
 }
 
 extension View {
-    func notebookCard(tilted: Bool = true, shown: Bool = true) -> some View {
-        modifier(NotebookCard(tilted: tilted, shown: shown))
+    /// `tapeRoll`: what the card holds, for the tape to be pressed on again when it changes.
+    func notebookCard(tilted: Bool = true, shown: Bool = true, tapeRoll: AnyHashable? = nil) -> some View {
+        modifier(NotebookCard(tilted: tilted, shown: shown, tapeRoll: tapeRoll))
     }
 }
 

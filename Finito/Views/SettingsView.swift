@@ -61,6 +61,11 @@ struct SettingsView: View {
                     .toggleStyle(SketchToggleStyle())
                     .padding(.top, 16).padding(.bottom, 8)
                     .accessibilityIdentifier("soundToggle")
+                if soundOn {
+                    FinishSoundPicker()
+                        .padding(.leading, -6).padding(.trailing, -4)
+                        .padding(.bottom, 10)
+                }
                 SketchRule(opacity: 0.61).padding(.trailing, 1)
                 Toggle(isOn: $hapticsOn) { rowTitle("Haptics", icon: "waveform") }
                     .toggleStyle(SketchToggleStyle())

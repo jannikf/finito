@@ -248,6 +248,11 @@ private struct MacSettingsPage: View {
 
                 SettingsSection("When a task is completed") {
                     ToggleRow(title: "Sound", isOn: $soundOn, height: 52)
+                    if soundOn {
+                        FinishSoundPicker(rowHeight: 32)
+                            .padding(.horizontal, -6)
+                            .padding(.bottom, 10)
+                    }
                 }
 
                 SettingsSection("Sync") {

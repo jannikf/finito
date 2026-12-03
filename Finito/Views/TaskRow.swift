@@ -69,7 +69,7 @@ struct TaskRow: View {
         // Swiping to remove slides the task along inside the card; the paper stays put.
         .offset(x: taskSlide)
         .clipShape(Rectangle())
-        .modifier(CardPaper(drawn: !lifted))
+        .modifier(CardPaper(drawn: !lifted, tape: task.id))
     }
 
     private var row: some View {
@@ -197,7 +197,8 @@ private struct EditorFocus: ViewModifier {
 /// The Up Next card's paper, left off on the lifted slip, which draws its own.
 private struct CardPaper: ViewModifier {
     let drawn: Bool
+    var tape: AnyHashable? = nil
     func body(content: Content) -> some View {
-        if drawn { content.notebookCard() } else { content }
+        if drawn { content.notebookCard(tapeRoll: tape) } else { content }
     }
 }

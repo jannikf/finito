@@ -64,7 +64,7 @@ struct MacTaskRow: View {
     @ViewBuilder
     private var upNext: some View {
         if lifted { upNextContent } else {
-            upNextContent.notebookCard()
+            upNextContent.notebookCard(tapeRoll: task.id)
         }
     }
 
