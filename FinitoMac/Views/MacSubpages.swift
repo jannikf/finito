@@ -208,6 +208,7 @@ private struct MacSettingsPage: View {
     @AppStorage(SettingsKey.deleteHold) private var deleteHold = HoldToDeleteButton.defaultHold
     @AppStorage(SettingsKey.autoUpdate) private var autoUpdate = true
     @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
+    @AppStorage(SettingsKey.panelSide) private var panelSide = PanelSide.right.rawValue
     @Environment(PanelModel.self) private var model
     @Environment(CloudSync.self) private var sync: CloudSync?
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -218,6 +219,9 @@ private struct MacSettingsPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 SettingsSection("Panel") {
+                    ChoiceRow(title: "Side", options: PanelSide.allCases.map { ($0.rawValue, $0.title) },
+                              selection: $panelSide)
+                    SettingsRule()
                     SliderRow(title: "Reveal delay", value: $edgeDelay, range: 0.1...1.5, step: 0.05,
                               detail: edgeDelay.formatted(.number.precision(.fractionLength(2))) + " s")
                         .accessibilityLabel("Reveal delay")
@@ -384,6 +388,46 @@ private struct SliderRow: View {
         }
         .padding(.top, top)
         .padding(.bottom, bottom)
+    }
+}
+
+/// A title with a few pencilled choices beside it, the chosen one highlighted.
+private struct ChoiceRow: View {
+    let title: String
+    let options: [(value: String, title: String)]
+    @Binding var selection: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(title)
+                .font(Theme.text(16, .medium))
+                .foregroundStyle(Theme.ink)
+            Spacer(minLength: 8)
+            HStack(spacing: 4) {
+                ForEach(options, id: \.value) { option in
+                    let chosen = selection == option.value
+                    Button { selection = option.value } label: {
+                        Text(option.title)
+                            .font(Theme.text(15, chosen ? .semibold : .medium))
+                            .foregroundStyle(chosen ? Theme.ink : Theme.faded)
+                            .frame(width: 64, height: 30)
+                            .background {
+                                if chosen {
+                                    SketchShape(radius: 9).fill(Theme.highlight)
+                                        .overlay { PencilStroke(shape: SketchShape(radius: 9), opacity: 0.6) }
+                                }
+                            }
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(chosen ? .isSelected : [])
+                }
+            }
+        }
+        .frame(minHeight: 45)
+        .animation(.snappy(duration: 0.2), value: selection)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
     }
 }
 

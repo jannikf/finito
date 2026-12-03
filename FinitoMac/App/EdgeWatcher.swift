@@ -1,6 +1,23 @@
 import AppKit
 
-/// Decides when the cursor has rested on a screen's right edge long enough.
+/// Which side of the screen the panel lives on, and so which edge reveals it.
+enum PanelSide: String, CaseIterable, Identifiable {
+    case left, right
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .left: String(localized: "Left")
+        case .right: String(localized: "Right")
+        }
+    }
+
+    static var current: PanelSide {
+        UserDefaults.standard.string(forKey: SettingsKey.panelSide).flatMap(PanelSide.init) ?? .right
+    }
+}
+
+/// Decides when the cursor has rested on a screen's outer edge long enough.
 /// Pure logic (no AppKit state) so it can be unit-tested.
 struct EdgeDwellDetector {
     var delay: TimeInterval
@@ -8,6 +25,7 @@ struct EdgeDwellDetector {
     var edgeWidth: CGFloat = 2
     /// Ignore the very top and bottom so hot corners and the menu bar keep working.
     var cornerExclusion: CGFloat = 12
+    var side: PanelSide = .right
 
     private var restingSince: TimeInterval?
     private var restingScreen: Int?
@@ -44,13 +62,16 @@ struct EdgeDwellDetector {
         restingSince = nil
     }
 
-    /// The screen whose outer right edge the cursor is on, if any.
+    /// The screen whose outer edge, on the panel's side, the cursor is on, if any.
     private func edgeScreen(for p: CGPoint, in screens: [CGRect]) -> Int? {
         for (i, f) in screens.enumerated() {
-            guard p.y >= f.minY + cornerExclusion, p.y <= f.maxY - cornerExclusion,
-                  p.x >= f.maxX - edgeWidth, p.x <= f.maxX else { continue }
-            // Only a real edge: not a seam where another display continues to the right.
-            let beyond = CGPoint(x: f.maxX + 1, y: p.y)
+            guard p.y >= f.minY + cornerExclusion, p.y <= f.maxY - cornerExclusion else { continue }
+            let onEdge = side == .right
+                ? p.x >= f.maxX - edgeWidth && p.x <= f.maxX
+                : p.x >= f.minX && p.x <= f.minX + edgeWidth
+            guard onEdge else { continue }
+            // Only a real edge: not a seam where another display continues beyond it.
+            let beyond = CGPoint(x: side == .right ? f.maxX + 1 : f.minX - 1, y: p.y)
             if screens.contains(where: { $0.contains(beyond) }) { continue }
             return i
         }
@@ -91,6 +112,7 @@ final class EdgeWatcher {
     private func tick() {
         guard !isPaused else { return }
         detector.delay = Self.currentDelay
+        detector.side = PanelSide.current
         let screens = NSScreen.screens
         let hit = detector.update(
             cursor: NSEvent.mouseLocation,

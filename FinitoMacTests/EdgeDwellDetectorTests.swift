@@ -51,4 +51,27 @@ final class EdgeDwellDetectorTests: XCTestCase {
         XCTAssertNil(d2.update(cursor: far, screens: [main, right], buttonsDown: false, now: 2))
         XCTAssertEqual(d2.update(cursor: far, screens: [main, right], buttonsDown: false, now: 2.2), 1)
     }
+
+    func testLeftSideUsesTheLeftEdge() {
+        var d = EdgeDwellDetector(delay: 0.1)
+        d.side = .left
+        _ = d.update(cursor: CGPoint(x: 900, y: 500), screens: [main], buttonsDown: false, now: -1)
+        XCTAssertNil(d.update(cursor: CGPoint(x: 1919.5, y: 500), screens: [main], buttonsDown: false, now: 0))
+        XCTAssertNil(d.update(cursor: CGPoint(x: 1919.5, y: 500), screens: [main], buttonsDown: false, now: 1),
+                     "the right edge does nothing")
+        XCTAssertNil(d.update(cursor: CGPoint(x: 0.5, y: 500), screens: [main], buttonsDown: false, now: 2))
+        XCTAssertEqual(d.update(cursor: CGPoint(x: 0.5, y: 500), screens: [main], buttonsDown: false, now: 2.2), 0)
+    }
+
+    func testLeftSideIgnoresTheSeamWithADisplayToTheLeft() {
+        var d = EdgeDwellDetector(delay: 0.1)
+        d.side = .left
+        let leftScreen = CGRect(x: -1440, y: 0, width: 1440, height: 900)
+        _ = d.update(cursor: CGPoint(x: 900, y: 500), screens: [main, leftScreen], buttonsDown: false, now: -1)
+        XCTAssertNil(d.update(cursor: CGPoint(x: 0.5, y: 500), screens: [main, leftScreen], buttonsDown: false, now: 0))
+        XCTAssertNil(d.update(cursor: CGPoint(x: 0.5, y: 500), screens: [main, leftScreen], buttonsDown: false, now: 1),
+                     "a seam between displays is not an edge")
+        XCTAssertNil(d.update(cursor: CGPoint(x: -1439.5, y: 500), screens: [main, leftScreen], buttonsDown: false, now: 2))
+        XCTAssertEqual(d.update(cursor: CGPoint(x: -1439.5, y: 500), screens: [main, leftScreen], buttonsDown: false, now: 2.2), 1)
+    }
 }

@@ -67,6 +67,8 @@ final class PanelController: NSObject, NSWindowDelegate {
     private var hideTimer: Timer?
     private var outsideSince: TimeInterval?
     private(set) var isShown = false
+    private var shownScreen: NSScreen?
+    private var placedSide = PanelSide.current
     var onShow: () -> Void = {}
     var onHide: () -> Void = {}
 
@@ -101,6 +103,8 @@ final class PanelController: NSObject, NSWindowDelegate {
         let hosting = NSHostingView(rootView: root)
         hosting.sizingOptions = []
         panel.contentView = hosting
+        NotificationCenter.default.addObserver(self, selector: #selector(defaultsChanged),
+                                               name: UserDefaults.didChangeNotification, object: nil)
     }
 
     /// Opened on purpose (menu bar): take keyboard focus so you can type straight away.
@@ -112,15 +116,15 @@ final class PanelController: NSObject, NSWindowDelegate {
     /// keystrokes from the app you're typing in. Clicking into it makes it key.
     func show(on screen: NSScreen, route: PanelModel.Route? = nil, takeFocus: Bool = false, autoHide: Bool = true) {
         if let route { model.route = route }
-        let visible = screen.visibleFrame
-        let target = NSRect(x: visible.maxX - Self.width, y: visible.minY, width: Self.width, height: visible.height)
+        shownScreen = screen
+        let target = frame(on: screen)
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
 
         if !isShown {
             isShown = true
             model.isVisible = true
             onShow()
-            panel.setFrame(reduceMotion ? target : target.offsetBy(dx: 40, dy: 0), display: false)
+            panel.setFrame(reduceMotion ? target : target.offsetBy(dx: slide, dy: 0), display: false)
             panel.alphaValue = 0
             panel.orderFrontRegardless()
             if takeFocus { panel.makeKey() }
@@ -141,6 +145,29 @@ final class PanelController: NSObject, NSWindowDelegate {
         }
     }
 
+    /// The panel's place on a screen: full height, against the chosen side.
+    private func frame(on screen: NSScreen) -> NSRect {
+        let visible = screen.visibleFrame
+        let x = PanelSide.current == .right ? visible.maxX - Self.width : visible.minX
+        return NSRect(x: x, y: visible.minY, width: Self.width, height: visible.height)
+    }
+
+    /// It slides in from its own edge, and back out to it.
+    private var slide: CGFloat { PanelSide.current == .right ? 40 : -40 }
+
+    /// Moves the open panel across when the side is changed in Settings.
+    @objc private func defaultsChanged() {
+        let side = PanelSide.current
+        guard side != placedSide else { return }
+        placedSide = side
+        guard isShown, let screen = shownScreen else { return }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : 0.25
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            panel.animator().setFrame(frame(on: screen), display: true)
+        }
+    }
+
     func hide() {
         guard isShown else { return }
         isShown = false
@@ -150,7 +177,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         outsideSince = nil
         model.holdOpen = false
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        let end = reduceMotion ? panel.frame : panel.frame.offsetBy(dx: 40, dy: 0)
+        let end = reduceMotion ? panel.frame : panel.frame.offsetBy(dx: slide, dy: 0)
         NSAnimationContext.runAnimationGroup { context in
             context.duration = reduceMotion ? 0.1 : 0.16
             context.timingFunction = CAMediaTimingFunction(name: .easeIn)

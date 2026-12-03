@@ -105,6 +105,11 @@ struct MacTodayView: View {
             // An empty field doesn't outlive the panel; a half-typed task does.
             if !visible && draft.trimmingCharacters(in: .whitespaces).isEmpty { endDraft() }
         }
+        .onChange(of: store.tasks.isEmpty) { _, empty in
+            // The last task finished with an empty typing row still open: the row would
+            // hold the list (and Gazza's overture) up instead of the cleared workbench.
+            if empty && draft.trimmingCharacters(in: .whitespaces).isEmpty { endDraft(keepsReaction: true) }
+        }
         .onChange(of: draft) { _, _ in updateHold() }
         .onChange(of: editingID) { _, _ in updateHold() }
     }
@@ -352,7 +357,7 @@ struct MacTodayView: View {
 
     /// Takes the typing row away. When its text has just become a task, it goes at once:
     /// the task stands where the row was, and fading the row would look like the task leaving.
-    private func endDraft(animated: Bool = true) {
+    private func endDraft(animated: Bool = true, keepsReaction: Bool = false) {
         guard drafting else { return }
         draft = ""
         addFocused = false
@@ -360,7 +365,8 @@ struct MacTodayView: View {
         transaction.disablesAnimations = !animated
         withTransaction(transaction) { drafting = false }
         // Nothing was added after all: Gazza's "more?!" has nothing left to be about.
-        if store.tasks.isEmpty { finisher.gazza.settle() }
+        // Not when the list emptied by finishing: his applause stays.
+        if store.tasks.isEmpty && !keepsReaction { finisher.gazza.settle() }
     }
 
     /// Adds what's typed as a task. Returns false when there's nothing to add.
