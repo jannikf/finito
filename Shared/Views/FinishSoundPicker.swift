@@ -7,8 +7,24 @@ struct FinishSoundPicker: View {
     var rowHeight: CGFloat = 37
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            grid(FinishSound.allCases.filter { !$0.isOperatic })
+            Text("Opera")
+                .font(Theme.text(13, .semibold))
+                .foregroundStyle(Theme.faded)
+                .padding(.leading, 4)
+                .padding(.top, 4)
+                .accessibilityAddTraits(.isHeader)
+            grid(FinishSound.allCases.filter(\.isOperatic))
+        }
+        .animation(.snappy(duration: 0.2), value: selection)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Sound when a task is completed")
+    }
+
+    private func grid(_ sounds: [FinishSound]) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 4) {
-            ForEach(FinishSound.allCases) { sound in
+            ForEach(sounds) { sound in
                 let chosen = sound.rawValue == selection
                 Button {
                     selection = sound.rawValue
@@ -33,8 +49,5 @@ struct FinishSoundPicker: View {
                 .accessibilityIdentifier("finishSound-\(sound.rawValue)")
             }
         }
-        .animation(.snappy(duration: 0.2), value: selection)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Sound when a task is completed")
     }
 }

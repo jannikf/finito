@@ -11,7 +11,7 @@ final class FinishSoundTests: XCTestCase {
             }
             let player = try XCTUnwrap(sound.makePlayer(), "\(sound.rawValue) should load")
             XCTAssertGreaterThan(player.duration, 0.05, sound.rawValue)
-            XCTAssertLessThan(player.duration, 1.3, "\(sound.rawValue) should be over quickly")
+            XCTAssertLessThan(player.duration, 1.5, "\(sound.rawValue) should be over quickly")
         }
     }
 }

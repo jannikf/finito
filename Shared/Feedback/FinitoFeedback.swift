@@ -34,6 +34,15 @@ enum FinishSound: String, CaseIterable, Identifiable {
     case songbird
     case confirm
     case pluck
+    // The opera house, Gazza's home stage.
+    case diva
+    case tenor
+    case staccato
+    case aria
+    case choir
+    case harp
+    case fanfare
+    case bravo
 
     static let standard = FinishSound.click
     var id: String { rawValue }
@@ -48,6 +57,22 @@ enum FinishSound: String, CaseIterable, Identifiable {
         case .songbird: String(localized: "Songbird")
         case .confirm: String(localized: "Confirm")
         case .pluck: String(localized: "Pluck")
+        case .diva: String(localized: "Diva")
+        case .tenor: String(localized: "Tenor")
+        case .staccato: String(localized: "Staccato")
+        case .aria: String(localized: "Aria")
+        case .choir: String(localized: "Choir")
+        case .harp: String(localized: "Harp")
+        case .fanfare: String(localized: "Fanfare")
+        case .bravo: String(localized: "Bravo")
+        }
+    }
+
+    /// Sung notes and the sounds of the house, shown together under their own heading.
+    var isOperatic: Bool {
+        switch self {
+        case .diva, .tenor, .staccato, .aria, .choir, .harp, .fanfare, .bravo: true
+        default: false
         }
     }
 
