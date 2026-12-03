@@ -24,13 +24,13 @@ struct AddTaskField: UIViewRepresentable {
     func makeUIView(context: Context) -> UITextField {
         let field = FocusingTextField()
         field.delegate = context.coordinator
-        field.placeholder = placeholder
         field.returnKeyType = .default
         field.autocapitalizationType = .sentences
         field.clearButtonMode = .never
         field.enablesReturnKeyAutomatically = false
         field.font = font
         field.adjustsFontForContentSizeCategory = true
+        field.attributedPlaceholder = styledPlaceholder
         field.textColor = UIColor(Theme.ink)
         field.tintColor = UIColor(Theme.accent)
         field.accessibilityIdentifier = "addTaskField"
@@ -40,9 +40,27 @@ struct AddTaskField: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: UITextField, context: Context) {
-        if uiView.font != font { uiView.font = font }
+        if uiView.font != font {
+            uiView.font = font
+            uiView.attributedPlaceholder = styledPlaceholder
+        }
         context.coordinator.onSubmit = onSubmit
         context.coordinator.onClose = onClose
+    }
+
+    /// In the field's own font, so "New task" sits where the typed words will.
+    private var styledPlaceholder: NSAttributedString {
+        NSAttributedString(string: placeholder, attributes: [.font: font, .foregroundColor: UIColor.placeholderText])
+    }
+
+    /// One height whether empty or not: UIKit measures an empty field by its placeholder,
+    /// a little shorter, so the row grew as the first letter went in.
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextField, context: Context) -> CGSize? {
+        let saved = uiView.text
+        if saved?.isEmpty ?? true { uiView.text = "Hg" }
+        let height = uiView.intrinsicContentSize.height
+        uiView.text = saved
+        return CGSize(width: proposal.width ?? uiView.intrinsicContentSize.width, height: height)
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(onSubmit: onSubmit, onClose: onClose) }
