@@ -92,7 +92,8 @@ struct PagerSwipeGuard: UIViewRepresentable {
 
 /// Today is the first page and Completed the last: with nothing beyond either, a swipe
 /// toward the edge shouldn't slide the whole screen and spring it back. On the Today page
-/// itself, so it holds even before there is a task list (the empty workbench).
+/// itself, so it holds even before there is a task list (the empty workbench). It also
+/// stops UIKit from moving the pages for the safe area, which they handle themselves.
 struct PagerEdgesStayPut: UIViewRepresentable {
     func makeUIView(context: Context) -> Probe { Probe() }
     func updateUIView(_ uiView: Probe, context: Context) {}
@@ -111,7 +112,11 @@ struct PagerEdgesStayPut: UIViewRepresentable {
             DispatchQueue.main.async { [weak self] in
                 var view = self?.superview
                 while let v = view, !((v as? UIScrollView)?.isPagingEnabled ?? false) { view = v.superview }
-                (view as? UIScrollView)?.bounces = false
+                guard let pager = view as? UIScrollView else { return }
+                pager.bounces = false
+                // The pager fills the screen and each page places itself with the safe
+                // area; UIKit's own inset adjustment would shift the pages down on top.
+                pager.contentInsetAdjustmentBehavior = .never
             }
         }
     }

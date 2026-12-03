@@ -44,6 +44,11 @@ struct TodayView: View {
     private let inset: CGFloat = 23
     /// Done's height and the gap under it, kept clear of whatever is being typed.
     static let doneRoom: CGFloat = 76
+    /// How far above the screen's bottom edge the tasks start fading into the paper.
+    static let bottomFade: CGFloat = 56
+    /// The screen's safe area (status bar, home indicator; not the keyboard), measured
+    /// outside the pager, which doesn't pass it on to its pages reliably.
+    @State private var screenInsets = EdgeInsets()
     /// The task whose Remove tag was last swiped open; opening another closes it.
     @State private var swipedOpen: UUID?
 
@@ -60,17 +65,33 @@ struct TodayView: View {
     var body: some View {
         NavigationStack {
             TabView(selection: $page) {
+                // Each page fills the screen and places itself with the measured insets; the
+                // pager's own safe area is ignored, as it isn't passed on reliably.
                 todayPage
+                    .padding(.top, screenInsets.top)
                     .background { PagerEdgesStayPut() }
-                    .ignoresSafeArea(.container, edges: .bottom)
+                    .ignoresSafeArea(.container)
                     .tag(Page.today)
                 CompletedTasksView(onToday: { withAnimation(.snappy) { page = .today } },
                                    onOpenDay: { openDay = $0 },
                                    onOpenAllDays: { showAllDays = true })
-                    .ignoresSafeArea(.container, edges: .bottom)
+                    .safeAreaPadding(.bottom, screenInsets.bottom)
+                    .padding(.top, screenInsets.top)
+                    .ignoresSafeArea(.container)
                     .tag(Page.completed)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            // The pages can only reach the screen's bottom edge if the pager does. It fills the
+            // whole screen (extended at the bottom alone, it centres its pages and lifts them),
+            // and each page gets the safe area back above.
+            .ignoresSafeArea(.container)
+            .background {
+                GeometryReader { screen in
+                    Color.clear.onAppear { screenInsets = screen.safeAreaInsets }
+                        .onChange(of: screen.safeAreaInsets) { _, insets in screenInsets = insets }
+                }
+                .ignoresSafeArea(.keyboard)
+            }
             // A carried task holds the list and the pages still.
             .scrollDisabled(drag != nil)
             .background { SketchPaper().ignoresSafeArea() }
@@ -102,15 +123,17 @@ struct TodayView: View {
             header
             GeometryReader { geometry in
                 content(in: geometry.size)
+                    .overlay(alignment: .bottomTrailing) {
+                        // + while browsing; Done while typing, just above the keyboard. The page
+                        // runs under the home indicator, so the button stands clear of it.
+                        PlusDoneButton(isDone: drafting || editingID != nil, onAdd: startDraft, onDone: endTyping)
+                            .padding(.trailing, 22)
+                            // Resting on the home indicator's line, or 14 above the keyboard.
+                            .padding(.bottom, keyboardBox.frame.height > 0 ? 14 : screenInsets.bottom)
+                    }
             }
             .overlay(alignment: .top) {
                 UndoSlip(finisher: finisher, store: store, inset: inset, hidden: drafting || editingID != nil)
-            }
-            .overlay(alignment: .bottomTrailing) {
-                // + while browsing; Done while typing, just above the keyboard.
-                PlusDoneButton(isDone: drafting || editingID != nil, onAdd: startDraft, onDone: endTyping)
-                    .padding(.trailing, 22)
-                    .padding(.bottom, 14)
             }
         }
         .background { SketchPaper().ignoresSafeArea() }
@@ -222,6 +245,18 @@ struct TodayView: View {
             .scrollDismissesKeyboard(.interactively)
             .environment(\.defaultMinListRowHeight, 0)
             .contentMargins(.bottom, 90, for: .scrollContent)
+            // Tasks scroll on under the home indicator to the screen's edge, fading into the
+            // paper on the way rather than stopping at a hard line.
+            .mask {
+                VStack(spacing: 0) {
+                    Color.black
+                    LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
+                        // Not while typing: the list then ends at the keyboard, right under
+                        // the row being typed into.
+                        .frame(height: drafting || editingID != nil ? 0 : Self.bottomFade)
+                }
+            }
+            .ignoresSafeArea(.container, edges: .bottom)
             // On the list, not the rows: a row carried to the top becomes the Up Next card,
             // and a gesture on the row could be torn down with it mid-drag.
             .modifier(TaskReorderPress.Attach(canBegin: { liftableIndex(at: $0) != nil }, onPress: reorderPress))
