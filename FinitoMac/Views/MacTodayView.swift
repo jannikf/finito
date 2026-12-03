@@ -56,7 +56,7 @@ struct MacTodayView: View {
 
     private var showingToday: Bool { model.isVisible && model.route == nil }
 
-    /// Ten or more open: Gazza is overwhelmed.
+    /// A live local reaction, or a quiet pose for the current workload.
     private var reaction: GazzaReaction {
         finisher.gazza.reaction ?? .resting(open: store.tasks.count, completed: store.filedToday.count)
     }

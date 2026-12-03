@@ -86,10 +86,6 @@ struct EarlierSection: View {
     }
 }
 
-extension [ArchiveDay] {
-    var doneCount: Int { reduce(0) { $0 + $1.items.count } }
-}
-
 struct HistoryList: View {
     let days: [ArchiveDay]
     let calendar: Calendar
