@@ -105,18 +105,7 @@ struct TaskRow: View {
     }
 
     private func completeButton(size: CGFloat) -> some View {
-        Button(action: onComplete) {
-            SketchCheck(size: size, done: isStruck)
-                // A little pop as the tick goes in.
-                .scaleEffect(isStruck ? 1.15 : 1)
-                .animation(.spring(response: 0.22, dampingFraction: 0.45), value: isStruck)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.borderless)
-        .accessibilityLabel("Complete \(task.title)")
-        .accessibilityValue(isFirst ? "Up next" : "")
-        .accessibilityIdentifier("complete-\(task.title)")
+        HoldCheck(size: size, isStruck: isStruck, title: task.title, isUpNext: isFirst, onComplete: onComplete)
     }
 
     private var titleText: some View {

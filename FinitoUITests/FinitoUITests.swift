@@ -54,9 +54,9 @@ final class FinitoUITests: XCTestCase {
         XCTAssertTrue(app.buttons["addTaskButton"].waitForExistence(timeout: 2))
     }
 
-    /// Return keeps the typing row for the next task. Tapping a task's circle straight after
+    /// Return keeps the typing row for the next task. Holding a task's circle straight after
     /// must finish it the first time.
-    func testFirstTapFinishesATaskJustAdded() {
+    func testFirstHoldFinishesATaskJustAdded() {
         let app = XCUIApplication()
         app.launchArguments = ["-FinitoDemo", "-FinitoEmpty"]
         app.launch()
@@ -71,8 +71,8 @@ final class FinitoUITests: XCTestCase {
 
         let complete = app.buttons["complete-First task"]
         XCTAssertTrue(complete.waitForExistence(timeout: 2))
-        complete.tap()
-        XCTAssertTrue(completed(app, 1).waitForExistence(timeout: 3), "one tap should finish the task")
+        complete.press(forDuration: 1)
+        XCTAssertTrue(completed(app, 1).waitForExistence(timeout: 3), "one hold should finish the task")
     }
 
     /// Finishing a task sends a check to Completed. The list stays: no full-screen reaction.
@@ -83,7 +83,7 @@ final class FinitoUITests: XCTestCase {
 
         let first = app.buttons["complete-Call Mom"]
         XCTAssertTrue(first.waitForExistence(timeout: 3))
-        first.tap()
+        first.press(forDuration: 1)
         XCTAssertTrue(completed(app, 4).waitForExistence(timeout: 3), "the completed count updates")
         XCTAssertTrue(app.buttons["complete-Book a haircut"].exists, "the list stays on screen")
         XCTAssertTrue(app.buttons["addTaskButton"].exists, "Gazza never blocks the controls")
@@ -162,7 +162,7 @@ final class FinitoUITests: XCTestCase {
 
         // File the first task, even after entry scrolled to the bottom.
         reveal(app.buttons["complete-Call Mom"], in: app)
-        app.buttons["complete-Call Mom"].tap()
+        app.buttons["complete-Call Mom"].press(forDuration: 1)
         XCTAssertTrue(app.buttons["undoButton"].waitForExistence(timeout: 2))
         app.buttons["undoButton"].tap()
         XCTAssertTrue(completed(app, 3).waitForExistence(timeout: 2))
@@ -174,7 +174,7 @@ final class FinitoUITests: XCTestCase {
             let b = app.buttons["complete-\(title)"]
             reveal(b, in: app)
             XCTAssertTrue(b.waitForExistence(timeout: 3), title)
-            b.tap()
+            b.press(forDuration: 1)
             Thread.sleep(forTimeInterval: 0.6)
             if title != titles.last { dismissMoment(app) }
         }
@@ -187,7 +187,7 @@ final class FinitoUITests: XCTestCase {
         XCTAssertTrue(completed(app, 9).waitForExistence(timeout: 2))
         XCTAssertTrue(app.buttons["complete-Water plants"].exists)
         XCTAssertFalse(app.staticTexts["workbenchStatus"].exists)
-        app.buttons["complete-Water plants"].tap()
+        app.buttons["complete-Water plants"].press(forDuration: 1)
         XCTAssertTrue(completed(app, 10).waitForExistence(timeout: 3))
         shot(app, "4-cleared")
         dismissMoment(app)

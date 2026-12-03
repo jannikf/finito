@@ -337,15 +337,32 @@ struct TodayView: View {
             }
             // Moving to another task with the keyboard already up: no keyboard news comes,
             // so lift it here if it sits under Done.
+            // A task tapped high up, under the header's fade, comes down into clear view.
             .onChange(of: editingID) { _, id in
-                guard id != nil, keyboardBox.frame.height > 0 else { return }
-                DispatchQueue.main.async { liftTypingRow(above: keyboardBox.frame.minY) }
+                guard id != nil else { return }
+                DispatchQueue.main.async {
+                    if keyboardBox.frame.height > 0 {
+                        liftTypingRow(above: keyboardBox.frame.minY)
+                    } else {
+                        lowerTypingRow()
+                    }
+                }
             }
             // The keyboard arrives after the row; keep the row in view above it.
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
                 revealDraft(proxy)
             }
         }
+    }
+
+    /// Brings the row being typed in down out of the fade under the header, when it's up there.
+    private func lowerTypingRow() {
+        let row = drafting ? draftBox.frame : editingID.flatMap { finisher.frameBook.frames[$0] } ?? .zero
+        guard let list = listHandle.list, row != .zero else { return }
+        let drop = listBox.frame.minY + Self.topFade + 10 - row.minY
+        guard drop > 0 else { return }
+        let y = max(-list.adjustedContentInset.top, list.contentOffset.y - drop)
+        list.setContentOffset(CGPoint(x: list.contentOffset.x, y: y), animated: true)
     }
 
     /// With the keyboard going, glides the list down to where it can rest without the room
@@ -374,7 +391,7 @@ struct TodayView: View {
         let row = drafting ? draftBox.frame : editingID.flatMap { finisher.frameBook.frames[$0] } ?? .zero
         guard let list = listHandle.list, row != .zero else { return }
         let lift = row.maxY - (top - Self.doneRoom)
-        guard lift > 0 else { return }
+        guard lift > 0 else { lowerTypingRow(); return }
         // UIKit's own animated scroll: animating the offset by hand laid the rows out for
         // the end before the move, blanking the list for a frame.
         var offset = list.contentOffset
@@ -450,7 +467,10 @@ struct TodayView: View {
         // The rows' frames on screen, which TaskRow keeps for the finishing flight.
         let frames = finisher.frameBook.frames
         guard let index = store.tasks.firstIndex(where: { frames[$0.id]?.contains(point) == true }),
-              !finisher.striking.contains(store.tasks[index].id) else { return nil }
+              !finisher.striking.contains(store.tasks[index].id),
+              let row = frames[store.tasks[index].id] else { return nil }
+        // Holding the circle finishes the task; only the rest of the row picks it up.
+        guard point.x > row.minX + RowMetrics.checkCentre + 24 else { return nil }
         return index
     }
 

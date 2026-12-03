@@ -198,6 +198,58 @@ struct SketchGlyph: View {
 
 // MARK: - Tick-off circle
 
+/// A finished task's circle as a little sun: the pencilled ring, and short rays around it
+/// that grow out with `rays` (0 to 1). Filled or not is up to whoever draws it.
+struct SketchSun: View, Animatable {
+    var size: CGFloat
+    var rays: CGFloat = 1
+
+    nonisolated var animatableData: CGFloat {
+        get { rays }
+        set { rays = newValue }
+    }
+
+    static let rayColor = Color(red: 0.91, green: 0.6, blue: 0.13)
+
+    var body: some View {
+        ZStack {
+            PencilStroke(shape: Circle(), color: Theme.ink, opacity: 1, width: size > 24 ? 1.6 : 1.4)
+                .frame(width: size, height: size)
+            if rays > 0 {
+                Canvas { ctx, box in
+                    let c = CGPoint(x: box.width / 2, y: box.height / 2)
+                    let inner = size * 0.62
+                    let outer = inner + size * 0.28 * rays
+                    for i in 0..<8 {
+                        let a = Double(i) * .pi / 4 - .pi / 2
+                        var p = Path()
+                        p.move(to: CGPoint(x: c.x + cos(a) * inner, y: c.y + sin(a) * inner))
+                        p.addLine(to: CGPoint(x: c.x + cos(a) * outer, y: c.y + sin(a) * outer))
+                        ctx.stroke(p, with: .color(Self.rayColor.opacity(Double(min(1, rays * 1.5)))),
+                                   style: StrokeStyle(lineWidth: max(1.3, size * 0.075), lineCap: .round))
+                    }
+                }
+                .frame(width: size * 2, height: size * 2)
+                .allowsHitTesting(false)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A small filled sun, as finished tasks fly to today's sun in the header.
+struct SketchFlyingSun: View {
+    var size: CGFloat
+    var body: some View {
+        ZStack {
+            Circle().fill(Theme.butter).frame(width: size, height: size)
+            SketchSun(size: size)
+        }
+        .frame(width: size, height: size)
+    }
+}
+
 /// The round tick-off target. Finished, it fills with Limone and gets a pencilled tick.
 struct SketchCheck: View {
     var size: CGFloat = 20
