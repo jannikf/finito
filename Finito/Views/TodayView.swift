@@ -42,6 +42,8 @@ struct TodayView: View {
     @State private var dragScroll: CGFloat = 0
 
     private let inset: CGFloat = 23
+    /// Done's height and the gap under it, kept clear of whatever is being typed.
+    static let doneRoom: CGFloat = 76
 
     private var showingToday: Bool {
         scenePhase == .active && page == .today && !showSettings && openDay == nil && !showAllDays
@@ -49,7 +51,7 @@ struct TodayView: View {
 
     /// A live local reaction, or a quiet pose for the current workload.
     private var reaction: GazzaReaction {
-        finisher.gazza.reaction ?? .resting(open: store.tasks.count, completed: store.filedToday.count)
+        finisher.gazza.reaction ?? finisher.gazza.resting(open: store.tasks.count, completed: store.filedToday.count)
     }
 
     var body: some View {
@@ -183,7 +185,7 @@ struct TodayView: View {
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button(role: .destructive) {
                                 withAnimation { store.delete(task.id) }
-                                finisher.gazza.respond(to: .removed, open: store.tasks.count)
+                                finisher.gazza.respond(to: .removed, open: store.tasks.count, done: store.filedToday.count)
                             } label: {
                                 Text("Remove")
                             }
@@ -193,7 +195,7 @@ struct TodayView: View {
                 // iOS 17 has no long-press recognizer for SwiftUI, so it keeps the system drag.
                 .onMove(perform: TaskReorderPress.isAvailable ? nil : { from, to in
                     store.move(fromOffsets: from, toOffset: to)
-                    finisher.gazza.respond(to: .reordered, open: store.tasks.count)
+                    finisher.gazza.respond(to: .reordered, open: store.tasks.count, done: store.filedToday.count)
                 })
                 if drafting {
                     draftRow
@@ -203,9 +205,9 @@ struct TodayView: View {
                         .listRowInsets(EdgeInsets(top: 0, leading: inset, bottom: store.tasks.isEmpty ? 14 : 0, trailing: inset))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
-                    // Room under the typing row, so it sits above Done and the keyboard.
+                    // A little room under the typing row; the inset below keeps Done clear.
                     Color.clear
-                        .frame(height: 64)
+                        .frame(height: 12)
                         .id("draftEnd")
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
@@ -222,6 +224,12 @@ struct TodayView: View {
             // and a gesture on the row could be torn down with it mid-drag.
             .modifier(TaskReorderPress.Attach(canBegin: { liftableIndex(at: $0) != nil }, onPress: reorderPress))
             .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { listBox.frame = $0 }
+            // While typing, Done stands over the bottom of the list. The inset keeps the field
+            // being typed in, new or renamed, above it rather than under it.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if drafting || editingID != nil { Color.clear.frame(height: Self.doneRoom) }
+            }
+            .background { PagerSwipeGuard() }
             .overlay(alignment: .topLeading) { liftedRow }
             // After the row has moved, and only if it has gone under the keyboard or Done.
             // Scrolling every time snapped the header up even with room to spare.
@@ -252,9 +260,7 @@ struct TodayView: View {
         let row = draftBox.frame
         var floor = listBox.frame.maxY
         if keyboardBox.frame.height > 0 { floor = min(floor, keyboardBox.frame.minY) }
-        // The room the spacer under the row keeps, for Done.
-        let room: CGFloat = 64
-        guard row == .zero || row.maxY + room > floor else { return }
+        guard row == .zero || row.maxY + 12 + Self.doneRoom > floor else { return }
         withAnimation(.snappy) { proxy.scrollTo("draftEnd", anchor: .bottom) }
     }
 
@@ -270,7 +276,7 @@ struct TodayView: View {
                 let before = store.task(task.id)?.title
                 store.rename(task.id, to: title)
                 if store.task(task.id)?.title != before {
-                    finisher.gazza.respond(to: .edited, open: store.tasks.count)
+                    finisher.gazza.respond(to: .edited, open: store.tasks.count, done: store.filedToday.count)
                 }
             },
             showsDivider: index > 0 && index < store.tasks.count - 1
@@ -278,7 +284,7 @@ struct TodayView: View {
         .accessibilityAction(named: "Move to Up Next") {
             guard let from = store.tasks.firstIndex(where: { $0.id == task.id }), from > 0 else { return }
             withAnimation(.snappy) { store.move(fromOffsets: IndexSet(integer: from), toOffset: 0) }
-            finisher.gazza.respond(to: .reordered, open: store.tasks.count)
+            finisher.gazza.respond(to: .reordered, open: store.tasks.count, done: store.filedToday.count)
         }
     }
 
@@ -379,7 +385,7 @@ struct TodayView: View {
                 if let from = store.tasks.firstIndex(where: { $0.id == current.id }),
                    let move = RowDrag.move(from: from, to: current.to, count: store.tasks.count) {
                     store.move(fromOffsets: move.offsets, toOffset: move.destination)
-                    finisher.gazza.respond(to: .reordered, open: store.tasks.count)
+                    finisher.gazza.respond(to: .reordered, open: store.tasks.count, done: store.filedToday.count)
                 }
                 drag = nil
             }
@@ -449,7 +455,9 @@ struct TodayView: View {
 
     private func draftField(card: Bool) -> some View {
         let size: CGFloat = card ? 24 : 17
-        let font = UIFont(name: Theme.avenirName(card ? .semibold : .medium), size: size) ?? .preferredFont(forTextStyle: .body)
+        // Scaled like Theme.text, so the words don't change size when the row becomes a task.
+        let base = UIFont(name: Theme.avenirName(card ? .semibold : .medium), size: size) ?? .systemFont(ofSize: size)
+        let font = UIFontMetrics(forTextStyle: .body).scaledFont(for: base)
         return AddTaskField(placeholder: "New task", font: font, onClose: { committed in endDraft(animated: !committed) }) { title in
             // The typed row becomes the task where it stands, and a fresh empty row takes
             // its place underneath: no animation, so nothing seems to slide or fade.
@@ -458,7 +466,7 @@ struct TodayView: View {
             withTransaction(still) {
                 if let task = store.add(title) {
                     lastAddedID = task.id
-                    finisher.gazza.respond(to: .added, open: store.tasks.count)
+                    finisher.gazza.respond(to: .added, open: store.tasks.count, done: store.filedToday.count)
                 }
             }
         }

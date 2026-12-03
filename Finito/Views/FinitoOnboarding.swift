@@ -31,6 +31,23 @@ struct FinitoOnboarding: View {
             case .finito: "I shall accept the applause."
             }
         }
+        /// Each drawing holds its head somewhere else, so the line is aimed per page: how
+        /// far the words drop toward Gazza, and the run from under them to his beak.
+        var speechDrop: CGFloat {
+            switch self {
+            case .plan: 51
+            case .doTask: 83
+            case .finito: 99
+            }
+        }
+        var pointer: SpeechPointer {
+            switch self {
+            case .plan: SpeechPointer(to: CGSize(width: 24, height: 33), bow: 7)
+            case .doTask: SpeechPointer(to: CGSize(width: 33, height: 55), bow: 9)
+            // He is bowing, beak to the floor: the line lands on top of his head.
+            case .finito: SpeechPointer(to: CGSize(width: -27, height: 51), bow: -9)
+            }
+        }
         var asset: String {
             switch self {
             case .plan: "GazzaWelcomePlan"
@@ -55,8 +72,9 @@ struct FinitoOnboarding: View {
                             .padding(.top, 18)
                         NotebookUnderline(width: page == .finito ? 150 : 115)
                             .padding(.top, 3)
-                        GazzaSpeech(text: page.line, size: 25)
-                            .frame(width: 235, height: 72)
+                        GazzaSpeech(text: page.line, size: 25, pointer: page.pointer)
+                            .frame(width: 235, height: 92, alignment: .bottom)
+                            .offset(y: page.speechDrop)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.leading, 50)
                             .padding(.top, 16)

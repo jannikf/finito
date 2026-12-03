@@ -58,7 +58,7 @@ final class Finisher {
         striking.remove(task.id)
         guard let receipt = store.file(task.id) else { return }
         self.receipt = receipt
-        if isShowingToday { gazza.respond(to: .completed, open: store.tasks.count) }
+        if isShowingToday { gazza.respond(to: .completed, open: store.tasks.count, done: store.filedToday.count) }
         if isShowingToday {
             celebration.filed(receipt.filedID, cleared: store.tasks.isEmpty)
         }
@@ -87,7 +87,7 @@ final class Finisher {
         withAnimation(.snappy) {
             flights.removeAll { $0.id == receipt.filedID }
             store.undo(receipt)
-            gazza.respond(to: .undone, open: store.tasks.count)
+            gazza.respond(to: .undone, open: store.tasks.count, done: store.filedToday.count)
             celebration.reopened()
             self.receipt = nil
         }

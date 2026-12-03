@@ -22,7 +22,11 @@ struct CompletedOverview: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(spacing: 0) {
-                GazzaSpeech(text: count == 0 ? "The reviews are not in yet." : "A respectable performance.", size: 18)
+                GazzaSpeech(text: count == 0 ? "The reviews are not in yet." : "A respectable performance.", size: 18,
+                            pointer: SpeechPointer(to: CGSize(width: -16, height: 44), bow: 8))
+                    // The line reaches down into the portrait, to his beak.
+                    .padding(.bottom, -14)
+                    .zIndex(1)
                 if count > 0 {
                     ReferenceGazza(asset: "GazzaTodayConfident").frame(height: 85)
                 } else {
@@ -151,9 +155,13 @@ struct ArchiveSpot: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 0) {
-            GazzaSpeech(text: "The reviews were excellent.", size: 20)
+            GazzaSpeech(text: "The reviews were excellent.", size: 20,
+                        pointer: SpeechPointer(to: CGSize(width: 28, height: 44), bow: 9))
                 .frame(width: 165)
                 .padding(.trailing, 65)
+                // The line reaches down into the portrait, to his beak.
+                .padding(.bottom, -26)
+                .zIndex(1)
             ReferenceGazza(asset: "GazzaEncore")
                 .frame(width: compact ? 180 : 205, height: compact ? 120 : 140)
         }

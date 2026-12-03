@@ -24,7 +24,8 @@ struct TaskRow: View {
     var lifted = false
     private var isEditing: Bool { editingID == task.id }
     private var titleFont: Font { isFirst ? Theme.text(24, .semibold) : Theme.text(17, .medium) }
-    private var editorFont: Font { isFirst ? Theme.text(22, .semibold) : Theme.text(17, .medium) }
+    /// The same as the title, so a renamed task doesn't change size when it's saved.
+    private var editorFont: Font { titleFont }
 
     var body: some View {
         Group {

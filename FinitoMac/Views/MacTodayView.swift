@@ -58,7 +58,7 @@ struct MacTodayView: View {
 
     /// A live local reaction, or a quiet pose for the current workload.
     private var reaction: GazzaReaction {
-        finisher.gazza.reaction ?? .resting(open: store.tasks.count, completed: store.filedToday.count)
+        finisher.gazza.reaction ?? finisher.gazza.resting(open: store.tasks.count, completed: store.filedToday.count)
     }
 
     var body: some View {
@@ -245,16 +245,16 @@ struct MacTodayView: View {
                 let before = store.task(task.id)?.title
                 store.rename(task.id, to: title)
                 if store.task(task.id)?.title != before {
-                    finisher.gazza.respond(to: .edited, open: store.tasks.count)
+                    finisher.gazza.respond(to: .edited, open: store.tasks.count, done: store.filedToday.count)
                 }
             },
             onDelete: {
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { store.delete(task.id) }
-                finisher.gazza.respond(to: .removed, open: store.tasks.count)
+                finisher.gazza.respond(to: .removed, open: store.tasks.count, done: store.filedToday.count)
             },
             onMoveToTop: index == 0 ? nil : {
                 withAnimation(.snappy) { store.move(fromOffsets: IndexSet(integer: index), toOffset: 0) }
-                finisher.gazza.respond(to: .reordered, open: store.tasks.count)
+                finisher.gazza.respond(to: .reordered, open: store.tasks.count, done: store.filedToday.count)
             },
             onDeleteHold: { holdingDeleteID = $0 ? task.id : nil },
             showsDivider: showsDivider
@@ -358,7 +358,7 @@ struct MacTodayView: View {
             draft = ""
             if let task = store.add(text) {
                 lastAddedID = task.id
-                finisher.gazza.respond(to: .added, open: store.tasks.count)
+                finisher.gazza.respond(to: .added, open: store.tasks.count, done: store.filedToday.count)
             }
         }
         return true
@@ -425,7 +425,7 @@ struct MacTodayView: View {
                 if let from = store.tasks.firstIndex(where: { $0.id == current.id }),
                    let move = RowDrag.move(from: from, to: current.to, count: store.tasks.count) {
                     store.move(fromOffsets: move.offsets, toOffset: move.destination)
-                    finisher.gazza.respond(to: .reordered, open: store.tasks.count)
+                    finisher.gazza.respond(to: .reordered, open: store.tasks.count, done: store.filedToday.count)
                 }
                 drag = nil
             }

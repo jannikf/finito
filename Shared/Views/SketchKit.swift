@@ -348,7 +348,8 @@ struct SketchNavHeader: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(backTitle)
                 }
-                if showsWordmark {
+                // Next to "‹ Back" the wordmark would read as part of the link.
+                if showsWordmark && back == nil {
                     Image(decorative: "FinitoWordmark")
                         .resizable().scaledToFit()
                         .frame(width: 91, height: 38)

@@ -158,10 +158,21 @@ struct NotebookTitle: View {
     }
 }
 
+/// Where the pencil line from Gazza's words lands: it starts under the words, `at` of the way
+/// across, and ends `to` away from there, at his beak. `bow` bends it sideways, as a hand
+/// would, rather than ruling it straight.
+struct SpeechPointer: Sendable {
+    var at: CGFloat = 0.5
+    var to: CGSize = CGSize(width: -8, height: 32)
+    var bow: CGFloat = 9
+}
+
 /// Speech is live text, so it remains readable in dark mode and at larger text sizes.
+/// Lettered at a tilt in the margin, with a pencil line down to Gazza's beak.
 struct GazzaSpeech: View {
     let text: String
     var size: CGFloat = 20
+    var pointer = SpeechPointer()
 
     var body: some View {
         Text(text)
@@ -169,8 +180,67 @@ struct GazzaSpeech: View {
             .foregroundStyle(Theme.ink)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
+            .rotationEffect(.degrees(-6))
+            .overlay(alignment: .bottomLeading) {
+                GeometryReader { g in
+                    let start = CGPoint(x: g.size.width * pointer.at, y: g.size.height + 1)
+                    PencilFlick(from: start,
+                                to: CGPoint(x: start.x + pointer.to.width, y: start.y + pointer.to.height),
+                                bow: pointer.bow)
+                        .fill(Theme.ink.opacity(0.9))
+                }
+            }
+            .padding(.bottom, pointer.to.height + 1)
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel(text)
             .accessibilityIdentifier("gazzaDialogue")
+            .allowsHitTesting(false)
+    }
+}
+
+/// A pencil stroke that swells in the middle and thins to points at both ends, along a
+/// gentle curve: the speech line of a cartoon.
+struct PencilFlick: Shape {
+    var from: CGPoint
+    var to: CGPoint
+    var bow: CGFloat
+    var weight: CGFloat = 2.1
+
+    func path(in rect: CGRect) -> Path {
+        let dx = to.x - from.x, dy = to.y - from.y
+        let length = max(1, (dx * dx + dy * dy).squareRoot())
+        // The normal to the chord: the bow pushes the middle of the stroke this way.
+        let n = CGPoint(x: -dy / length, y: dx / length)
+        let control = CGPoint(x: (from.x + to.x) / 2 + n.x * bow, y: (from.y + to.y) / 2 + n.y * bow)
+        func point(_ t: CGFloat) -> CGPoint {
+            let u = 1 - t
+            return CGPoint(x: u * u * from.x + 2 * u * t * control.x + t * t * to.x,
+                           y: u * u * from.y + 2 * u * t * control.y + t * t * to.y)
+        }
+        func tangent(_ t: CGFloat) -> CGPoint {
+            let x = 2 * (1 - t) * (control.x - from.x) + 2 * t * (to.x - control.x)
+            let y = 2 * (1 - t) * (control.y - from.y) + 2 * t * (to.y - control.y)
+            let l = max(0.001, (x * x + y * y).squareRoot())
+            return CGPoint(x: x / l, y: y / l)
+        }
+        let steps = 24
+        var left: [CGPoint] = [], right: [CGPoint] = []
+        for i in 0...steps {
+            let t = CGFloat(i) / CGFloat(steps)
+            let p = point(t), d = tangent(t)
+            // Thicker near the start, where the pencil lands, and fading out at the tip.
+            let half = weight / 2 * (0.3 + 0.7 * sin(.pi * (0.15 + 0.85 * t)))
+            left.append(CGPoint(x: p.x - d.y * half, y: p.y + d.x * half))
+            right.append(CGPoint(x: p.x + d.y * half, y: p.y - d.x * half))
+        }
+        // One outline: down one side and back up the other. (addLines would start a new
+        // subpath each time and leave two hairline slivers instead of one stroke.)
+        var path = Path()
+        path.move(to: left[0])
+        for p in left.dropFirst() { path.addLine(to: p) }
+        for p in right.reversed() { path.addLine(to: p) }
+        path.closeSubpath()
+        return path
     }
 }
 
@@ -240,6 +310,24 @@ private struct TodayGazzaPortrait: View {
 
 /// A fixed-height composition means a new quip or pose never moves the task controls.
 struct TodayOverture: View {
+    /// How wide the words are lettered, so most lines take two or three rows.
+    private static let wordsWidth: CGFloat = 150
+    /// The pencil line runs this far right and down, from under the words to the beak.
+    private static let run = CGSize(width: 34, height: 36)
+
+    /// Where the line should end on each portrait, just above the beak: across from the
+    /// middle of Gazza's column and down from the top of the portrait, measured on the art.
+    static func lineEnd(for pose: GazzaPose) -> CGPoint {
+        switch pose {
+        // Lands on his raised wing, right where it meets the open beak.
+        case .overwhelmed: CGPoint(x: -37, y: 65)
+        case .excited, .dramatic: CGPoint(x: -10, y: 38)
+        // This drawing looks to the right, so the line comes down onto the top of the beak.
+        case .satisfied: CGPoint(x: 44, y: 20)
+        default: CGPoint(x: -32, y: 33)
+        }
+    }
+
     let reaction: GazzaReaction
     var openCount: Int
     var compact = false
@@ -273,16 +361,29 @@ struct TodayOverture: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, compact ? 34 : 43)
                 VStack(spacing: 0) {
-                    GazzaSpeech(text: reaction.line, size: compact ? 18 : 20)
+                    let column: CGFloat = compact ? 168 : 180
+                    let end = Self.lineEnd(for: reaction.pose)
+                    let startX = end.x - Self.run.width
+                    // The words hang up and to the left of where the line starts, as in a
+                    // cartoon, but stay clear of "Today" and inside the screen.
+                    let centre = min(max(startX + 22, -65), column / 2 - Self.wordsWidth / 2)
+                    GazzaSpeech(text: reaction.line, size: compact ? 18 : 20,
+                                pointer: SpeechPointer(at: 0.5 + (startX - centre) / Self.wordsWidth,
+                                                       to: Self.run, bow: 9))
+                        .frame(width: Self.wordsWidth)
+                        .offset(x: centre)
                         .frame(maxWidth: .infinity, minHeight: (compact ? 55 : 45) * textScale,
-                               maxHeight: (compact ? 76 : 65) * textScale)
+                               maxHeight: (compact ? 92 : 86) * textScale, alignment: .bottom)
+                        // The line ends just above the beak, inside the portrait's frame.
+                        .padding(.bottom, -end.y)
+                        .zIndex(1)
                     TodayGazzaPortrait(pose: reaction.pose)
                         .frame(height: 125)
                 }
                 .frame(width: compact ? 168 : 180)
                 .swapVeiled()
             }
-            .frame(height: (compact ? 205 : 183) + (compact ? 76 : 65) * (textScale - 1))
+            .frame(height: (compact ? 217 : 211) + (compact ? 92 : 86) * (textScale - 1))
             .padding(.top, 14)
         }
     }
@@ -308,8 +409,12 @@ struct WorkbenchState: View {
                         // Exactly where TodayOverture puts it (14 + 43, or 14 + 34 compact), so
                         // "Today" stays put when the first task arrives or the last one goes.
                         .padding(.top, compact ? 24 : 23)
-                    GazzaSpeech(text: reaction.line, size: compact ? 20 : 22)
+                    GazzaSpeech(text: reaction.line, size: compact ? 20 : 22,
+                                pointer: SpeechPointer(to: CGSize(width: -32, height: 62), bow: 10))
                         .frame(width: compact ? 160 : 180)
+                        // Down beside "Today", nearer Gazza, so the line can reach his beak
+                        // without the words moving the title.
+                        .offset(y: 44)
                         .swapVeiled()
                 }
                 .padding(.top, compact ? 24 : 34)

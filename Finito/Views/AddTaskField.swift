@@ -30,6 +30,7 @@ struct AddTaskField: UIViewRepresentable {
         field.clearButtonMode = .never
         field.enablesReturnKeyAutomatically = false
         field.font = font
+        field.adjustsFontForContentSizeCategory = true
         field.textColor = UIColor(Theme.ink)
         field.tintColor = UIColor(Theme.accent)
         field.accessibilityIdentifier = "addTaskField"
