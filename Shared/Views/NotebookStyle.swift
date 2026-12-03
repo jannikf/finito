@@ -215,12 +215,17 @@ struct GazzaSpeech: View {
         }
     }
 
-    @ViewBuilder private func letters(_ words: String) -> some View {
-        if #available(iOS 26.0, macOS 26.0, *) {
-            Text(words).font(Theme.hand(size)).lineHeight(.exact(points: lineHeight))
-        } else {
-            Text(words).font(Theme.hand(size))
+    /// Caveat's strokes run past their letters' edges (the last "!" most of all), and the
+    /// text box would cut them off: a little room at the sides keeps them whole.
+    private func letters(_ words: String) -> some View {
+        Group {
+            if #available(iOS 26.0, macOS 26.0, *) {
+                Text(words).font(Theme.hand(size)).lineHeight(.exact(points: lineHeight))
+            } else {
+                Text(words).font(Theme.hand(size))
+            }
         }
+        .padding(.horizontal, size * 0.12)
     }
 
     /// The text broken after its sentences, then also after its commas, without repeats.

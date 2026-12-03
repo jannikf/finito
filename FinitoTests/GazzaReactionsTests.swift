@@ -71,8 +71,8 @@ final class GazzaReactionsTests: XCTestCase {
         XCTAssertEqual(resting.pose, .excited)
         XCTAssertFalse(GazzaReaction.resting(open: 0, completed: 3).line.isEmpty)
         XCTAssertNotEqual(resting.line, "Magnifico. I'll take the credit.")
-        XCTAssertTrue(["Fine. One encore. ONE.", "An encore, for the fans.", "Back on stage? For you, si."]
-            .contains(resting.line))
+        XCTAssertTrue(["Fine. One encore. ONE.", "An encore, for the fans.", "Back on stage? For you, si.",
+                       "One more bow. Then I leave."].contains(resting.line))
     }
 
     func testScenesFollowTheWholeSituation() {
@@ -93,5 +93,83 @@ final class GazzaReactionsTests: XCTestCase {
         let a = GazzaReaction.resting(open: 3, completed: 2, now: start)
         let b = GazzaReaction.resting(open: 3, completed: 2, now: start.addingTimeInterval(60))
         XCTAssertEqual(a, b)
+        // The director picks at random, but keeps its pick while the situation holds.
+        let director = GazzaDirector()
+        let first = director.resting(open: 3, completed: 2, now: start)
+        for _ in 0..<10 { XCTAssertEqual(director.resting(open: 3, completed: 2, now: start), first) }
+    }
+
+    func testRestingLinesAreRandomAcrossSituations() {
+        var seen = Set<String>()
+        for _ in 0..<60 {
+            let director = GazzaDirector()
+            seen.insert(director.resting(open: 0, completed: 0, drafting: true, now: start).line)
+            seen.insert(director.resting(open: 0, completed: 4, drafting: true, now: start).line)
+        }
+        XCTAssertGreaterThan(seen.intersection(GazzaReaction.moreAfterTheBow).count, 2)
+    }
+
+    /// The bug: finish everything, tap + and Gazza still applauded while the new task was typed.
+    func testReachingForMoreAfterTheBowIsNotApplause() {
+        let director = GazzaDirector()
+        director.respond(to: .completed, open: 0, done: 3, now: start)
+        director.respond(to: .drafting, open: 0, done: 3, now: start.addingTimeInterval(1))
+        let more = director.reaction!
+        XCTAssertTrue(GazzaReaction.moreAfterTheBow.contains(more.line))
+        XCTAssertFalse(more.line.contains("Magnifico"))
+        director.settle()
+        let typing = director.resting(open: 0, completed: 3, drafting: true, now: start)
+        XCTAssertTrue(GazzaReaction.moreAfterTheBow.contains(typing.line))
+        // Not typing, nothing open: the applause is earned.
+        XCTAssertEqual(director.resting(open: 0, completed: 3, now: start).pose, .satisfied)
+    }
+
+    func testOpeningARowIsQuietUnlessTheShowWasOver() {
+        let director = GazzaDirector()
+        director.respond(to: .drafting, open: 0, done: 0, now: start)
+        XCTAssertNil(director.reaction)
+        director.respond(to: .drafting, open: 2, done: 1, now: start)
+        XCTAssertNil(director.reaction)
+        XCTAssertEqual(director.resting(open: 0, completed: 0, drafting: true, now: start).pose, .sceptical)
+    }
+
+    func testEncoresKeepGrowingAfterTheCurtain() {
+        let director = GazzaDirector()
+        director.respond(to: .completed, open: 0, done: 2, now: start)
+        director.respond(to: .added, open: 1, done: 2, now: start.addingTimeInterval(1))
+        XCTAssertTrue(GazzaDirector.Event.encore.lines.contains(director.reaction!.line))
+        XCTAssertEqual(director.scene(for: .added, open: 2, done: 2, now: start), .encoreGrows)
+        director.respond(to: .added, open: 2, done: 2, now: start.addingTimeInterval(10))
+        XCTAssertTrue(GazzaDirector.Event.encoreGrows.lines.contains(director.reaction!.line))
+        let resting = director.resting(open: 2, completed: 2, now: start)
+        XCTAssertNotEqual(resting.line, "One at a time, darling.")
+        // Ticking one off ends the encore mood: back to the ordinary show.
+        director.respond(to: .completed, open: 1, done: 3, now: start.addingTimeInterval(20))
+        XCTAssertFalse(director.afterCurtain)
+    }
+
+    func testCuttingTheLastTaskAlsoDropsTheCurtain() {
+        let director = GazzaDirector()
+        director.respond(to: .removed, open: 0, done: 2, now: start)
+        XCTAssertEqual(director.reaction?.pose, .satisfied)
+        XCTAssertTrue(GazzaDirector.Event.cutToCurtain.lines.contains(director.reaction!.line))
+        XCTAssertTrue(director.afterCurtain)
+        XCTAssertEqual(director.scene(for: .drafting, open: 0, done: 2, now: start), .moreAfterTheBow)
+    }
+
+    /// After a relaunch the director never saw the curtain fall, but the counts tell it.
+    func testAnEncoreIsRecognisedEvenAfterALaunch() {
+        let director = GazzaDirector()
+        director.respond(to: .added, open: 1, done: 5, now: start)
+        XCTAssertTrue(director.afterCurtain)
+        director.settle()
+        XCTAssertTrue(["Fine. One encore. ONE.", "An encore, for the fans.", "Back on stage? For you, si.",
+                       "One more bow. Then I leave."].contains(director.resting(open: 1, completed: 5, now: start).line))
+    }
+
+    func testEveryRefinedSceneHasLines() {
+        for event in GazzaDirector.Event.allCases where event != .drafting {
+            XCTAssertFalse(event.lines.isEmpty, "\(event)")
+        }
     }
 }

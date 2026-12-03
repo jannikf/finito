@@ -53,7 +53,8 @@ struct TodayView: View {
 
     /// A live local reaction, or a quiet pose for the current workload.
     private var reaction: GazzaReaction {
-        finisher.gazza.reaction ?? finisher.gazza.resting(open: store.tasks.count, completed: store.filedToday.count)
+        finisher.gazza.reaction ?? finisher.gazza.resting(open: store.tasks.count, completed: store.filedToday.count,
+                                                            drafting: drafting)
     }
 
     var body: some View {
@@ -482,6 +483,7 @@ struct TodayView: View {
         withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8)) {
             drafting = true
         }
+        finisher.gazza.respond(to: .drafting, open: store.tasks.count, done: store.filedToday.count)
     }
 
     /// Takes the typing row away. When its text has just become a task, it goes at once:
@@ -491,6 +493,8 @@ struct TodayView: View {
         var transaction = Transaction(animation: animated && !reduceMotion ? .snappy : nil)
         transaction.disablesAnimations = !animated
         withTransaction(transaction) { drafting = false }
+        // Nothing was added after all: Gazza's "more?!" has nothing left to be about.
+        if store.tasks.isEmpty { finisher.gazza.settle() }
     }
 
     /// Done: puts the keyboard away. A renamed task keeps its new title; a task being added
