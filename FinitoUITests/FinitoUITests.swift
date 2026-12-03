@@ -118,11 +118,14 @@ final class FinitoUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.6)
             if title != titles.last { dismissMoment(app) }
         }
-        XCTAssertTrue(completed(app, 10).waitForExistence(timeout: 3))
+        // The Undo slip lives for four seconds. Find it first: the predicate match in
+        // completed(_:_:) is slow enough on a simulator to outlast the slip.
+        let undo = app.buttons["undoButton"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 3))
         let status = app.staticTexts["workbenchStatus"]
-        XCTAssertTrue(status.waitForExistence(timeout: 3))
+        XCTAssertTrue(status.waitForExistence(timeout: 2))
         XCTAssertEqual(status.label, "All done!")
-        app.buttons["undoButton"].tap()
+        undo.tap()
         XCTAssertTrue(completed(app, 9).waitForExistence(timeout: 2))
         XCTAssertTrue(app.buttons["complete-Water plants"].exists)
         XCTAssertFalse(app.staticTexts["workbenchStatus"].exists)

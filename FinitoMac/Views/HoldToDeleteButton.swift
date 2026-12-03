@@ -49,7 +49,9 @@ struct HoldToDeleteButton: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityValue(holding ? "Release to cancel" : "Hold to remove")
         .accessibilityAction { onDelete() }
-        .onDisappear { hold?.cancel() }
+        // Leaving mid-hold (a sync strikes the task, say) must hand the row back its title
+        // and its hold state, not just stop the timer.
+        .onDisappear { cancel() }
     }
 
     private var eraserIcon: some View {

@@ -181,6 +181,9 @@ struct TodayOverture: View {
     var openCount: Int
     var compact = false
     @Environment(\.dynamicTypeSize) private var textSize
+    /// Theme.text follows Dynamic Type, so the stage that holds Gazza's line grows with it.
+    /// Within one text size it stays fixed, so a new quip never moves the task controls.
+    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 1
 
     var body: some View {
         if textSize.isAccessibilitySize {
@@ -202,13 +205,14 @@ struct TodayOverture: View {
                 .padding(.top, compact ? 34 : 43)
                 VStack(spacing: 0) {
                     GazzaSpeech(text: reaction.line, size: compact ? 18 : 20)
-                        .frame(maxWidth: .infinity, minHeight: compact ? 55 : 45, maxHeight: compact ? 76 : 65)
+                        .frame(maxWidth: .infinity, minHeight: (compact ? 55 : 45) * textScale,
+                               maxHeight: (compact ? 76 : 65) * textScale)
                     TodayGazzaPortrait(pose: reaction.pose)
                         .frame(height: 125)
                 }
                 .frame(width: compact ? 168 : 180)
             }
-            .frame(height: compact ? 205 : 183)
+            .frame(height: (compact ? 205 : 183) + (compact ? 76 : 65) * (textScale - 1))
             .padding(.top, 14)
         }
     }
@@ -220,6 +224,10 @@ struct WorkbenchState: View {
     let reaction: GazzaReaction
     var compact = false
     let openCompleted: () -> Void
+
+    private var completedSummary: String {
+        completedCount == 1 ? "1 task completed today" : "\(completedCount) tasks completed today"
+    }
 
     var body: some View {
         ScrollView {
@@ -242,7 +250,7 @@ struct WorkbenchState: View {
                     .padding(.top, 22)
                     .accessibilityIdentifier("workbenchStatus")
                 if cleared { NotebookUnderline(width: 145).padding(.top, 4) }
-                Text(cleared ? "\(completedCount) tasks completed today" : "Tap + to add your first task.")
+                Text(cleared ? completedSummary : "Tap + to add your first task.")
                     .font(Theme.text(compact ? 16 : 18))
                     .foregroundStyle(Theme.ink)
                     .multilineTextAlignment(.center)

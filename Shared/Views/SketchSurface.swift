@@ -107,6 +107,7 @@ struct PopButtonStyle: ButtonStyle {
 struct UndoToast: View {
     let title: String
     var onUndo: () -> Void
+    @ScaledMetric(relativeTo: .body) private var height: CGFloat = 47
 
     var body: some View {
         HStack(spacing: 12) {
@@ -122,7 +123,7 @@ struct UndoToast: View {
                 .accessibilityIdentifier("undoButton")
         }
         .padding(.horizontal, 13)
-        .frame(height: 47)
+        .frame(height: height)
         .background { SketchShape(radius: 11).fill(Theme.toast) }
     }
 }
