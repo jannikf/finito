@@ -1,9 +1,23 @@
 import SwiftUI
 
+/// How far the Up Next card's contents have slid left, for `TaskRow` to apply inside the
+/// card, so the paper itself never moves.
+private struct UpNextSlideKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    var upNextSlide: CGFloat {
+        get { self[UpNextSlideKey.self] }
+        set { self[UpNextSlideKey.self] = newValue }
+    }
+}
+
 /// Removing the Up Next card, in the notebook's own hand. The system swipe slid the big
-/// taped card off the screen from under Gazza and showed a plain red pill. Here the card
-/// keeps its place and draws its right edge in, making room for a red tag in the tape's
-/// pigment. Tap the tag, or swipe all the way, and the card is tossed off to the left.
+/// taped card off the screen from under Gazza and showed a plain red pill. Here the paper
+/// stays where it is, still under Gazza; the task slides left inside it and a red tag in
+/// the tape's pigment appears on its right. Tap the tag, or swipe all the way, and the task
+/// slides out of the card, which stays for the next one.
 struct UpNextSwipe: ViewModifier {
     var enabled: Bool
     let onRemove: () -> Void
@@ -13,15 +27,14 @@ struct UpNextSwipe: ViewModifier {
     /// Decided on the first movement: horizontal drags are ours, vertical ones scroll.
     @State private var horizontal: Bool?
     @State private var tossed = false
-    @State private var tossOffset: CGFloat = 0
 
-    private static let reveal: CGFloat = 108
+    private static let reveal: CGFloat = 104
     private static let throughAt: CGFloat = 220
     private var open: Bool { offset <= -Self.reveal + 1 }
-    private var progress: CGFloat { min(1, -offset / Self.reveal) }
 
     func body(content: Content) -> some View {
         content
+            .environment(\.upNextSlide, offset)
             // While the tag shows, a tap on the card only puts it back.
             .overlay {
                 if open {
@@ -29,15 +42,9 @@ struct UpNextSwipe: ViewModifier {
                         .onTapGesture { settle(at: 0) }
                 }
             }
-            // The card narrows from the right; the task stays readable.
-            .padding(.trailing, min(-offset, Self.reveal + 40))
-            .rotationEffect(.degrees(Double(progress) * -0.8), anchor: .leading)
-            .offset(x: tossOffset)
-            .opacity(tossed ? 0 : 1)
-            .background(alignment: .trailing) {
-                if enabled && offset < 0 {
-                    RemoveTag(progress: progress)
-                        .padding(.trailing, 4)
+            .overlay(alignment: .trailing) {
+                if enabled && offset < 0 && !tossed {
+                    RemoveTag(width: -offset, reveal: Self.reveal)
                         .onTapGesture { toss() }
                 }
             }
@@ -76,36 +83,45 @@ struct UpNextSwipe: ViewModifier {
     }
 
     private func toss() {
+        // The task slides out of the card; the card stays for the next task.
         withAnimation(.easeIn(duration: 0.22)) {
-            tossOffset = -460
+            offset = -520
             tossed = true
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
             onRemove()
             offset = 0
-            tossOffset = 0
             tossed = false
         }
     }
 }
 
-/// A torn strip of red tape with "Remove" lettered on it, under the Up Next card.
+/// A strip of red tape with "Remove" lettered on it, stuck inside the card's right side.
+/// It grows with the swipe and its words show once there is room for them.
 private struct RemoveTag: View {
-    var progress: CGFloat
+    var width: CGFloat
+    var reveal: CGFloat
+
+    private var shown: Double { Double(min(1, max(0, (width - 40) / (reveal - 40)))) }
 
     var body: some View {
-        VStack(spacing: 4) {
-            SketchGlyph(kind: .trash, size: 22, color: Theme.ivory)
-            Text("Remove")
-                .font(Theme.hand(20))
-                .foregroundStyle(Theme.ivory)
-        }
-        .frame(width: 92, height: 78)
-        .background { Pigment(shape: SketchShape(radius: 6, wobble: 1.6), color: Theme.pomodoro.opacity(0.92)) }
-        .rotationEffect(.degrees(-3))
-        .scaleEffect(0.85 + 0.15 * progress)
-        .opacity(Double(min(1, progress * 1.6)))
-        .contentShape(Rectangle())
-        .accessibilityHidden(true)
+        Pigment(shape: SketchShape(radius: 8, wobble: 1.4), color: Theme.pomodoro.opacity(0.92))
+            .overlay {
+                VStack(spacing: 3) {
+                    SketchGlyph(kind: .trash, size: 22, color: Theme.ivory)
+                    Text("Remove")
+                        .font(Theme.hand(20))
+                        .foregroundStyle(Theme.ivory)
+                        .fixedSize()
+                }
+                .opacity(shown)
+                .scaleEffect(0.85 + 0.15 * shown)
+            }
+            .frame(width: max(0, min(width, reveal + 60) - 14))
+            .padding(.vertical, 10)
+            .padding(.trailing, 10)
+            .rotationEffect(.degrees(-1.5))
+            .contentShape(Rectangle())
+            .accessibilityHidden(true)
     }
 }
