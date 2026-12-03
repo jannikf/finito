@@ -30,7 +30,7 @@ enum FinishSound: String, CaseIterable, Identifiable {
     case staccato
     case harp
 
-    static let standard = FinishSound.fanfare
+    static let standard = FinishSound.staccato
     var id: String { rawValue }
 
     var title: String {
