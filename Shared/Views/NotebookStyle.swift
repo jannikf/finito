@@ -203,29 +203,44 @@ struct GazzaSpeech: View {
             .allowsHitTesting(false)
     }
 
-    /// Lines break where the words breathe if the pieces fit: after a sentence first
-    /// ("Ten tasks?!" / "Have mercy!"), then after a comma too ("One at a time," /
-    /// "darling."). Failing that, the text wraps on its own.
+    /// The stage above Gazza holds two lines of words, never more: a third would run into
+    /// whatever is below. Lines break where the words breathe if the pieces fit: after a
+    /// sentence first ("Ten tasks?!" / "Have mercy!"), then after a comma too ("One at a
+    /// time," / "darling."), then the same a size smaller. Failing all that, the words wrap
+    /// onto two lines and shrink until they fit there.
     private var lettering: some View {
         ViewThatFits(in: .horizontal) {
             ForEach(Self.phrasings(of: text), id: \.self) { phrasing in
-                letters(phrasing).fixedSize()
+                letters(phrasing, scale: 1).fixedSize()
             }
-            letters(text)
+            ForEach(Self.phrasings(of: text), id: \.self) { phrasing in
+                letters(phrasing, scale: 0.88).fixedSize()
+            }
+            letters(text, scale: 1)
+                .lineLimit(2)
+                .minimumScaleFactor(0.6)
         }
     }
 
-    /// Caveat's strokes run past their letters' edges (the last "!" most of all), and the
-    /// text box would cut them off: a little room at the sides keeps them whole.
-    private func letters(_ words: String) -> some View {
-        Group {
+    private func letters(_ words: String, scale shrink: CGFloat) -> some View {
+        let words = Self.roomy(words)
+        return Group {
             if #available(iOS 26.0, macOS 26.0, *) {
-                Text(words).font(Theme.hand(size)).lineHeight(.exact(points: lineHeight))
+                Text(words).font(Theme.hand(size * shrink)).lineHeight(.exact(points: lineHeight * shrink))
             } else {
-                Text(words).font(Theme.hand(size))
+                Text(words).font(Theme.hand(size * shrink))
             }
         }
-        .padding(.horizontal, size * 0.12)
+    }
+
+    /// Caveat's strokes run past their letters' edges (a closing "!" most of all), and the
+    /// text draws only within its measured width, cutting them off; room outside the text
+    /// doesn't help. A thin space at each end of every line gives the strokes room inside
+    /// it, held there by a word joiner so it isn't dropped as an edge space.
+    static func roomy(_ words: String) -> String {
+        words.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { "\u{2060}\u{2009}" + $0 + "\u{2009}\u{2060}" }
+            .joined(separator: "\n")
     }
 
     /// The text broken after its sentences, then also after its commas, without repeats.
@@ -239,10 +254,22 @@ struct GazzaSpeech: View {
             }
             return out
         }
+        /// Two lines of about the same length, for words with nowhere better to break.
+        func halved() -> String {
+            let chars = Array(text)
+            let spaces = chars.indices.filter { chars[$0] == " " }
+            guard let middle = spaces.min(by: { abs($0 * 2 - chars.count) < abs($1 * 2 - chars.count) })
+            else { return text }
+            var out = chars
+            out[middle] = "\n"
+            return String(out)
+        }
         var result: [String] = []
-        for marks: Set<Character> in [["?", "!", ".", "…"], ["?", "!", ".", "…", ",", ";"]] {
-            let candidate = broken(after: marks)
-            if !result.contains(candidate) { result.append(candidate) }
+        for candidate in [broken(after: ["?", "!", ".", "…"]),
+                          broken(after: ["?", "!", ".", "…", ",", ";"]), halved()]
+        // Never more than two lines: the stage above Gazza has room for two.
+        where candidate.split(separator: "\n").count <= 2 && !result.contains(candidate) {
+            result.append(candidate)
         }
         return result
     }

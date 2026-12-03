@@ -9,6 +9,11 @@ enum GazzaPose: String, Sendable {
     case dramatic = "GazzaDramatic"
     case satisfied = "GazzaSatisfied"
     case overwhelmed = "GazzaOverwhelmed"
+
+    /// On Today, Gazza stands behind the Up Next card, which hides his cropped lower edge.
+    /// The overwhelmed drawing is whole: he flops over the card, wing and scarf hanging
+    /// across its top edge, so it is drawn in front.
+    var drapesOverCard: Bool { self == .overwhelmed }
 }
 
 /// Gazza is a drama queen with an Italian stage behind him: every line is a performance.

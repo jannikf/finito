@@ -170,7 +170,8 @@ struct TodayView: View {
                 TodayOverture(reaction: reaction, openCount: store.tasks.count)
                     .padding(.horizontal, inset)
                     .padding(.bottom, -6)
-                    .zIndex(reaction.pose == .overwhelmed ? 1 : 0)
+                    // Behind the cards (zIndex 1), unless the pose drapes over them.
+                    .zIndex(reaction.pose.drapesOverCard ? 2 : 0)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
@@ -190,6 +191,7 @@ struct TodayView: View {
                                             enabled: drag == nil && editingID != task.id) {
                             remove(task)
                         })
+                        .zIndex(1)
                 }
                 // iOS 17 has no long-press recognizer for SwiftUI, so it keeps the system drag.
                 .onMove(perform: TaskReorderPress.isAvailable ? nil : { from, to in
@@ -199,6 +201,7 @@ struct TodayView: View {
                 if drafting {
                     draftRow
                         .swapVeiled()
+                        .zIndex(1)
                         .id(draftNumber)
                         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { draftBox.frame = $0 }
                         .listRowInsets(EdgeInsets(top: 0, leading: inset, bottom: store.tasks.isEmpty ? 14 : 0, trailing: inset))
