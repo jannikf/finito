@@ -5,27 +5,20 @@ import SwiftUI
 struct FinishSoundPicker: View {
     @AppStorage(SettingsKey.finishSound) private var selection = FinishSound.standard.rawValue
     var rowHeight: CGFloat = 37
+    /// A choice saved before its sound was removed shows as the one that now plays.
+    private var current: FinishSound { FinishSound(rawValue: selection) ?? .standard }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            grid(FinishSound.allCases.filter { !$0.isOperatic })
-            Text("Opera")
-                .font(Theme.text(13, .semibold))
-                .foregroundStyle(Theme.faded)
-                .padding(.leading, 4)
-                .padding(.top, 4)
-                .accessibilityAddTraits(.isHeader)
-            grid(FinishSound.allCases.filter(\.isOperatic))
-        }
-        .animation(.snappy(duration: 0.2), value: selection)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Sound when a task is completed")
+        grid(FinishSound.allCases)
+            .animation(.snappy(duration: 0.2), value: selection)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Sound when a task is completed")
     }
 
     private func grid(_ sounds: [FinishSound]) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 4) {
             ForEach(sounds) { sound in
-                let chosen = sound.rawValue == selection
+                let chosen = sound == current
                 Button {
                     selection = sound.rawValue
                     FinitoFeedback.shared.preview(sound)

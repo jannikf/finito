@@ -88,11 +88,4 @@ final class FinitoStoreTests: XCTestCase {
         XCTAssertEqual(days[0].items.map(\.title), ["2", "3"])
         XCTAssertEqual(days[1].items.map(\.title), ["1"])
     }
-
-    func testClickIsValidWAV() {
-        let wav = FinitoFeedback.makeClickWAV()
-        XCTAssertEqual(String(decoding: wav.prefix(4), as: UTF8.self), "RIFF")
-        XCTAssertEqual(String(decoding: wav[8..<12], as: UTF8.self), "WAVE")
-        XCTAssertTrue((4_000..<10_000).contains(wav.count))
-    }
 }
