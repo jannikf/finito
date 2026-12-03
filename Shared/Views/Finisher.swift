@@ -151,6 +151,10 @@ struct UndoSlip: View {
     var inset: CGFloat
     var hidden = false
 
+    /// UI tests pass -FinitoHoldUndo so the slip waits for them rather than the clock: on a
+    /// loaded CI simulator, finding the button alone can take longer than four seconds.
+    private static let dismissesItself = !ProcessInfo.processInfo.arguments.contains("-FinitoHoldUndo")
+
     var body: some View {
         if let receipt = finisher.receipt, !hidden {
             UndoToast(title: receipt.task.title) { finisher.undo(receipt, in: store) }
@@ -161,6 +165,7 @@ struct UndoSlip: View {
                 .padding(.top, 6)
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .task(id: receipt.filedID) {
+                    guard Self.dismissesItself else { return }
                     try? await Task.sleep(for: .seconds(4))
                     guard !Task.isCancelled else { return }
                     withAnimation(.easeOut(duration: 0.2)) { finisher.receipt = nil }

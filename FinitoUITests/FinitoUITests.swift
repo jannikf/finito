@@ -82,7 +82,9 @@ final class FinitoUITests: XCTestCase {
 
     func testFinishUndoClearAndReopenTray() {
         let app = XCUIApplication()
-        app.launchArguments = ["-FinitoDemo"]
+        // Keep each Undo slip up until tapped or replaced: on CI a single element query can
+        // take longer than the slip's four seconds.
+        app.launchArguments = ["-FinitoDemo", "-FinitoHoldUndo"]
         app.launch()
 
         // Add two tasks in one pass; keyboard stays up between them.
@@ -101,8 +103,6 @@ final class FinitoUITests: XCTestCase {
         // File the first task, even after entry scrolled to the bottom.
         reveal(app.buttons["complete-Call Mom"], in: app)
         app.buttons["complete-Call Mom"].tap()
-        // Tap within the app's normal four-second Undo window. Screenshot capture can
-        // take several seconds on a simulator, so it belongs after this interaction.
         XCTAssertTrue(app.buttons["undoButton"].waitForExistence(timeout: 2))
         app.buttons["undoButton"].tap()
         XCTAssertTrue(completed(app, 3).waitForExistence(timeout: 2))
@@ -118,8 +118,6 @@ final class FinitoUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.6)
             if title != titles.last { dismissMoment(app) }
         }
-        // The Undo slip lives for four seconds. Find it first: the predicate match in
-        // completed(_:_:) is slow enough on a simulator to outlast the slip.
         let undo = app.buttons["undoButton"]
         XCTAssertTrue(undo.waitForExistence(timeout: 3))
         let status = app.staticTexts["workbenchStatus"]
