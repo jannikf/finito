@@ -14,6 +14,8 @@ struct TodayView: View {
     @State private var handingOver: UUID?
     /// Drives Done's place, so it rides up and down with the keyboard.
     @State private var keyboardUp = false
+    /// Set while the typing row closes because the last task was just finished.
+    @State private var finishingLast = Flag()
     /// Room under the list's last row for Done and the keyboard, which the list runs on
     /// under. It goes only once the list has glided back down after the keyboard.
     @State private var listRoom: CGFloat = 0
@@ -127,6 +129,17 @@ struct TodayView: View {
         .onChange(of: scenePhase) { _, phase in if phase == .active { store.refreshDay() } }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             store.refreshDay()
+        }
+        .onChange(of: store.tasks.isEmpty) { _, empty in
+            // The last task finished with the typing row still up: the row would hold the
+            // list (and Gazza's overture) up instead of the cleared workbench. Closing the
+            // field is as tapping away: anything typed is kept.
+            // The keyboard goes first, while the list that follows it is still here to hear.
+            guard empty && drafting else { return }
+            finishingLast.on = true
+            endTyping()
+            finishingLast.on = false
+            endDraft(keepsReaction: true)
         }
         .onChange(of: finisher.isCleared(store)) { _, closed in
             if closed {
@@ -641,13 +654,14 @@ struct TodayView: View {
 
     /// Takes the typing row away. When its text has just become a task, it goes at once:
     /// the task stands where the row was, and fading the row would look like the task leaving.
-    private func endDraft(animated: Bool = true) {
+    private func endDraft(animated: Bool = true, keepsReaction: Bool = false) {
         guard drafting else { return }
         var transaction = Transaction(animation: animated && !reduceMotion ? .snappy : nil)
         transaction.disablesAnimations = !animated
         withTransaction(transaction) { drafting = false }
         // Nothing was added after all: Gazza's "more?!" has nothing left to be about.
-        if store.tasks.isEmpty { finisher.gazza.settle() }
+        // Not when the list emptied by finishing: his applause stays.
+        if store.tasks.isEmpty && !keepsReaction && !finishingLast.on { finisher.gazza.settle() }
     }
 
     /// Done: puts the keyboard away. A renamed task keeps its new title; a task being added
@@ -662,4 +676,10 @@ struct TodayView: View {
         if editingID == task.id { editingID = nil }
         finisher.complete(task, in: store, reduceMotion: reduceMotion)
     }
+}
+
+/// A switch read in the same moment it is set, which `@State` alone doesn't promise.
+@MainActor
+final class Flag {
+    var on = false
 }

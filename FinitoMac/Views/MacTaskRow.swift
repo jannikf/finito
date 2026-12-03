@@ -35,7 +35,7 @@ struct MacTaskRow: View {
     private var titleFont: Font { isFirst ? Theme.text(24, .semibold) : Theme.text(17, .medium) }
     /// The same fonts for the native rename field, so the text doesn't change when editing starts.
     private var titleNSFont: NSFont {
-        let size: CGFloat = isFirst ? 22 : 17
+        let size: CGFloat = isFirst ? 24 : 17
         return NSFont(name: isFirst ? "AvenirNext-DemiBold" : "AvenirNext-Medium", size: size)
             ?? .systemFont(ofSize: size, weight: isFirst ? .semibold : .medium)
     }
