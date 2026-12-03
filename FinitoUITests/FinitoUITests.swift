@@ -42,6 +42,7 @@ final class FinitoUITests: XCTestCase {
         XCTAssertFalse(field.waitForExistence(timeout: 1))
         XCTAssertTrue(app.buttons["addTaskButton"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.buttons["complete-Buy flowers"].exists)
+
     }
 
     /// Return keeps the typing row for the next task. Tapping a task's circle straight after
@@ -78,6 +79,29 @@ final class FinitoUITests: XCTestCase {
         XCTAssertTrue(app.buttons["complete-Book a haircut"].exists, "the list stays on screen")
         XCTAssertTrue(app.buttons["addTaskButton"].exists, "Gazza never blocks the controls")
         shot(app, "task-finished")
+    }
+
+    /// Hold a task and drag it onto the Up Next card: it takes the top spot, as on the Mac.
+    func testHoldAndDragATaskToUpNext() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FinitoDemo"]
+        app.launch()
+
+        let laundry = app.buttons["complete-Do laundry"]
+        XCTAssertTrue(laundry.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["complete-Call Mom"].value as? String, "Up next")
+        // Hold on the title, not the circle, then carry it slowly up over the card.
+        let start = laundry.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .withOffset(CGVector(dx: 120, dy: 0))
+        let card = app.buttons["complete-Call Mom"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .withOffset(CGVector(dx: 120, dy: 0))
+        start.press(forDuration: 0.8, thenDragTo: card, withVelocity: 250, thenHoldForDuration: 0.6)
+
+        XCTAssertTrue(app.buttons["complete-Do laundry"].waitForExistence(timeout: 2))
+        let moved = NSPredicate(format: "value == %@", "Up next")
+        expectation(for: moved, evaluatedWith: app.buttons["complete-Do laundry"])
+        waitForExpectations(timeout: 3)
+        XCTAssertNotEqual(app.buttons["complete-Call Mom"].value as? String, "Up next")
     }
 
     func testFinishUndoClearAndReopenTray() {

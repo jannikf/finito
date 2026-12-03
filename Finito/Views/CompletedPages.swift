@@ -7,13 +7,16 @@ struct SketchPage<Content: View>: View {
     let title: String
     var subtitle: String? = nil
     var back: (() -> Void)? = nil
+    var backTitle: LocalizedStringKey = "Back"
     var trailing: (title: String, action: () -> Void)? = nil
     var headerID: String? = nil
+    var showsWordmark = true
     @ViewBuilder var content: () -> Content
 
     var body: some View {
         VStack(spacing: 0) {
-            SketchNavHeader(title: title, subtitle: subtitle, back: back, trailing: trailing)
+            SketchNavHeader(title: title, subtitle: subtitle, back: back, backTitle: backTitle, trailing: trailing,
+                            showsWordmark: showsWordmark)
                 .padding(.top, 7)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(headerID ?? "")
@@ -45,7 +48,10 @@ struct CompletedTasksView: View {
     @Environment(FinitoStore.self) private var store
 
     var body: some View {
-        SketchPage(title: "Completed", trailing: ("Today", onToday), headerID: "completedTasksHeader") {
+        // Today is the page to the left, so the way back sits on the left too. The wordmark
+        // stays on Today: after "‹ Today" it would read as part of the link.
+        SketchPage(title: "Completed", back: onToday, backTitle: "Today", headerID: "completedTasksHeader",
+                   showsWordmark: false) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     CompletedOverview(count: store.filedToday.count)

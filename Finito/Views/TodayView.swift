@@ -23,6 +23,14 @@ struct TodayView: View {
     private enum Page: Hashable { case today, completed }
     @State private var page: Page = (ProcessInfo.processInfo.arguments.contains("-FinitoShowCompleted") || ProcessInfo.processInfo.arguments.contains("-FinitoShowTray")) ? .completed : .today
 
+    /// Each task row's frame on screen, for working out drop slots.
+    @State private var rowFrames: [UUID: CGRect] = [:]
+    /// Where the list sits on screen: the lifted slip is drawn over it.
+    @State private var listFrame: CGRect = .zero
+    @State private var drag: RowDrag?
+    /// Where the finger was when the task lifted, on screen.
+    @State private var dragStartY: CGFloat = 0
+
     private let inset: CGFloat = 23
 
     private var showingToday: Bool {
@@ -47,6 +55,8 @@ struct TodayView: View {
                     .tag(Page.completed)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            // A carried task holds the list and the pages still.
+            .scrollDisabled(drag != nil)
             .background { SketchPaper().ignoresSafeArea() }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $openDay) { ArchiveDayView(day: $0) }
@@ -152,8 +162,13 @@ struct TodayView: View {
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
-                ForEach(Array(store.tasks.enumerated()), id: \.element.id) { index, task in
+                ForEach(Array(displayedTasks.enumerated()), id: \.element.id) { index, task in
+                    let isDragged = drag?.id == task.id
                     taskRow(task, index: index)
+                        // While dragging, the task's own slot shows where it will land.
+                        .opacity(isDragged ? 0 : 1)
+                        .background { if isDragged { DropPlaceholder() } }
+                        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { rowFrames[task.id] = $0 }
                         .listRowInsets(index == 0
                                        ? EdgeInsets(top: 0, leading: inset, bottom: 14, trailing: inset)
                                        : EdgeInsets(top: 0, leading: inset, bottom: 0, trailing: inset))
@@ -169,10 +184,11 @@ struct TodayView: View {
                             .tint(Theme.accent)
                         }
                 }
-                .onMove { from, to in
+                // iOS 17 has no long-press recognizer for SwiftUI, so it keeps the system drag.
+                .onMove(perform: TaskReorderPress.isAvailable ? nil : { from, to in
                     store.move(fromOffsets: from, toOffset: to)
                     finisher.gazza.respond(to: .reordered, open: store.tasks.count)
-                }
+                })
                 if drafting {
                     draftRow
                         .id("draft")
@@ -186,6 +202,11 @@ struct TodayView: View {
             .scrollDismissesKeyboard(.interactively)
             .environment(\.defaultMinListRowHeight, 0)
             .contentMargins(.bottom, 90, for: .scrollContent)
+            // On the list, not the rows: a row carried to the top becomes the Up Next card,
+            // and a gesture on the row could be torn down with it mid-drag.
+            .modifier(TaskReorderPress.Attach(onPress: reorderPress))
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { listFrame = $0 }
+            .overlay(alignment: .topLeading) { liftedRow }
             .onChange(of: lastAddedID) { _, _ in
                 // Instantly, so adding doesn't set the rows sliding.
                 proxy.scrollTo("draft", anchor: .bottom)
@@ -219,6 +240,90 @@ struct TodayView: View {
             },
             showsDivider: index > 0 && index < store.tasks.count - 1
         )
+        .accessibilityAction(named: "Move to Up Next") {
+            guard let from = store.tasks.firstIndex(where: { $0.id == task.id }), from > 0 else { return }
+            withAnimation(.snappy) { store.move(fromOffsets: IndexSet(integer: from), toOffset: 0) }
+            finisher.gazza.respond(to: .reordered, open: store.tasks.count)
+        }
+    }
+
+    // MARK: Reordering
+
+    /// The tasks in the order shown: during a drag, the dragged task sits at its drop position.
+    private var displayedTasks: [TaskItem] {
+        guard let drag, let i = store.tasks.firstIndex(where: { $0.id == drag.id }) else { return store.tasks }
+        var tasks = store.tasks
+        let moving = tasks.remove(at: i)
+        tasks.insert(moving, at: min(drag.to, tasks.count))
+        return tasks
+    }
+
+    /// Hold a task, then drag it. A quick swipe still scrolls the list or turns the page.
+    private func reorderPress(_ phase: TaskReorderPress.Phase, at point: CGPoint) {
+        switch phase {
+        case .began: liftTask(at: point)
+        case .moved: trackDrag(to: point)
+        case .ended: finishDrag()
+        }
+    }
+
+    private func liftTask(at point: CGPoint) {
+        // The task under the finger; none on Gazza or the add row.
+        guard drag == nil, editingID == nil, !drafting,
+              let from = store.tasks.firstIndex(where: { rowFrames[$0.id]?.contains(point) == true }),
+              !finisher.striking.contains(store.tasks[from].id) else { return }
+        // Screen frames, and the list holds still while carrying, so no offset to track.
+        dragStartY = point.y
+        drag = RowDrag(id: store.tasks[from].id, from: from, frames: rowFrames, stackTop: 0)
+        if hapticsOn { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+    }
+
+    private func trackDrag(to point: CGPoint) {
+        guard var current = drag, !current.settling else { return }
+        if current.track(point.y - dragStartY, order: store.tasks.map(\.id)) {
+            if hapticsOn { UISelectionFeedbackGenerator().selectionChanged() }
+            withAnimation(.snappy(duration: 0.2)) { drag = current }
+        } else {
+            drag = current
+        }
+    }
+
+    /// Settle the lifted task into the placeholder, then commit the move.
+    private func finishDrag() {
+        guard var current = drag, !current.settling else { return }
+        current.settle(into: rowFrames[current.id], stackTop: 0)
+        withAnimation(.snappy(duration: 0.18)) {
+            drag = current
+        } completion: {
+            var noAnimation = Transaction()
+            noAnimation.disablesAnimations = true
+            withTransaction(noAnimation) {
+                // Where the task is now: a sync may have moved it while it was held.
+                if let from = store.tasks.firstIndex(where: { $0.id == current.id }),
+                   let move = RowDrag.move(from: from, to: current.to, count: store.tasks.count) {
+                    store.move(fromOffsets: move.offsets, toOffset: move.destination)
+                    finisher.gazza.respond(to: .reordered, open: store.tasks.count)
+                }
+                drag = nil
+            }
+        }
+    }
+
+    /// The carried task, following the finger. Over the top slot it grows into the Up Next
+    /// card, to show where it will land.
+    @ViewBuilder
+    private var liftedRow: some View {
+        if let drag, let task = store.tasks.first(where: { $0.id == drag.id }),
+           let start = drag.frames[drag.id] {
+            // Centred on the finger's track, so it grows and shrinks about the middle; kept
+            // inside the list.
+            let half = start.height / 2
+            let y = min(max(drag.centre(stackTop: 0), listFrame.minY + half), listFrame.maxY - half)
+            LiftedTaskSlip(task: task, upNext: drag.to == 0, width: start.width)
+                .position(x: start.midX - listFrame.minX, y: y - listFrame.minY)
+                .allowsHitTesting(false)
+                .transition(.identity)
+        }
     }
 
     private func emptyWorkbench(_ size: CGSize) -> some View {

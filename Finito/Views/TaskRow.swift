@@ -19,6 +19,9 @@ struct TaskRow: View {
     @FocusState private var focused: Bool
 
     var showsDivider = false
+    /// Drawn on the slip being dragged: a grip at the end, and no paper or rule of its own
+    /// (the slip draws the paper, so it can stretch between a row and the card).
+    var lifted = false
     private var isEditing: Bool { editingID == task.id }
     private var titleFont: Font { isFirst ? Theme.text(24, .semibold) : Theme.text(17, .medium) }
     private var editorFont: Font { isFirst ? Theme.text(22, .semibold) : Theme.text(17, .medium) }
@@ -48,12 +51,13 @@ struct TaskRow: View {
             }
             .padding(.leading, 6)
             .frame(maxWidth: .infinity, alignment: .leading)
+            grip
         }
         .padding(.trailing, 18)
         .padding(.top, 17)
         .padding(.bottom, 22)
         .frame(minHeight: 102)
-        .notebookCard()
+        .modifier(CardPaper(drawn: !lifted))
     }
 
     private var row: some View {
@@ -66,15 +70,23 @@ struct TaskRow: View {
             .padding(.leading, 4)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
+            grip
+                .padding(.trailing, 6)
         }
         .frame(minHeight: 45)
         .overlay(alignment: .bottom) {
-            if showsDivider {
+            if showsDivider && !lifted {
                 SketchRule(opacity: 0.61)
                     .padding(.leading, RowMetrics.checkCentre + 20)
                     .offset(y: 1)
             }
         }
+    }
+
+    /// Only on the lifted slip: shows it's being carried.
+    @ViewBuilder
+    private var grip: some View {
+        if lifted { SketchGlyph(kind: .grip, size: 20).frame(width: 29, height: 29) }
     }
 
     private func completeButton(size: CGFloat) -> some View {
@@ -147,5 +159,13 @@ struct TaskRow: View {
         guard isEditing else { return }
         onRename(draft)
         editingID = nil
+    }
+}
+
+/// The Up Next card's paper, left off on the lifted slip, which draws its own.
+private struct CardPaper: ViewModifier {
+    let drawn: Bool
+    func body(content: Content) -> some View {
+        if drawn { content.notebookCard() } else { content }
     }
 }

@@ -327,9 +327,12 @@ struct SketchNavHeader: View {
     let title: String
     var subtitle: String? = nil
     var back: (() -> Void)? = nil
+    /// What the back control says, and its name for VoiceOver: "Back", or where it leads.
+    var backTitle: LocalizedStringKey = "Back"
     var trailing: (title: String, action: () -> Void)? = nil
     var inset: CGFloat = 23
     var inlineTitle = false
+    var showsWordmark = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 17) {
@@ -338,17 +341,19 @@ struct SketchNavHeader: View {
                     Button(action: back) {
                         HStack(spacing: 4) {
                             SketchGlyph(kind: .back, size: 18)
-                            if !inlineTitle { Text("Back").font(Theme.text(14, .medium)) }
+                            if !inlineTitle { Text(backTitle).font(Theme.text(14, .medium)) }
                         }
                         .frame(minHeight: 44)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Back")
+                    .accessibilityLabel(backTitle)
                 }
-                Image(decorative: "FinitoWordmark")
-                    .resizable().scaledToFit()
-                    .frame(width: 91, height: 38)
-                    .accessibilityHidden(true)
+                if showsWordmark {
+                    Image(decorative: "FinitoWordmark")
+                        .resizable().scaledToFit()
+                        .frame(width: 91, height: 38)
+                        .accessibilityHidden(true)
+                }
                 if inlineTitle {
                     Rectangle().fill(Theme.rule).frame(width: 1, height: 36)
                     NotebookTitle(title: title, size: 26)
