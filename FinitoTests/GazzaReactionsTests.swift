@@ -50,7 +50,7 @@ final class GazzaReactionsTests: XCTestCase {
         var previous: String?
         var seen = Set<String>()
         for index in 0..<20 {
-            director.respond(to: .reordered, open: 5, now: start.addingTimeInterval(Double(index) * 4))
+            director.respond(to: .reordered, open: 5, now: start.addingTimeInterval(Double(index) * GazzaDirector.sceneRest))
             let line = director.reaction!.line
             XCTAssertNotEqual(line, previous)
             seen.insert(line)
@@ -139,7 +139,7 @@ final class GazzaReactionsTests: XCTestCase {
         director.respond(to: .added, open: 1, done: 2, now: start.addingTimeInterval(1))
         XCTAssertTrue(GazzaDirector.Event.encore.lines.contains(director.reaction!.line))
         XCTAssertEqual(director.scene(for: .added, open: 2, done: 2, now: start), .encoreGrows)
-        director.respond(to: .added, open: 2, done: 2, now: start.addingTimeInterval(10))
+        director.respond(to: .added, open: 2, done: 2, now: start.addingTimeInterval(61))
         XCTAssertTrue(GazzaDirector.Event.encoreGrows.lines.contains(director.reaction!.line))
         let resting = director.resting(open: 2, completed: 2, now: start)
         XCTAssertNotEqual(resting.line, "One at a time, darling.")
@@ -165,6 +165,35 @@ final class GazzaReactionsTests: XCTestCase {
         director.settle()
         XCTAssertTrue(["Fine. One encore. ONE.", "An encore, for the fans.", "Back on stage? For you, si.",
                        "One more bow. Then I leave."].contains(director.resting(open: 1, completed: 5, now: start).line))
+    }
+
+    func testOrdinaryMomentsAreMostlyMetWithSilence() {
+        let director = GazzaDirector()
+        director.respond(to: .reordered, open: 4, now: start)
+        let first = director.reaction
+        XCTAssertNotNil(first)
+        // Within the minute: nothing new, whatever happens.
+        director.respond(to: .edited, open: 4, now: start.addingTimeInterval(30))
+        director.respond(to: .added, open: 5, now: start.addingTimeInterval(45))
+        XCTAssertEqual(director.reaction, first)
+        // After the minute, a different kind of moment may speak…
+        director.respond(to: .edited, open: 5, now: start.addingTimeInterval(70))
+        XCTAssertTrue(GazzaDirector.Event.edited.lines.contains(director.reaction!.line))
+        let edited = director.reaction
+        // …but the same kind again waits a quarter of an hour.
+        director.respond(to: .reordered, open: 5, now: start.addingTimeInterval(200))
+        XCTAssertEqual(director.reaction, edited)
+        director.respond(to: .reordered, open: 5, now: start.addingTimeInterval(GazzaDirector.sceneRest + 1))
+        XCTAssertTrue(GazzaDirector.Event.reordered.lines.contains(director.reaction!.line))
+    }
+
+    func testBigMomentsIgnoreTheQuiet() {
+        let director = GazzaDirector()
+        director.respond(to: .completed, open: 2, done: 1, now: start)
+        director.respond(to: .completed, open: 1, done: 2, now: start.addingTimeInterval(2))
+        XCTAssertTrue(GazzaDirector.Event.finale.lines.contains(director.reaction!.line))
+        director.respond(to: .completed, open: 0, done: 3, now: start.addingTimeInterval(4))
+        XCTAssertTrue(GazzaDirector.Event.cleared.lines.contains(director.reaction!.line))
     }
 
     func testEveryRefinedSceneHasLines() {

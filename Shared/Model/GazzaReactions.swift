@@ -221,7 +221,13 @@ final class GazzaDirector {
     /// The resting line is picked at random, then kept while the situation stays the same,
     /// so it doesn't change under the user's eyes on every redraw.
     @ObservationIgnored private var restingPick: (situation: String, line: String)?
-    @ObservationIgnored private var lastOrdinaryReaction = Date.distantPast
+    @ObservationIgnored private var lastReaction = Date.distantPast
+    @ObservationIgnored private var lastHeard: [Event: Date] = [:]
+    /// Ordinary moments are mostly met with silence: a line on every tick, add or shuffle
+    /// soon wears thin. One is heard at most once a minute after any line, and the same
+    /// kind of moment at most once a quarter of an hour. Big moments always get their line.
+    static let ordinaryQuiet: TimeInterval = 60
+    static let sceneRest: TimeInterval = 15 * 60
     @ObservationIgnored private var lastCompletion = Date.distantPast
     @ObservationIgnored var calendar = Calendar.current
 
@@ -287,7 +293,10 @@ final class GazzaDirector {
         // Opening a row is only worth a line when it means more after the bow.
         guard !scene.lines.isEmpty else { return }
         // Fast entry and completion stay fast. A reaction never interrupts typing or taps.
-        guard scene.isImportant || now.timeIntervalSince(lastOrdinaryReaction) >= 3 else { return }
+        if !scene.isImportant {
+            guard now.timeIntervalSince(lastReaction) >= Self.ordinaryQuiet,
+                  now.timeIntervalSince(lastHeard[scene] ?? .distantPast) >= Self.sceneRest else { return }
+        }
         let choices = scene.lines.filter { !recent.contains($0) }
         // Once a small category is exhausted, reuse its least-recently heard line.
         // Random fallback could otherwise repeat the very last line.
@@ -298,7 +307,8 @@ final class GazzaDirector {
         if recent.count > 16 { recent.removeFirst() }
         reaction = GazzaReaction(line: line, pose: scene.pose)
         revision += 1
-        lastOrdinaryReaction = now
+        lastReaction = now
+        lastHeard[scene] = now
     }
 
     func settle() { reaction = nil }
