@@ -250,7 +250,7 @@ private struct MacSettingsPage: View {
                         .accessibilityLabel("Hold time to remove a task")
                 }
 
-                SettingsSection("When a task is completed") {
+                SettingsSection("When all tasks are completed") {
                     ToggleRow(title: "Sound", isOn: $soundOn, height: 52)
                     if soundOn {
                         FinishSoundPicker(rowHeight: 32)

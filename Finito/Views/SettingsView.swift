@@ -76,7 +76,7 @@ struct SettingsView: View {
             .padding(.trailing, 13)
             .sketchCard()
             .padding(.top, 9)
-            footnote("Sound follows your ringer switch.")
+            footnote("The sound plays once the last task is done, and follows your ringer switch.")
                 .padding(.top, 8)
         }
     }

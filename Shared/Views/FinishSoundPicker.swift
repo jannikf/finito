@@ -12,7 +12,7 @@ struct FinishSoundPicker: View {
         grid(FinishSound.allCases)
             .animation(.snappy(duration: 0.2), value: selection)
             .accessibilityElement(children: .contain)
-            .accessibilityLabel("Sound when a task is completed")
+            .accessibilityLabel("Sound when all tasks are completed")
     }
 
     private func grid(_ sounds: [FinishSound]) -> some View {

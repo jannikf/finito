@@ -70,7 +70,7 @@ final class Finisher {
         }
     }
 
-    /// A check is in: the count bounces and clicks, and a cleared list may celebrate.
+    /// A check is in: the count bounces, and a cleared list plays its sound and may celebrate.
     func landed(_ id: UUID, in store: FinitoStore) {
         flights.removeAll { $0.id == id }
         landings += 1
@@ -80,7 +80,7 @@ final class Finisher {
                                    hasOpenTasks: !store.tasks.isEmpty)
             }
         }
-        FinitoFeedback.shared.landed()
+        FinitoFeedback.shared.landed(listDone: flights.isEmpty && store.tasks.isEmpty)
     }
 
     func undo(_ receipt: FileReceipt, in store: FinitoStore) {

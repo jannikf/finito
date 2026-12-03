@@ -5,7 +5,7 @@ import UIKit
 
 enum SettingsKey {
     static let sound = "soundEnabled"
-    /// Which `FinishSound` plays as a finished task lands.
+    /// Which `FinishSound` plays as the last task of the list lands.
     static let finishSound = "finishSound"
     static let haptics = "hapticsEnabled"
     /// Light, dark, or follow the system. See `AppAppearance`.
@@ -24,7 +24,7 @@ enum SettingsKey {
     static let skippedUpdateVersion = "skippedUpdateVersion"
 }
 
-/// What plays as a finished task lands at today's sun: sounds from Gazza's opera house,
+/// What plays as the last open task lands at today's sun: sounds from Gazza's opera house,
 /// bundled in Shared/Resources/Sounds (credits in docs/sound-credits.md).
 enum FinishSound: String, CaseIterable, Identifiable {
     case fanfare
@@ -111,10 +111,12 @@ final class FinitoFeedback {
         #endif
     }
 
-    /// The chosen sound (and on iPhone the tap) as a tile lands, as Settings asks for.
-    func landed() {
+    /// On iPhone the tap as each tile lands; the chosen sound only once the list is done,
+    /// as one for every task was too much. Both as Settings asks for.
+    func landed(listDone: Bool) {
         let defaults = UserDefaults.standard
-        click(sound: defaults.bool(forKey: SettingsKey.sound), haptics: defaults.bool(forKey: SettingsKey.haptics))
+        click(sound: listDone && defaults.bool(forKey: SettingsKey.sound),
+              haptics: defaults.bool(forKey: SettingsKey.haptics))
     }
 
     func click(sound: Bool, haptics: Bool) {
