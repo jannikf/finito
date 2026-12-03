@@ -7,7 +7,7 @@ struct FinishSoundPicker: View {
     var rowHeight: CGFloat = 37
 
     var body: some View {
-        HStack(spacing: 6) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 4) {
             ForEach(FinishSound.allCases) { sound in
                 let chosen = sound.rawValue == selection
                 Button {
@@ -18,7 +18,7 @@ struct FinishSoundPicker: View {
                         .font(Theme.text(14.5, chosen ? .semibold : .medium))
                         .foregroundStyle(chosen ? Theme.ink : Theme.faded)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .minimumScaleFactor(0.75)
                         .frame(maxWidth: .infinity, minHeight: rowHeight)
                         .background {
                             if chosen {
