@@ -48,27 +48,27 @@ Answer **"No, we do not collect data from this app."** That gives the label **Da
 
 **Promotional text** (170, can change without a new build)
 
-> Finish a task and it flies into today's tray. Clear the list and Gazza the magpie takes a bow. A to-do list that's a pleasure to tick off.
+> Tick off a task and it flies up to Completed. Clear the list and Gazza the magpie takes a bow. A notebook to-do list that's a pleasure to finish.
 
 **Description**
 
 > Finito is a to-do list for getting through the day one task at a time.
 >
-> Your top task sits on the Up Next card, with Gazza the magpie keeping an eye on it. Everything else waits quietly below. Tick a task off and it's struck through, folds into a tile and flies into today's tray with a satisfying click. Clear the list and Gazza celebrates with you.
+> Your top task sits on the Up Next card, taped into a paper notebook, with Gazza the magpie keeping an eye on it. Everything else waits quietly below. Tick a task off and it's struck through and flies up to Completed with a satisfying click. Gazza has something to say about how the day is going, and when the list is clear, he celebrates with you.
 >
 > ONE THING AT A TIME
-> • The first task is your Up Next; drag any task there when priorities change
-> • Add tasks in a row: the keyboard stays up for the next one
+> • The first task is your Up Next; hold any task and drag it there when priorities change
+> • Add tasks in a row: the keyboard stays up for the next one, and Done puts it away
 > • Tap a task to edit it, swipe to remove it
 > • Undo right after finishing, in case you were too quick
 >
 > SEE WHAT YOU'VE DONE
-> • Today's tray counts what you've finished today
-> • The past week shows as a row of tiles, and every earlier day is kept, grouped by month
+> • Swipe to Completed to see what you've finished today and what's still open
+> • Every earlier day is kept, grouped by month
 > • A new day starts fresh, and unfinished tasks carry over in order
 >
 > HAND-DRAWN
-> • Pencil lines, paper and a magpie with a red scarf
+> • Pencil lines, notebook paper and a magpie with a red scarf
 > • Light and dark appearance, and two app icons to choose from
 > • Gentle sounds and haptics, which you can turn off
 >
@@ -88,17 +88,17 @@ to do,todo,tasks,checklist,focus,daily,planner,simple,list,productivity,habit,do
 
 ## Screenshots
 
-Upload the five in [`screenshots/iphone-6.3`](screenshots/iphone-6.3), in order, under **App Previews and Screenshots → iPhone with Dynamic Island (medium display)**. They're 1206 × 2622, from the iPhone 17 Pro, which is the size App Store Connect asks for.
+Upload the five in [`screenshots/iphone-6.3`](screenshots/iphone-6.3), in order, under **App Previews and Screenshots → iPhone with Dynamic Island (medium display)**. They're 1206 × 2622, from a 6.3" iPhone Pro simulator, which is the size App Store Connect asks for.
 
 | File | Shows |
 | --- | --- |
-| `01-today.png` | Today: Gazza behind the Up Next card, the list below |
-| `02-tray.png` | Today's tray: three done, what's still open |
-| `03-cleared.png` | All done |
-| `04-crowded.png` | Ten tasks: Gazza begs for mercy |
+| `01-today.png` | Today: Gazza on the Up Next card, the list below |
+| `02-completed.png` | Completed: three finished, what's still open, previous days |
+| `03-cleared.png` | All done: Gazza takes the credit |
+| `04-crowded.png` | Eleven tasks: Gazza begs for mercy |
 | `05-dark.png` | Today in dark mode |
 
-To retake them, build Release for the iPhone 17 Pro simulator and launch with `-FinitoDemo` (add `-FinitoShowTray`, `-FinitoCleared` or `-FinitoCrowded`, and `-appearance light` or `dark`), after `xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100`.
+To retake them, build Release for a 6.3" iPhone Pro simulator and launch with `-FinitoDemo` (add `-FinitoShowCompleted`, `-FinitoCleared` or `-FinitoCrowded`, and `-appearance light` or `dark`), after `xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100`.
 
 ## App Review notes
 
@@ -106,6 +106,6 @@ To retake them, build Release for the iPhone 17 Pro simulator and launch with `-
 >
 > If the device is signed in to iCloud, tasks sync between devices through the user's private CloudKit database. Without iCloud the app works the same, on that device only.
 >
-> To try it: tap + to add a few tasks, tap a circle to finish one (a check flies to the sunset icon at the top right), and swipe left or tap the sunset icon to see what's been completed today and on earlier days. Settings (top right) has sound, haptics, appearance, the app icon and the welcome guide.
+> To try it: tap + to add a few tasks (Done puts the keyboard away), tap a circle to finish one (a check flies to the sunset icon at the top right), and swipe left or tap the sunset icon to see what's been completed today and on earlier days. Touch and hold a task, then drag it, to reorder; dropping it on the top card makes it Up Next. Settings (top right) has sound, haptics, appearance, the app icon and the welcome guide.
 
 Contact information and a phone number for App Review go in the same section in App Store Connect.
