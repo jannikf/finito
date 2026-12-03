@@ -182,14 +182,15 @@ struct TodayView: View {
                                        : EdgeInsets(top: 0, leading: inset, bottom: 0, trailing: inset))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
+                        // Up Next has its own paper swipe; the plain rows keep the system one.
+                        .modifier(UpNextSwipe(enabled: index == 0 && drag == nil && editingID != task.id) {
+                            remove(task)
+                        })
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                            Button(role: .destructive) {
-                                withAnimation { store.delete(task.id) }
-                                finisher.gazza.respond(to: .removed, open: store.tasks.count, done: store.filedToday.count)
-                            } label: {
-                                Text("Remove")
+                            if index > 0 {
+                                Button(role: .destructive) { remove(task) } label: { Text("Remove") }
+                                    .tint(Theme.accent)
                             }
-                            .tint(Theme.accent)
                         }
                 }
                 // iOS 17 has no long-press recognizer for SwiftUI, so it keeps the system drag.
@@ -262,6 +263,11 @@ struct TodayView: View {
         if keyboardBox.frame.height > 0 { floor = min(floor, keyboardBox.frame.minY) }
         guard row == .zero || row.maxY + 12 + Self.doneRoom > floor else { return }
         withAnimation(.snappy) { proxy.scrollTo("draftEnd", anchor: .bottom) }
+    }
+
+    private func remove(_ task: TaskItem) {
+        withAnimation { store.delete(task.id) }
+        finisher.gazza.respond(to: .removed, open: store.tasks.count, done: store.filedToday.count)
     }
 
     private func taskRow(_ task: TaskItem, index: Int) -> some View {
