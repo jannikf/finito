@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreText
 #if canImport(UIKit)
 import UIKit
 #else
@@ -43,9 +44,17 @@ enum Theme {
         }
     }
     /// The handwriting of the sketches: "A new day tomorrow." and the welcome headings.
+    /// Gazza's handwriting: Caveat Medium, bundled (SIL Open Font License, Shared/Fonts).
+    /// Sized relative to body text, so it follows Dynamic Type.
     static func hand(_ size: CGFloat) -> Font {
-        .custom("BradleyHandITCTT-Bold", size: size)
+        _ = handwritingRegistered
+        return .custom("Caveat", size: size, relativeTo: .body).weight(.medium)
     }
+
+    private static let handwritingRegistered: Bool = {
+        guard let url = Bundle.main.url(forResource: "Caveat", withExtension: "ttf") else { return false }
+        return CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+    }()
 
     private static func rgb(_ hex: UInt32) -> (CGFloat, CGFloat, CGFloat) {
         (CGFloat((hex >> 16) & 0xFF) / 255, CGFloat((hex >> 8) & 0xFF) / 255, CGFloat(hex & 0xFF) / 255)

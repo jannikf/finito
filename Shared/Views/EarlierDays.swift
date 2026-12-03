@@ -22,10 +22,10 @@ struct CompletedOverview: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(spacing: 0) {
-                GazzaSpeech(text: count == 0 ? "The reviews are not in yet." : "A respectable performance.", size: 18,
-                            pointer: SpeechPointer(to: CGSize(width: -16, height: 44), bow: 8))
-                    // The line reaches down into the portrait, to his beak.
-                    .padding(.bottom, -14)
+                GazzaSpeech(text: count == 0 ? "The reviews are not in yet." : "A respectable performance.", size: 21,
+                            pointer: SpeechPointer(to: CGSize(width: -10, height: 26), bow: 6))
+                    // The line reaches a little way into the portrait, toward his beak.
+                    .padding(.bottom, -10)
                     .zIndex(1)
                 if count > 0 {
                     ReferenceGazza(asset: "GazzaTodayConfident").frame(height: 85)
@@ -155,12 +155,12 @@ struct ArchiveSpot: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 0) {
-            GazzaSpeech(text: "The reviews were excellent.", size: 20,
-                        pointer: SpeechPointer(to: CGSize(width: 28, height: 44), bow: 9))
+            GazzaSpeech(text: "The reviews were excellent.", size: 24,
+                        pointer: SpeechPointer(to: CGSize(width: 14, height: 30), bow: 7))
                 .frame(width: 165)
                 .padding(.trailing, 65)
-                // The line reaches down into the portrait, to his beak.
-                .padding(.bottom, -26)
+                // The line reaches a little way into the portrait, toward his beak.
+                .padding(.bottom, -12)
                 .zIndex(1)
             ReferenceGazza(asset: "GazzaEncore")
                 .frame(width: compact ? 180 : 205, height: compact ? 120 : 140)

@@ -35,17 +35,17 @@ struct FinitoOnboarding: View {
         /// far the words drop toward Gazza, and the run from under them to his beak.
         var speechDrop: CGFloat {
             switch self {
-            case .plan: 51
-            case .doTask: 83
-            case .finito: 99
+            case .plan: 37
+            case .doTask: 71
+            case .finito: 85
             }
         }
         var pointer: SpeechPointer {
             switch self {
-            case .plan: SpeechPointer(to: CGSize(width: 24, height: 33), bow: 7)
-            case .doTask: SpeechPointer(to: CGSize(width: 33, height: 55), bow: 9)
-            // He is bowing, beak to the floor: the line lands on top of his head.
-            case .finito: SpeechPointer(to: CGSize(width: -27, height: 51), bow: -9)
+            case .plan: SpeechPointer(to: CGSize(width: 14, height: 30), bow: 7)
+            case .doTask: SpeechPointer(to: CGSize(width: 18, height: 30), bow: 7)
+            // He is bowing, beak to the floor: the line points at his head.
+            case .finito: SpeechPointer(to: CGSize(width: -12, height: 30), bow: -7)
             }
         }
         var asset: String {
@@ -72,11 +72,11 @@ struct FinitoOnboarding: View {
                             .padding(.top, 18)
                         NotebookUnderline(width: page == .finito ? 150 : 115)
                             .padding(.top, 3)
-                        GazzaSpeech(text: page.line, size: 25, pointer: page.pointer)
-                            .frame(width: 235, height: 92, alignment: .bottom)
+                        GazzaSpeech(text: page.line, size: 30, pointer: page.pointer)
+                            .frame(width: 200, height: 92, alignment: .bottom)
                             .offset(y: page.speechDrop)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.leading, 50)
+                            .padding(.leading, 67)
                             .padding(.top, 16)
                         ReferenceGazza(asset: page.asset)
                             .frame(height: min(305, geometry.size.height * 0.40))

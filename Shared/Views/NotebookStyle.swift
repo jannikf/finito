@@ -168,33 +168,78 @@ struct SpeechPointer: Sendable {
 }
 
 /// Speech is live text, so it remains readable in dark mode and at larger text sizes.
-/// Lettered at a tilt in the margin, with a pencil line down to Gazza's beak.
+/// Lettered in Caveat at a slight tilt, with a short pencil line toward Gazza. The type is
+/// set at `size` with a line height of 28/26 of it (26 on 28 at full size), both following
+/// Dynamic Type; smaller Gazzas get a smaller `size`.
 struct GazzaSpeech: View {
     let text: String
-    var size: CGFloat = 20
+    var size: CGFloat = 26
     var pointer = SpeechPointer()
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+
+    private var lineHeight: CGFloat { size * 28 / 26 * scale }
+    /// The room between the words and where the pencil line starts.
+    private var gap: CGFloat { size * 6 / 26 }
 
     var body: some View {
-        Text(text)
-            .font(Theme.hand(size))
+        lettering
             .foregroundStyle(Theme.ink)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
-            .rotationEffect(.degrees(-6))
+            .rotationEffect(.degrees(-3))
             .overlay(alignment: .bottomLeading) {
                 GeometryReader { g in
-                    let start = CGPoint(x: g.size.width * pointer.at, y: g.size.height + 1)
+                    let start = CGPoint(x: g.size.width * pointer.at, y: g.size.height + gap)
                     PencilFlick(from: start,
                                 to: CGPoint(x: start.x + pointer.to.width, y: start.y + pointer.to.height),
                                 bow: pointer.bow)
                         .fill(Theme.ink.opacity(0.9))
                 }
             }
-            .padding(.bottom, pointer.to.height + 1)
+            .padding(.bottom, pointer.to.height + gap)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(text)
             .accessibilityIdentifier("gazzaDialogue")
             .allowsHitTesting(false)
+    }
+
+    /// Lines break where the words breathe if the pieces fit: after a sentence first
+    /// ("Ten tasks?!" / "Have mercy!"), then after a comma too ("One at a time," /
+    /// "darling."). Failing that, the text wraps on its own.
+    private var lettering: some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach(Self.phrasings(of: text), id: \.self) { phrasing in
+                letters(phrasing).fixedSize()
+            }
+            letters(text)
+        }
+    }
+
+    @ViewBuilder private func letters(_ words: String) -> some View {
+        if #available(iOS 26.0, macOS 26.0, *) {
+            Text(words).font(Theme.hand(size)).lineHeight(.exact(points: lineHeight))
+        } else {
+            Text(words).font(Theme.hand(size))
+        }
+    }
+
+    /// The text broken after its sentences, then also after its commas, without repeats.
+    static func phrasings(of text: String) -> [String] {
+        func broken(after marks: Set<Character>) -> String {
+            var out = ""
+            var previous: Character?
+            for c in text {
+                if c == " ", let p = previous, marks.contains(p) { out.append("\n") } else { out.append(c) }
+                previous = c
+            }
+            return out
+        }
+        var result: [String] = []
+        for marks: Set<Character> in [["?", "!", ".", "…"], ["?", "!", ".", "…", ",", ";"]] {
+            let candidate = broken(after: marks)
+            if !result.contains(candidate) { result.append(candidate) }
+        }
+        return result
     }
 }
 
@@ -310,21 +355,20 @@ private struct TodayGazzaPortrait: View {
 
 /// A fixed-height composition means a new quip or pose never moves the task controls.
 struct TodayOverture: View {
-    /// How wide the words are lettered, so most lines take two or three rows.
-    private static let wordsWidth: CGFloat = 150
-    /// The pencil line runs this far right and down, from under the words to the beak.
-    private static let run = CGSize(width: 34, height: 36)
+    /// The pencil line: a short stroke, mostly downward, that stops near the beak
+    /// rather than touching it, the way a cartoonist flicks it in.
+    private static let run = CGSize(width: 8, height: 30)
 
-    /// Where the line should end on each portrait, just above the beak: across from the
+    /// Where the line stops on each portrait: a little shy of the beak, across from the
     /// middle of Gazza's column and down from the top of the portrait, measured on the art.
     static func lineEnd(for pose: GazzaPose) -> CGPoint {
         switch pose {
-        // Lands on his raised wing, right where it meets the open beak.
-        case .overwhelmed: CGPoint(x: -37, y: 65)
-        case .excited, .dramatic: CGPoint(x: -10, y: 38)
-        // This drawing looks to the right, so the line comes down onto the top of the beak.
-        case .satisfied: CGPoint(x: 44, y: 20)
-        default: CGPoint(x: -32, y: 33)
+        // Above his raised wing, pointing down at the open beak.
+        case .overwhelmed: CGPoint(x: -34, y: 50)
+        case .excited, .dramatic: CGPoint(x: -22, y: 44)
+        // This drawing looks to the right: the line stops above the beak.
+        case .satisfied: CGPoint(x: 38, y: 6)
+        default: CGPoint(x: -44, y: 41)
         }
     }
 
@@ -362,15 +406,18 @@ struct TodayOverture: View {
                 .padding(.top, compact ? 34 : 43)
                 VStack(spacing: 0) {
                     let column: CGFloat = compact ? 168 : 180
+                    let width: CGFloat = compact ? 136 : 160
                     let end = Self.lineEnd(for: reaction.pose)
                     let startX = end.x - Self.run.width
-                    // The words hang up and to the left of where the line starts, as in a
-                    // cartoon, but stay clear of "Today" and inside the screen.
-                    let centre = min(max(startX + 22, -65), column / 2 - Self.wordsWidth / 2)
-                    GazzaSpeech(text: reaction.line, size: compact ? 18 : 20,
-                                pointer: SpeechPointer(at: 0.5 + (startX - centre) / Self.wordsWidth,
-                                                       to: Self.run, bow: 9))
-                        .frame(width: Self.wordsWidth)
+                    // The words sit centred just over where the line starts, but stay clear
+                    // of "Today" and inside the screen.
+                    // "Today" widens with Dynamic Type, so the words step right with it.
+                    let clearOfTitle = -60 + 90 * (textScale - 1)
+                    let centre = min(max(startX + 8, clearOfTitle), column / 2 - width / 2)
+                    GazzaSpeech(text: reaction.line, size: compact ? 22 : 26,
+                                pointer: SpeechPointer(at: 0.5 + (startX - centre) / width,
+                                                       to: Self.run, bow: 7))
+                        .frame(width: width)
                         .offset(x: centre)
                         .frame(maxWidth: .infinity, minHeight: (compact ? 55 : 45) * textScale,
                                maxHeight: (compact ? 92 : 86) * textScale, alignment: .bottom)
@@ -409,9 +456,9 @@ struct WorkbenchState: View {
                         // Exactly where TodayOverture puts it (14 + 43, or 14 + 34 compact), so
                         // "Today" stays put when the first task arrives or the last one goes.
                         .padding(.top, compact ? 24 : 23)
-                    GazzaSpeech(text: reaction.line, size: compact ? 20 : 22,
-                                pointer: SpeechPointer(to: CGSize(width: -32, height: 62), bow: 10))
-                        .frame(width: compact ? 160 : 180)
+                    GazzaSpeech(text: reaction.line, size: compact ? 22 : 26,
+                                pointer: SpeechPointer(at: 0.35, to: CGSize(width: -14, height: 30), bow: 7))
+                        .frame(width: compact ? 140 : 160)
                         // Down beside "Today", nearer Gazza, so the line can reach his beak
                         // without the words moving the title.
                         .offset(y: 44)
