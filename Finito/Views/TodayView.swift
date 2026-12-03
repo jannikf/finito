@@ -18,13 +18,15 @@ struct TodayView: View {
     @State private var showAllDays = false
     /// A new task being typed in the row the + adds at the end of the list.
     @State private var drafting = false
-    /// 0 is completed tasks, 1 is Today. Screenshots can start on completed work with -FinitoShowCompleted.
-    @State private var page = (ProcessInfo.processInfo.arguments.contains("-FinitoShowCompleted") || ProcessInfo.processInfo.arguments.contains("-FinitoShowTray")) ? 0 : 1
+    /// Today first, completed tasks to its right. Screenshots can start on completed work with
+    /// -FinitoShowCompleted.
+    private enum Page: Hashable { case today, completed }
+    @State private var page: Page = (ProcessInfo.processInfo.arguments.contains("-FinitoShowCompleted") || ProcessInfo.processInfo.arguments.contains("-FinitoShowTray")) ? .completed : .today
 
     private let inset: CGFloat = 23
 
     private var showingToday: Bool {
-        scenePhase == .active && page == 1 && !showSettings && openDay == nil && !showAllDays
+        scenePhase == .active && page == .today && !showSettings && openDay == nil && !showAllDays
     }
 
     /// A live local reaction, or a quiet pose for the current workload.
@@ -35,14 +37,14 @@ struct TodayView: View {
     var body: some View {
         NavigationStack {
             TabView(selection: $page) {
-                CompletedTasksView(onToday: { withAnimation(.snappy) { page = 1 } },
-                               onOpenDay: { openDay = $0 },
-                               onOpenAllDays: { showAllDays = true })
-                    .ignoresSafeArea(.container, edges: .bottom)
-                    .tag(0)
                 todayPage
                     .ignoresSafeArea(.container, edges: .bottom)
-                    .tag(1)
+                    .tag(Page.today)
+                CompletedTasksView(onToday: { withAnimation(.snappy) { page = .today } },
+                                   onOpenDay: { openDay = $0 },
+                                   onOpenAllDays: { showAllDays = true })
+                    .ignoresSafeArea(.container, edges: .bottom)
+                    .tag(Page.completed)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             .background { SketchPaper().ignoresSafeArea() }
@@ -107,7 +109,7 @@ struct TodayView: View {
                 .accessibilityIdentifier("finitoWordmark")
             Spacer()
             CompletedButton(done: finisher.doneShown(in: store), landings: finisher.landings, frame: finisher.completedFrame) {
-                withAnimation(.snappy) { page = 0 }
+                withAnimation(.snappy) { page = .completed }
             }
             .frame(width: 44, height: 44)
             .padding(.trailing, 14)
@@ -221,13 +223,13 @@ struct TodayView: View {
 
     private func emptyWorkbench(_ size: CGSize) -> some View {
         WorkbenchState(cleared: false, completedCount: 0, reaction: reaction) {
-            withAnimation(.snappy) { page = 0 }
+            withAnimation(.snappy) { page = .completed }
         }
     }
 
     private func cleared(_ size: CGSize) -> some View {
         WorkbenchState(cleared: true, completedCount: store.filedToday.count, reaction: reaction) {
-            withAnimation(.snappy) { page = 0 }
+            withAnimation(.snappy) { page = .completed }
         }
     }
 

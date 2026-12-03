@@ -38,7 +38,7 @@
 
 ## Using it
 
-**iPhone.** Type a task and press Return. The keyboard stays up for the next one. Tap the circle to finish a task, tap the text to edit it, drag to reorder, and swipe to remove. Undo appears after each finished task. Tap the sunset icon next to Settings, or swipe right, to see what you’ve completed today and on previous days; **All days** opens the full history.
+**iPhone.** Type a task and press Return. The keyboard stays up for the next one. Tap the circle to finish a task, tap the text to edit it, drag to reorder, and swipe to remove. Undo appears after each finished task. Tap the sunset icon next to Settings, or swipe left, to see what you’ve completed today and on previous days; **All days** opens the full history.
 
 **Mac.** A menu-bar app with no Dock icon. Rest the pointer on the right edge of any screen and the panel slides in. It closes when the pointer leaves, when you click elsewhere or when you press Esc. The pin button keeps it open. The panel doesn't take keyboard focus until you click into it, so it never steals your typing.
 

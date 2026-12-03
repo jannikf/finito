@@ -106,6 +106,6 @@ To retake them, build Release for the iPhone 17 Pro simulator and launch with `-
 >
 > If the device is signed in to iCloud, tasks sync between devices through the user's private CloudKit database. Without iCloud the app works the same, on that device only.
 >
-> To try it: tap + to add a few tasks, tap a circle to finish one (it flies into the tray at the top right), and swipe right or tap the tray to see today's tray and earlier days. Settings (top right) has sound, haptics, appearance, the app icon and the welcome guide.
+> To try it: tap + to add a few tasks, tap a circle to finish one (a check flies to the sunset icon at the top right), and swipe left or tap the sunset icon to see what's been completed today and on earlier days. Settings (top right) has sound, haptics, appearance, the app icon and the welcome guide.
 
 Contact information and a phone number for App Review go in the same section in App Store Connect.

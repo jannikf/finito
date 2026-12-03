@@ -132,8 +132,8 @@ final class FinitoUITests: XCTestCase {
         shot(app, "4-cleared")
         dismissMoment(app)
 
-        // Completed tasks (swipe right from Today), and an earlier day from it.
-        app.swipeRight()
+        // Completed tasks (swipe left from Today), and an earlier day from it.
+        app.swipeLeft()
         let summary = app.descendants(matching: .any)["completedTasksSummary"]
         XCTAssertTrue(summary.waitForExistence(timeout: 2))
         XCTAssertEqual(summary.label, "10 completed today")
@@ -183,7 +183,7 @@ final class FinitoUITests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(completed(app, 0).waitForExistence(timeout: 3))
-        app.swipeRight()
+        app.swipeLeft()
         let summary = app.descendants(matching: .any)["completedTasksSummary"]
         XCTAssertTrue(summary.waitForExistence(timeout: 2))
         XCTAssertEqual(summary.label, "Nothing completed yet")
