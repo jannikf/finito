@@ -26,13 +26,16 @@ struct TodayView: View {
     private enum Page: Hashable { case today, completed }
     @State private var page: Page = (ProcessInfo.processInfo.arguments.contains("-FinitoShowCompleted") || ProcessInfo.processInfo.arguments.contains("-FinitoShowTray")) ? .completed : .today
 
-    /// Each task row's frame on screen, for working out drop slots.
-    @State private var rowFrames: [UUID: CGRect] = [:]
-    /// Where the list sits on screen: the lifted slip is drawn over it.
-    @State private var listFrame: CGRect = .zero
+    /// Where the list sits on screen: the lifted slip is drawn over it. Kept out of view
+    /// state, so turning the page doesn't redraw Today on every frame.
+    @State private var listBox = FrameBox()
     @State private var drag: RowDrag?
-    /// Where the finger was when the task lifted, on screen.
+    /// Where the finger was when the task lifted, and where it is now, on screen.
     @State private var dragStartY: CGFloat = 0
+    @State private var dragPointY: CGFloat = 0
+    /// How far the list is scrolled now, while a task is carried; it scrolls by itself near
+    /// its edges. The drag's `stackTop` is how far it was scrolled at the lift.
+    @State private var dragScroll: CGFloat = 0
 
     private let inset: CGFloat = 23
 
@@ -166,7 +169,6 @@ struct TodayView: View {
                         // While dragging, the task's own slot shows where it will land.
                         .opacity(isDragged ? 0 : 1)
                         .background { if isDragged { DropPlaceholder() } }
-                        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { rowFrames[task.id] = $0 }
                         .listRowInsets(index == 0
                                        ? EdgeInsets(top: 0, leading: inset, bottom: 14, trailing: inset)
                                        : EdgeInsets(top: 0, leading: inset, bottom: 0, trailing: inset))
@@ -210,8 +212,8 @@ struct TodayView: View {
             .contentMargins(.bottom, 90, for: .scrollContent)
             // On the list, not the rows: a row carried to the top becomes the Up Next card,
             // and a gesture on the row could be torn down with it mid-drag.
-            .modifier(TaskReorderPress.Attach(onPress: reorderPress))
-            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { listFrame = $0 }
+            .modifier(TaskReorderPress.Attach(canBegin: { liftableIndex(at: $0) != nil }, onPress: reorderPress))
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { listBox.frame = $0 }
             .overlay(alignment: .topLeading) { liftedRow }
             .onChange(of: lastAddedID) { _, _ in
                 // Instantly, so adding doesn't set the rows sliding.
@@ -265,28 +267,69 @@ struct TodayView: View {
     }
 
     /// Hold a task, then drag it. A quick swipe still scrolls the list or turns the page.
-    private func reorderPress(_ phase: TaskReorderPress.Phase, at point: CGPoint) {
+    private func reorderPress(_ phase: TaskReorderPress.Phase, _ carry: TaskReorderPress.Carry) {
         switch phase {
-        case .began: liftTask(at: point)
-        case .moved: trackDrag(to: point)
+        case .began: liftTask(at: carry.point, scroll: carry.scroll)
+        case .moved: trackDrag(carry)
         case .ended: finishDrag()
         }
     }
 
-    private func liftTask(at point: CGPoint) {
-        // The task under the finger; none on Gazza or the add row.
-        guard drag == nil, editingID == nil, !drafting,
-              let from = store.tasks.firstIndex(where: { rowFrames[$0.id]?.contains(point) == true }),
-              !finisher.striking.contains(store.tasks[from].id) else { return }
-        // Screen frames, and the list holds still while carrying, so no offset to track.
+    /// The task under the finger that can be lifted; none on Gazza or the add row.
+    private func liftableIndex(at point: CGPoint) -> Int? {
+        guard drag == nil, editingID == nil, !drafting, listBox.frame.contains(point) else { return nil }
+        // The rows' frames on screen, which TaskRow keeps for the finishing flight.
+        let frames = finisher.frameBook.frames
+        guard let index = store.tasks.firstIndex(where: { frames[$0.id]?.contains(point) == true }),
+              !finisher.striking.contains(store.tasks[index].id) else { return nil }
+        return index
+    }
+
+    private func liftTask(at point: CGPoint, scroll: CGFloat) {
+        guard let from = liftableIndex(at: point),
+              let lifted = finisher.frameBook.frames[store.tasks[from].id] else { return }
         dragStartY = point.y
-        drag = RowDrag(id: store.tasks[from].id, from: from, frames: rowFrames, stackTop: 0)
+        dragPointY = point.y
+        dragScroll = scroll
+        drag = RowDrag(id: store.tasks[from].id, from: from,
+                       frames: Self.stackedFrames(of: store.tasks, measured: finisher.frameBook.frames,
+                                                  lining: from, upWith: lifted),
+                       stackTop: scroll)
         if hapticsOn { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
     }
 
-    private func trackDrag(to point: CGPoint) {
+    /// Every task's frame on screen as the list lays them out, lined up on the lifted row.
+    /// Built from the rows' heights rather than their last places on screen: a row scrolled
+    /// out of sight stops reporting where it is, and the list can scroll to it mid-drag.
+    static func stackedFrames(of tasks: [TaskItem], measured: [UUID: CGRect],
+                              lining index: Int, upWith lifted: CGRect) -> [UUID: CGRect] {
+        var tops: [CGFloat] = []
+        var heights: [CGFloat] = []
+        var y: CGFloat = 0
+        for (i, task) in tasks.enumerated() {
+            // Up Next is a card at least 102pt tall, with 14pt under it.
+            let height = i == 0 ? max(measured[task.id]?.height ?? 0, 102) : (measured[task.id]?.height ?? 45)
+            tops.append(y)
+            heights.append(height)
+            y += height + (i == 0 ? 14 : 0)
+        }
+        let shift = lifted.minY - tops[index]
+        var frames: [UUID: CGRect] = [:]
+        for (i, task) in tasks.enumerated() {
+            frames[task.id] = CGRect(x: lifted.minX, y: tops[i] + shift, width: lifted.width, height: heights[i])
+        }
+        return frames
+    }
+
+    private func trackDrag(_ carry: TaskReorderPress.Carry) {
         guard var current = drag, !current.settling else { return }
-        if current.track(point.y - dragStartY, order: store.tasks.map(\.id)) {
+        // The way through the list: the aim's own movement plus however far the list has
+        // scrolled under it since the lift.
+        let moved = current.track(carry.aimY - dragStartY + carry.scroll - current.stackTop,
+                                  order: store.tasks.map(\.id))
+        dragPointY = carry.point.y
+        dragScroll = carry.scroll
+        if moved {
             if hapticsOn { UISelectionFeedbackGenerator().selectionChanged() }
             withAnimation(.snappy(duration: 0.2)) { drag = current }
         } else {
@@ -297,7 +340,8 @@ struct TodayView: View {
     /// Settle the lifted task into the placeholder, then commit the move.
     private func finishDrag() {
         guard var current = drag, !current.settling else { return }
-        current.settle(into: rowFrames[current.id], stackTop: 0)
+        // The placeholder's frame on screen now: it's in view, by the finger.
+        current.settle(into: finisher.frameBook.frames[current.id], stackTop: dragScroll)
         withAnimation(.snappy(duration: 0.18)) {
             drag = current
         } completion: {
@@ -321,10 +365,15 @@ struct TodayView: View {
     private var liftedRow: some View {
         if let drag, let task = store.tasks.first(where: { $0.id == drag.id }),
            let start = drag.frames[drag.id] {
-            // Centred on the finger's track, so it grows and shrinks about the middle; kept
+            // Centred on the finger, so it grows and shrinks about the middle; kept
             // inside the list.
-            let half = start.height / 2
-            let y = min(max(drag.centre(stackTop: 0), listFrame.minY + half), listFrame.maxY - half)
+            let listFrame = listBox.frame
+            // Over the top slot it's as tall as the Up Next card.
+            let card = store.tasks.first.flatMap { drag.frames[$0.id]?.height } ?? start.height
+            let half = (drag.to == 0 ? max(start.height, card) : start.height) / 2
+            // Under the finger; once let go, gliding into its slot.
+            let middle = drag.settling ? drag.centre(stackTop: dragScroll) : start.midY + dragPointY - dragStartY
+            let y = min(max(middle, listFrame.minY + half), listFrame.maxY - half)
             LiftedTaskSlip(task: task, upNext: drag.to == 0, width: start.width)
                 .position(x: start.midX - listFrame.minX, y: y - listFrame.minY)
                 .allowsHitTesting(false)

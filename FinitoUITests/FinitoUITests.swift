@@ -113,6 +113,33 @@ final class FinitoUITests: XCTestCase {
         XCTAssertNotEqual(app.buttons["complete-Call Mom"].value as? String, "Up next")
     }
 
+    /// In a long list scrolled to the bottom, a task held at the top edge scrolls the list up
+    /// by itself until it can land on Up Next.
+    func testDraggingToTheTopEdgeScrollsUpToUpNext() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FinitoDemo", "-FinitoLong"]
+        app.launch()
+
+        XCTAssertTrue(app.buttons["complete-Call Mom"].waitForExistence(timeout: 5))
+        let last = app.buttons["complete-Errand 14"]
+        for _ in 0..<4 where !last.isHittable { app.swipeUp() }
+        XCTAssertTrue(last.isHittable)
+        XCTAssertFalse(app.buttons["complete-Call Mom"].isHittable)
+
+        let start = last.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .withOffset(CGVector(dx: 120, dy: 0))
+        // Just inside the top of the list, under the header.
+        let wordmark = app.descendants(matching: .any)["finitoWordmark"]
+        let topEdge = wordmark.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1))
+            .withOffset(CGVector(dx: 150, dy: 30))
+        start.press(forDuration: 0.8, thenDragTo: topEdge, withVelocity: 600, thenHoldForDuration: 4)
+
+        let moved = NSPredicate(format: "value == %@", "Up next")
+        expectation(for: moved, evaluatedWith: app.buttons["complete-Errand 14"])
+        waitForExpectations(timeout: 3)
+        XCTAssertNotEqual(app.buttons["complete-Call Mom"].value as? String, "Up next")
+    }
+
     func testFinishUndoClearAndReopenTray() {
         let app = XCUIApplication()
         // Keep each Undo slip up until tapped or replaced: on CI a single element query can
