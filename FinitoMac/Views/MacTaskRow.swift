@@ -19,6 +19,9 @@ struct MacTaskRow: View {
     /// Drawn on the slip being dragged: a grip instead of the trash, and no paper of its own
     /// (the slip draws that, so it can stretch between a row and the card).
     var lifted = false
+    /// While a task is carried, the rows reorder under the pointer: the tape waits for the
+    /// drop, rather than rolling onto a card that is only a preview.
+    var tapeHeld = false
     @State private var draft = ""
     @State private var hovering = false
     @State private var holdingDelete = false
@@ -64,7 +67,7 @@ struct MacTaskRow: View {
     @ViewBuilder
     private var upNext: some View {
         if lifted { upNextContent } else {
-            upNextContent.notebookCard(tapeRoll: task.id)
+            upNextContent.notebookCard(tapeRoll: tapeHeld ? nil : task.id)
         }
     }
 

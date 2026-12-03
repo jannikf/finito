@@ -260,7 +260,8 @@ struct MacTodayView: View {
                 finisher.gazza.respond(to: .reordered, open: store.tasks.count, done: store.filedToday.count)
             },
             onDeleteHold: { holdingDeleteID = $0 ? task.id : nil },
-            showsDivider: showsDivider
+            showsDivider: showsDivider,
+            tapeHeld: drag != nil
         )
     }
 

@@ -432,7 +432,8 @@ struct TodayView: View {
             },
             focus: $focusedTask,
             handingOver: $handingOver,
-            showsDivider: index > 0 && index < store.tasks.count - 1
+            showsDivider: index > 0 && index < store.tasks.count - 1,
+            tapeHeld: drag != nil
         )
         .accessibilityAction(named: "Move to Up Next") {
             guard let from = store.tasks.firstIndex(where: { $0.id == task.id }), from > 0 else { return }

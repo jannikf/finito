@@ -28,6 +28,9 @@ struct TaskRow: View {
     /// Drawn on the slip being dragged: a grip at the end, and no paper or rule of its own
     /// (the slip draws the paper, so it can stretch between a row and the card).
     var lifted = false
+    /// While a task is carried, the list reorders under the finger: the tape waits for the
+    /// drop, rather than rolling onto a card that is only a preview.
+    var tapeHeld = false
     @Environment(\.taskSlide) private var taskSlide
     private var isEditing: Bool { editingID == task.id }
     private var showsEditor: Bool { isEditing || handingOver.wrappedValue == task.id }
@@ -69,7 +72,7 @@ struct TaskRow: View {
         // Swiping to remove slides the task along inside the card; the paper stays put.
         .offset(x: taskSlide)
         .clipShape(Rectangle())
-        .modifier(CardPaper(drawn: !lifted, tape: task.id))
+        .modifier(CardPaper(drawn: !lifted, tape: tapeHeld ? nil : task.id))
     }
 
     private var row: some View {
