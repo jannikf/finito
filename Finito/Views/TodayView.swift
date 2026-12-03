@@ -46,6 +46,8 @@ struct TodayView: View {
     static let doneRoom: CGFloat = 76
     /// How far above the screen's bottom edge the tasks start fading into the paper.
     static let bottomFade: CGFloat = 56
+    /// How far below the header the tasks fade in as they scroll up from under it.
+    static let topFade: CGFloat = 28
     /// The screen's safe area (status bar, home indicator; not the keyboard), measured
     /// outside the pager, which doesn't pass it on to its pages reliably.
     @State private var screenInsets = EdgeInsets()
@@ -246,9 +248,12 @@ struct TodayView: View {
             .environment(\.defaultMinListRowHeight, 0)
             .contentMargins(.bottom, 90, for: .scrollContent)
             // Tasks scroll on under the home indicator to the screen's edge, fading into the
-            // paper on the way rather than stopping at a hard line.
+            // paper on the way rather than stopping at a hard line; at the top they fade out
+            // under the header the same way. At rest nothing sits in the top fade.
             .mask {
                 VStack(spacing: 0) {
+                    LinearGradient(colors: [.black.opacity(0), .black], startPoint: .top, endPoint: .bottom)
+                        .frame(height: Self.topFade)
                     Color.black
                     LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
                         // Not while typing: the list then ends at the keyboard, right under
