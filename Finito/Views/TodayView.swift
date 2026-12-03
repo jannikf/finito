@@ -617,7 +617,9 @@ struct TodayView: View {
             .padding(.leading, card ? 6 : 4)
         }
         .padding(.trailing, card ? 18 : 0)
-        .padding(.vertical, card ? 19 : 0)
+        // As the Up Next card pads its task, so the words stay put as the task is saved.
+        .padding(.top, card ? 17 : 0)
+        .padding(.bottom, card ? 22 : 0)
         .frame(minHeight: card ? 102 : 45)
         .notebookCard(shown: card, tapeRoll: card ? TapeRoll.draft : nil)
         .transition(.opacity)

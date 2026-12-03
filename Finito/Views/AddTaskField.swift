@@ -53,14 +53,12 @@ struct AddTaskField: UIViewRepresentable {
         NSAttributedString(string: placeholder, attributes: [.font: font, .foregroundColor: UIColor.placeholderText])
     }
 
-    /// One height whether empty or not: UIKit measures an empty field by its placeholder,
-    /// a little shorter, so the row grew as the first letter went in.
+    /// One line of the font, as tall as the title the row turns into, whether the field is
+    /// empty or not. UIKit's own measure was shorter while empty (so the row grew with the
+    /// first letter) and taller than the title with text (so the words moved up on saving).
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextField, context: Context) -> CGSize? {
-        let saved = uiView.text
-        if saved?.isEmpty ?? true { uiView.text = "Hg" }
-        let height = uiView.intrinsicContentSize.height
-        uiView.text = saved
-        return CGSize(width: proposal.width ?? uiView.intrinsicContentSize.width, height: height)
+        let font = uiView.font ?? self.font
+        return CGSize(width: proposal.width ?? uiView.intrinsicContentSize.width, height: font.lineHeight)
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(onSubmit: onSubmit, onClose: onClose) }
