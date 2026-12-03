@@ -34,10 +34,18 @@ struct NotebookTape: View {
     }
 
     private func consider(_ key: AnyHashable?) {
-        guard TapeRoll.shouldRoll(for: key), !reduceMotion else { return }
-        laid = 0
-        // Once the card before has faded out, so its tape doesn't hide the new one going on.
-        withAnimation(.timingCurve(0.3, 0.6, 0.35, 1, duration: 0.55).delay(0.35)) { laid = 1 }
+        guard !reduceMotion, let elapsed = TapeRoll.rollElapsed(for: key) else { return }
+        // The same card can be built more than once as it appears; each copy picks the roll
+        // up where it has got to, so a later copy doesn't show the tape already on.
+        let wait = TapeRoll.delay - elapsed
+        if wait > 0 {
+            laid = 0
+            withAnimation(.timingCurve(0.3, 0.6, 0.35, 1, duration: TapeRoll.duration).delay(wait)) { laid = 1 }
+        } else {
+            let done = min(1, -wait / TapeRoll.duration)
+            laid = done
+            withAnimation(.easeOut(duration: TapeRoll.duration * (1 - done))) { laid = 1 }
+        }
     }
 }
 
@@ -48,18 +56,33 @@ enum TapeRoll {
     /// The empty card the first task is typed onto.
     static let draft: AnyHashable = "draft"
 
-    private static var last: AnyHashable?
-    private static let started = Date()
+    /// Waits for the card before to fade out, so its tape doesn't hide the new one going on.
+    static let delay: TimeInterval = 0.35
+    static let duration: TimeInterval = 0.55
 
-    static func shouldRoll(for key: AnyHashable?) -> Bool {
-        guard let key, key != last else { return false }
+    private static var last: AnyHashable?
+    /// When the tape began going onto `last`; nil when it went on without a roll.
+    private static var rollStarted: Date?
+
+    /// How far into its roll the tape on this card is, or nil if it should simply be on.
+    static func rollElapsed(for key: AnyHashable?) -> TimeInterval? {
+        guard let key else { return nil }
+        if key == last {
+            guard let rollStarted else { return nil }
+            let elapsed = Date().timeIntervalSince(rollStarted)
+            return elapsed < delay + duration ? elapsed : nil
+        }
         let previous = last
         last = key
-        // Opening the app: the tape is already on.
-        if previous == nil && Date().timeIntervalSince(started) < 1.5 { return false }
-        // The first task typed on the draft card becomes the card's task: same tape.
-        if previous == draft { return false }
-        return true
+        // The first task typed on the draft card becomes the card's task: same tape, still
+        // going on if it hadn't finished.
+        if previous == draft { return rollElapsed(for: key) }
+        rollStarted = nil
+        // The first card since the app opened was already there, tape on, unless it is the
+        // empty card + just brought out.
+        if previous == nil && key != draft { return nil }
+        rollStarted = Date()
+        return 0
     }
 }
 
