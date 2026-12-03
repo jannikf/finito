@@ -10,6 +10,17 @@ struct TodayView: View {
 
     @State private var finisher = Finisher()
     @State private var editingID: UUID?
+    @FocusState private var focusedTask: UUID?
+    @State private var handingOver: UUID?
+    /// Drives Done's place, so it rides up and down with the keyboard.
+    @State private var keyboardUp = false
+    /// Room under the list's last row for Done and the keyboard, which the list runs on
+    /// under. It goes only once the list has glided back down after the keyboard.
+    @State private var listRoom: CGFloat = 0
+    @State private var keyboardHeight: CGFloat = 0
+    /// The same, eased along with the keyboard, for Done riding on it.
+    @State private var keyboardRise: CGFloat = 0
+    @State private var listHandle = ListHandle()
     @State private var lastAddedID: UUID?
 
     @State private var showSettings = false
@@ -72,7 +83,10 @@ struct TodayView: View {
                 todayPage
                     .padding(.top, screenInsets.top)
                     .background { PagerEdgesStayPut() }
-                    .ignoresSafeArea(.container)
+                    // The keyboard too: shrinking the page for it at once cut the list off
+                    // above the keyboard while it was still rising. Done and the list make
+                    // room for it themselves, in step with it.
+                    .ignoresSafeArea([.container, .keyboard])
                     .tag(Page.today)
                 CompletedTasksView(onToday: { withAnimation(.snappy) { page = .today } },
                                    onOpenDay: { openDay = $0 },
@@ -85,8 +99,9 @@ struct TodayView: View {
             .tabViewStyle(.page(indexDisplayMode: .never))
             // The pages can only reach the screen's bottom edge if the pager does. It fills the
             // whole screen (extended at the bottom alone, it centres its pages and lifts them),
-            // and each page gets the safe area back above.
-            .ignoresSafeArea(.container)
+            // and each page gets the safe area back above. Nor does it shrink for the keyboard:
+            // the Today page makes room for that itself.
+            .ignoresSafeArea([.container, .keyboard])
             .background {
                 GeometryReader { screen in
                     Color.clear.onAppear { screenInsets = screen.safeAreaInsets }
@@ -131,7 +146,7 @@ struct TodayView: View {
                         PlusDoneButton(isDone: drafting || editingID != nil, onAdd: startDraft, onDone: endTyping)
                             .padding(.trailing, 22)
                             // Resting on the home indicator's line, or 14 above the keyboard.
-                            .padding(.bottom, keyboardBox.frame.height > 0 ? 14 : screenInsets.bottom)
+                            .padding(.bottom, keyboardUp ? keyboardRise + 14 : screenInsets.bottom)
                     }
             }
             .overlay(alignment: .top) {
@@ -247,11 +262,13 @@ struct TodayView: View {
             .scrollDismissesKeyboard(.interactively)
             .environment(\.defaultMinListRowHeight, 0)
             .contentMargins(.bottom, 90, for: .scrollContent)
-            // While typing, Done stands over the bottom of the list. The inset keeps the field
-            // being typed in, new or renamed, above it rather than under it.
+            // While typing, Done stands over the bottom of the list, just above the keyboard.
+            // The inset keeps the field being typed in, new or renamed, above both. The list
+            // itself runs on under the keyboard rather than shrinking out of its way at once,
+            // which left bare paper above the keyboard as it rose.
             // Inside the edge-reaching below, or the list would ignore this room as well.
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if drafting || editingID != nil { Color.clear.frame(height: Self.doneRoom) }
+                Color.clear.frame(height: max(listRoom, drafting || editingID != nil ? Self.doneRoom : 0))
             }
             // Tasks scroll on under the home indicator to the screen's edge, fading into the
             // paper on the way rather than stopping at a hard line; at the top they fade out
@@ -267,12 +284,12 @@ struct TodayView: View {
                         .frame(height: drafting || editingID != nil ? 0 : Self.bottomFade)
                 }
             }
-            .ignoresSafeArea(.container, edges: .bottom)
+            .ignoresSafeArea([.container, .keyboard], edges: .bottom)
             // On the list, not the rows: a row carried to the top becomes the Up Next card,
             // and a gesture on the row could be torn down with it mid-drag.
             .modifier(TaskReorderPress.Attach(canBegin: { liftableIndex(at: $0) != nil }, onPress: reorderPress))
             .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { listBox.frame = $0 }
-            .background { PagerSwipeGuard() }
+            .background { PagerSwipeGuard(handle: listHandle) }
             .overlay(alignment: .topLeading) { liftedRow }
             // After the row has moved, and only if it has gone under the keyboard or Done.
             // Scrolling every time snapped the header up even with room to spare.
@@ -284,16 +301,85 @@ struct TodayView: View {
                 DispatchQueue.main.async { revealDraft(proxy) }
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
-                keyboardBox.frame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .zero
+                let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .zero
+                let screen = listHandle.list?.window?.bounds.height ?? .greatestFiniteMagnitude
+                let up = end.height > 0 && end.minY < screen
+                keyboardBox.frame = up ? end : .zero
+                // The room under the list is empty, so it changes at once; animating it fought
+                // the lift below. Done rides along with the keyboard.
+                var still = Transaction()
+                still.disablesAnimations = true
+                withTransaction(still) {
+                    keyboardHeight = up ? end.height : 0
+                    if up { listRoom = Self.doneRoom + end.height }
+                }
+                if !up { settleList() }
+                if up != keyboardUp || keyboardRise != keyboardHeight {
+                    withAnimation(KeyboardMotion.animation) {
+                        keyboardUp = up
+                        keyboardRise = keyboardHeight
+                    }
+                }
+                // Lift the row being typed in as the keyboard rises, in step with it, rather
+                // than waiting for the keyboard to land and scrolling after.
+                if up { liftTypingRow(above: end.minY) }
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
                 keyboardBox.frame = .zero
+                var still = Transaction()
+                still.disablesAnimations = true
+                withTransaction(still) { keyboardHeight = 0 }
+                settleList()
+                withAnimation(KeyboardMotion.animation) {
+                    keyboardUp = false
+                    keyboardRise = 0
+                }
+            }
+            // Moving to another task with the keyboard already up: no keyboard news comes,
+            // so lift it here if it sits under Done.
+            .onChange(of: editingID) { _, id in
+                guard id != nil, keyboardBox.frame.height > 0 else { return }
+                DispatchQueue.main.async { liftTypingRow(above: keyboardBox.frame.minY) }
             }
             // The keyboard arrives after the row; keep the row in view above it.
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
                 revealDraft(proxy)
             }
         }
+    }
+
+    /// With the keyboard going, glides the list down to where it can rest without the room
+    /// kept for the keyboard, then lets that room go. Dropping it at once snapped the list.
+    private func settleList() {
+        guard listRoom > 0 else { return }
+        let room = listRoom
+        if let list = listHandle.list {
+            let insets = list.adjustedContentInset
+            let lowest = max(-insets.top, list.contentSize.height + insets.bottom - room - list.bounds.height)
+            if list.contentOffset.y > lowest {
+                list.setContentOffset(CGPoint(x: list.contentOffset.x, y: lowest), animated: true)
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            guard keyboardHeight == 0 else { return }
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) { listRoom = 0 }
+        }
+    }
+
+    /// Scrolls the list just enough that the row being typed in, new or renamed, clears Done
+    /// standing over the keyboard whose top is at `top`.
+    private func liftTypingRow(above top: CGFloat) {
+        let row = drafting ? draftBox.frame : editingID.flatMap { finisher.frameBook.frames[$0] } ?? .zero
+        guard let list = listHandle.list, row != .zero else { return }
+        let lift = row.maxY - (top - Self.doneRoom)
+        guard lift > 0 else { return }
+        // UIKit's own animated scroll: animating the offset by hand laid the rows out for
+        // the end before the move, blanking the list for a frame.
+        var offset = list.contentOffset
+        offset.y += lift
+        list.setContentOffset(offset, animated: true)
     }
 
     /// Glides the typing row up above the keyboard and Done when it would sit under them,
@@ -327,6 +413,8 @@ struct TodayView: View {
                     finisher.gazza.respond(to: .edited, open: store.tasks.count, done: store.filedToday.count)
                 }
             },
+            focus: $focusedTask,
+            handingOver: $handingOver,
             showsDivider: index > 0 && index < store.tasks.count - 1
         )
         .accessibilityAction(named: "Move to Up Next") {

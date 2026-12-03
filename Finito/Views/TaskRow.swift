@@ -14,6 +14,12 @@ struct TaskRow: View {
     @Binding var editingID: UUID?
     var onComplete: () -> Void
     var onRename: (String) -> Void
+    /// The list's shared focus. Moving straight from one task to another hands it over in
+    /// one go, so the keyboard stays up instead of dropping and coming back.
+    var focus: FocusState<UUID?>.Binding? = nil
+    /// The task just left for another: its field stays until the new one has the keyboard,
+    /// as the keyboard drops for a moment when no field holds it.
+    var handingOver: Binding<UUID?> = .constant(nil)
 
     @State private var draft = ""
     @FocusState private var focused: Bool
@@ -24,6 +30,7 @@ struct TaskRow: View {
     var lifted = false
     @Environment(\.taskSlide) private var taskSlide
     private var isEditing: Bool { editingID == task.id }
+    private var showsEditor: Bool { isEditing || handingOver.wrappedValue == task.id }
     private var titleFont: Font { isFirst ? Theme.text(24, .semibold) : Theme.text(17, .medium) }
     /// The same as the title, so a renamed task doesn't change size when it's saved.
     private var editorFont: Font { titleFont }
@@ -49,7 +56,7 @@ struct TaskRow: View {
                 .padding(.leading, RowMetrics.checkCentre - 22)
             VStack(alignment: .leading, spacing: 8) {
                 UpNextLabel()
-                if isEditing { editor } else { titleText }
+                if showsEditor { editor } else { titleText }
             }
             .padding(.leading, 6)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -70,7 +77,7 @@ struct TaskRow: View {
             completeButton(size: 20)
                 .padding(.leading, RowMetrics.checkCentre - 22)
             Group {
-                if isEditing { editor } else { titleText }
+                if showsEditor { editor } else { titleText }
             }
             .padding(.leading, 4)
             .padding(.vertical, 10)
@@ -126,8 +133,10 @@ struct TaskRow: View {
             .contentShape(Rectangle())
             .onTapGesture {
                 guard !isStruck else { return }
+                if let current = editingID, current != task.id { handingOver.wrappedValue = current }
                 draft = task.title
                 editingID = task.id
+                takeFocus()
             }
             .accessibilityValue(isFirst ? "Up next" : "")
             .accessibilityHint("Tap to edit")
@@ -140,7 +149,7 @@ struct TaskRow: View {
             .font(editorFont)
             .foregroundStyle(Theme.ink)
             .tint(Theme.accent)
-            .focused($focused)
+            .modifier(EditorFocus(focus: focus, local: $focused, id: task.id))
             .submitLabel(.done)
             .onSubmit(commit)
             // The outline is drawn out into the row's own spacing rather than padding the
@@ -160,16 +169,39 @@ struct TaskRow: View {
                     commit()
                 }
             }
-            .onAppear { focused = true }
-            .onChange(of: focused) { _, isFocused in
+            .onAppear { takeFocus() }
+            .onChange(of: hasFocus) { _, isFocused in
                 if !isFocused { commit() }
             }
+            // Tapping another task moves the editing on before this field hears it lost focus.
+            .onDisappear { onRename(draft) }
     }
 
+    private var hasFocus: Bool {
+        if let focus { return focus.wrappedValue == task.id }
+        return focused
+    }
+
+    private func takeFocus() {
+        if let focus { focus.wrappedValue = task.id } else { focused = true }
+    }
+
+    /// Saves what was typed (an unchanged or empty title is left alone by the store), and
+    /// ends the editing unless it has already moved on to another task.
     private func commit() {
-        guard isEditing else { return }
         onRename(draft)
-        editingID = nil
+        if isEditing { editingID = nil }
+        if handingOver.wrappedValue == task.id { handingOver.wrappedValue = nil }
+    }
+}
+
+/// The list's shared focus when there is one; the slip being carried has its own.
+private struct EditorFocus: ViewModifier {
+    let focus: FocusState<UUID?>.Binding?
+    let local: FocusState<Bool>.Binding
+    let id: UUID
+    func body(content: Content) -> some View {
+        if let focus { content.focused(focus, equals: id) } else { content.focused(local) }
     }
 }
 

@@ -7,14 +7,19 @@ import UIKit.UIGestureRecognizerSubclass
 /// a task, the page's swipe is switched off, so the task's own swipe gets the gesture.
 /// A swipe anywhere else, on the header or Gazza, still turns the page.
 struct PagerSwipeGuard: UIViewRepresentable {
-    func makeUIView(context: Context) -> Probe { Probe() }
+    /// Told which list it found, for scrolling it in step with the keyboard.
+    var handle: ListHandle? = nil
+
+    func makeUIView(context: Context) -> Probe { Probe(handle: handle) }
     func updateUIView(_ uiView: Probe, context: Context) {}
 
     final class Probe: UIView {
         private var installed = false
+        private let handle: ListHandle?
 
-        override init(frame: CGRect) {
-            super.init(frame: frame)
+        init(handle: ListHandle?) {
+            self.handle = handle
+            super.init(frame: .zero)
             isUserInteractionEnabled = false
         }
 
@@ -29,6 +34,7 @@ struct PagerSwipeGuard: UIViewRepresentable {
 
         private func install() {
             guard !installed, let list = nearestList() else { return }
+            handle?.list = list
             var view = list.superview
             while let v = view, !((v as? UIScrollView)?.isPagingEnabled ?? false) { view = v.superview }
             guard let pager = view as? UIScrollView else { return }
@@ -120,4 +126,16 @@ struct PagerEdgesStayPut: UIViewRepresentable {
             }
         }
     }
+}
+
+/// The task list's own scroll view, found by `PagerSwipeGuard`.
+@MainActor
+final class ListHandle {
+    weak var list: UICollectionView?
+}
+
+/// The keyboard's own movement, so things riding on it keep pace.
+enum KeyboardMotion {
+    /// The spring the keyboard slides on, as near as SwiftUI can match it.
+    static let animation = Animation.interpolatingSpring(mass: 3, stiffness: 1000, damping: 500)
 }
