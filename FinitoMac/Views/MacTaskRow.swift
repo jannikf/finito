@@ -133,18 +133,9 @@ struct MacTaskRow: View {
     }
 
     private func completeButton(size: CGFloat) -> some View {
-        Button(action: onComplete) {
-            SketchCheck(size: size, done: isStruck, highlighted: hovering && !isStruck && !lifted)
-                // A little pop as the tick goes in.
-                .scaleEffect(isStruck ? 1.15 : 1)
-                .animation(.spring(response: 0.22, dampingFraction: 0.45), value: isStruck)
-                .frame(width: size + 8, height: size + 8)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help("Mark as done")
-        .accessibilityLabel("Complete \(task.title)")
-        .accessibilityValue(isFirst ? "Up next" : "")
+        HoldCheck(size: size, isStruck: isStruck, title: task.title, isUpNext: isFirst,
+                  onComplete: onComplete, box: size + 8, highlighted: hovering && !isStruck && !lifted)
+            .help("Hold to mark as done")
     }
 
     /// The title always sets the row's height; while editing, the field sits on top of it in

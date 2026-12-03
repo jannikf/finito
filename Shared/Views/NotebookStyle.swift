@@ -64,6 +64,15 @@ enum TapeRoll {
     /// When the tape began going onto `last`; nil when it went on without a roll.
     private static var rollStarted: Date?
 
+    /// The next card to appear is new, not one that was there already: its tape rolls on
+    /// even if it is the first card since the app opened (the first task, typed on the Mac).
+    static func rollNext() {
+        last = fresh
+        rollStarted = nil
+    }
+
+    private static let fresh: AnyHashable = "fresh"
+
     /// How far into its roll the tape on this card is, or nil if it should simply be on.
     static func rollElapsed(for key: AnyHashable?) -> TimeInterval? {
         guard let key else { return nil }

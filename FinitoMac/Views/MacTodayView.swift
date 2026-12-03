@@ -185,6 +185,17 @@ struct MacTodayView: View {
                 }
             }
             .scrollIndicators(.never)
+            // Tasks fade into the paper at the panel's foot and under the header, as on
+            // iPhone, rather than stopping at a hard line. At rest nothing sits in the fades.
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.black.opacity(0), .black], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 28)
+                    Color.black
+                    LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 56)
+                }
+            }
             .defaultScrollAnchor(.top)
             .coordinateSpace(.named(Self.scrollSpace))
             .onChange(of: lastAddedID) { _, _ in
@@ -361,6 +372,8 @@ struct MacTodayView: View {
         // no animation, so nothing seems to slide or fade.
         var still = Transaction()
         still.disablesAnimations = true
+        // The first task on an empty list gets its Up Next card, taped on as it appears.
+        if store.tasks.isEmpty { TapeRoll.rollNext() }
         withTransaction(still) {
             draft = ""
             if let task = store.add(text) {
@@ -405,7 +418,11 @@ struct MacTodayView: View {
                           let from = store.tasks.firstIndex(where: {
                               rowFrames[$0.id]?.contains(startInStack(value.startLocation)) == true
                           }),
-                          !finisher.striking.contains(store.tasks[from].id) else { return }
+                          !finisher.striking.contains(store.tasks[from].id),
+                          let row = rowFrames[store.tasks[from].id],
+                          // Holding the circle finishes the task; only the rest of the row
+                          // picks it up.
+                          startInStack(value.startLocation).x > row.minX + 47 else { return }
                     drag = RowDrag(id: store.tasks[from].id, from: from, frames: rowFrames,
                                    stackTop: stackOrigin.y)
                 }

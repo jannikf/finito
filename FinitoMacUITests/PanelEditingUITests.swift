@@ -70,16 +70,16 @@ final class PanelEditingUITests: XCTestCase {
         let app = launch()
         let complete = app.buttons["Complete Book a haircut"]
         XCTAssertTrue(complete.waitForExistence(timeout: 5))
-        complete.click()
+        complete.press(forDuration: 1)
         XCTAssertTrue(app.descendants(matching: .any)["Completed tasks, 4 completed today"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["Do laundry"].exists, "the list stays on screen")
         XCTAssertTrue(app.buttons["addTaskButton"].exists, "Gazza never blocks the controls")
         app.terminate()
     }
 
-    /// Return keeps an empty row for the next task. Clicking a task's circle straight after
-    /// must finish it the first time, even though that click also ends typing.
-    func testFirstClickFinishesATaskJustAdded() throws {
+    /// Return keeps an empty row for the next task. Holding a task's circle straight after
+    /// must finish it the first time, even though that press also ends typing.
+    func testFirstHoldFinishesATaskJustAdded() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-FinitoDemo", "-FinitoEmpty", "-FinitoShowPanel", "-panelPinned", "YES"]
         app.launch()
@@ -92,9 +92,9 @@ final class PanelEditingUITests: XCTestCase {
 
         let complete = app.buttons["Complete First task"]
         XCTAssertTrue(complete.waitForExistence(timeout: 2))
-        complete.click()
+        complete.press(forDuration: 1)
         XCTAssertTrue(app.descendants(matching: .any)["Completed tasks, 1 completed today"].waitForExistence(timeout: 3),
-                      "one click should finish the task")
+                      "one hold should finish the task")
         app.terminate()
     }
 
