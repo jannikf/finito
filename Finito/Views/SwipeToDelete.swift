@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// A quiet, explicit delete action shared by Up Next and regular rows. The task moves;
+/// A little theatrical delete action shared by Up Next and regular rows. The task moves;
 /// Gazza's legs and the ruled lines remain on the page. A full swipe still deletes directly.
 struct SwipeToDelete<Content: View>: View {
     let id: UUID
@@ -20,23 +20,28 @@ struct SwipeToDelete<Content: View>: View {
     private var deleteAt: CGFloat { width * 0.55 }
     private var revealWidth: CGFloat { min(card ? 88 : 72, width * 0.3) }
 
+    private var reveal: CGFloat { min(1, max(0, -offset / revealWidth)) }
+
     var body: some View {
         ZStack(alignment: .trailing) {
-            if offset < -1 && !deleting {
+            if offset < -1 {
                 Button(action: deleteTask) {
                     ZStack {
                         Pigment(shape: Circle(), color: Theme.pomodoro)
                         PencilStroke(shape: Circle(), opacity: 0.35, width: 0.8)
-                        SketchGlyph(kind: .trash, size: 23, color: Theme.ivory)
+                        TheatricalTrash(opening: reduceMotion ? 0 : min(1, max(0, (reveal - 0.3) / 0.7)))
+                            .frame(width: 25, height: 25)
                     }
                     .frame(width: 44, height: 44)
                     .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
+                .rotationEffect(.degrees(reduceMotion ? 0 : Double(-12 * (1 - reveal))))
+                .scaleEffect(reduceMotion ? 1 : (deleting ? 0.75 : 0.88 + 0.12 * reveal))
                 .padding(.trailing, card ? 14 : 8)
-                .opacity(min(1, max(0, -offset / 36)))
-                .allowsHitTesting(enabled && offset < -36)
-                .accessibilityHidden(offset >= -36)
+                .opacity(deleting ? 0 : min(1, max(0, -offset / 36)))
+                .allowsHitTesting(enabled && !deleting && offset < -36)
+                .accessibilityHidden(deleting || offset >= -36)
                 .accessibilityLabel("Delete task")
                 .accessibilityIdentifier("swipeDeleteButton")
             }
@@ -48,7 +53,8 @@ struct SwipeToDelete<Content: View>: View {
                             .accessibilityHidden(true)
                     }
                 }
-                .offset(x: offset)
+                .rotationEffect(.degrees(deleting && !reduceMotion ? -4 : 0), anchor: .leading)
+                .offset(x: offset, y: deleting && !reduceMotion ? -8 : 0)
         }
         .background {
             HorizontalCardPan(enabled: enabled && !deleting, isOpen: offset < -1, onPan: pan)
@@ -75,11 +81,13 @@ struct SwipeToDelete<Content: View>: View {
 
     private func deleteTask() {
         guard enabled && !deleting else { return }
-        deleting = true
         if revealedTask == id { revealedTask = nil }
         if hapticsOn { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
-        withAnimation(reduceMotion ? nil : .easeIn(duration: 0.12)) { offset = -width - 40 }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0 : 0.14)) { onDelete() }
+        withAnimation(reduceMotion ? nil : .easeIn(duration: 0.18)) {
+            deleting = true
+            offset = -width - 40
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0 : 0.20)) { onDelete() }
     }
 
     private func pan(_ phase: HorizontalCardPan.Phase, _ translation: CGFloat, _ velocity: CGFloat) {
@@ -100,6 +108,41 @@ struct SwipeToDelete<Content: View>: View {
         case .cancelled:
             settle(to: startingOffset)
         }
+    }
+}
+
+/// The same pencil outline as SketchGlyph.trash, split at the lid so the swipe
+/// opens it like a tiny stage prop. Motion follows the finger and reverses on cancel.
+private struct TheatricalTrash: View {
+    var opening: CGFloat
+
+    var body: some View {
+        ZStack {
+            Canvas { context, size in
+                var body = Path()
+                for points: [(CGFloat, CGFloat)] in [
+                    [(0.23, 0.29), (0.29, 0.90), (0.71, 0.87), (0.78, 0.28)],
+                    [(0.42, 0.39), (0.43, 0.72)],
+                    [(0.59, 0.39), (0.58, 0.72)]
+                ] {
+                    body.addLines(points.map { CGPoint(x: $0.0 * size.width, y: $0.1 * size.height) })
+                }
+                context.stroke(body, with: .color(Theme.ivory), style: StrokeStyle(lineWidth: 1.65, lineCap: .round, lineJoin: .round))
+            }
+            Canvas { context, size in
+                var lid = Path()
+                for points: [(CGFloat, CGFloat)] in [
+                    [(0.15, 0.26), (0.86, 0.25)],
+                    [(0.36, 0.23), (0.41, 0.11), (0.61, 0.12), (0.66, 0.23)]
+                ] {
+                    lid.addLines(points.map { CGPoint(x: $0.0 * size.width, y: $0.1 * size.height) })
+                }
+                context.stroke(lid, with: .color(Theme.ivory), style: StrokeStyle(lineWidth: 1.65, lineCap: .round, lineJoin: .round))
+            }
+            .rotationEffect(.degrees(Double(opening) * -32), anchor: UnitPoint(x: 0.15, y: 0.26))
+            .offset(y: -2 * opening)
+        }
+        .accessibilityHidden(true)
     }
 }
 
