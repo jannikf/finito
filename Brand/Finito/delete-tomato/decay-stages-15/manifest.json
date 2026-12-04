@@ -1,0 +1,155 @@
+{
+  "method": "15 distinct physical deterioration drawings; approved original ten plus five newly illustrated in-betweens",
+  "frames": [
+    {
+      "file": "tomato-01.png",
+      "stage": 1,
+      "label": "Fresh",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.0,
+      "originalStage": 1
+    },
+    {
+      "file": "tomato-02.png",
+      "stage": 2,
+      "label": "Softening",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.071429,
+      "originalStage": 2
+    },
+    {
+      "file": "tomato-03.png",
+      "stage": 3,
+      "label": "Bruised",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.142857,
+      "originalStage": 3
+    },
+    {
+      "file": "tomato-04.png",
+      "stage": 4,
+      "label": "Wrinkling",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.214286,
+      "insertedBetween": [
+        3,
+        4
+      ]
+    },
+    {
+      "file": "tomato-05.png",
+      "stage": 5,
+      "label": "Folding inward",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.285714,
+      "insertedBetween": [
+        3,
+        4
+      ]
+    },
+    {
+      "file": "tomato-06.png",
+      "stage": 6,
+      "label": "Buckling",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.357143,
+      "originalStage": 4
+    },
+    {
+      "file": "tomato-07.png",
+      "stage": 7,
+      "label": "First tear",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.428571,
+      "insertedBetween": [
+        4,
+        5
+      ]
+    },
+    {
+      "file": "tomato-08.png",
+      "stage": 8,
+      "label": "Splitting",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.5,
+      "originalStage": 5
+    },
+    {
+      "file": "tomato-09.png",
+      "stage": 9,
+      "label": "Tearing wider",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.571429,
+      "insertedBetween": [
+        5,
+        6
+      ]
+    },
+    {
+      "file": "tomato-10.png",
+      "stage": 10,
+      "label": "Burst open",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.642857,
+      "originalStage": 6
+    },
+    {
+      "file": "tomato-11.png",
+      "stage": 11,
+      "label": "Shell giving way",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.714286,
+      "insertedBetween": [
+        6,
+        7
+      ]
+    },
+    {
+      "file": "tomato-12.png",
+      "stage": 12,
+      "label": "Collapsing",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.785714,
+      "originalStage": 7
+    },
+    {
+      "file": "tomato-13.png",
+      "stage": 13,
+      "label": "Pulp heap",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.857143,
+      "originalStage": 8
+    },
+    {
+      "file": "tomato-14.png",
+      "stage": 14,
+      "label": "Breaking down",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.928571,
+      "originalStage": 9
+    },
+    {
+      "file": "tomato-15.png",
+      "stage": 15,
+      "label": "Mush",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 1.0,
+      "originalStage": 10
+    }
+  ]
+}

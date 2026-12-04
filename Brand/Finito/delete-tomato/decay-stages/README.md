@@ -1,5 +1,7 @@
 # Ten physical stages of tomato deterioration
 
+For smoother transitions, use the expanded 15-frame sequence in `../decay-stages-15`. It preserves these ten approved drawings and inserts five new illustrations.
+
 Use this set for the swipe animation. It replaces the earlier `stages` set, which used uniform growth and crossfades.
 
 Each numbered PNG is a separately illustrated, fully opaque physical state on a transparent 1254 × 1254 canvas:
