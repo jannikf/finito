@@ -20,6 +20,9 @@ struct TodayView: View {
     /// Room under the list's last row for Done and the keyboard, which the list runs on
     /// under. It goes only once the list has glided back down after the keyboard.
     @State private var listRoom: CGFloat = 0
+    /// The on-screen keyboard's height the last time it came up (a typical one to begin with),
+    /// so + can make room for it before it arrives.
+    @State private var lastKeyboardHeight: CGFloat = 336
     @State private var keyboardHeight: CGFloat = 0
     /// The same, eased along with the keyboard, for Done riding on it.
     @State private var keyboardRise: CGFloat = 0
@@ -66,6 +69,8 @@ struct TodayView: View {
     private var rowInset: CGFloat { inset - Self.listEdge }
     /// Done's height and the gap under it, kept clear of whatever is being typed.
     static let doneRoom: CGFloat = 76
+    /// Room kept between the row being typed in and Done above the keyboard.
+    static let typingClearance: CGFloat = 12
     /// How far above the screen's bottom edge the tasks start fading into the paper.
     static let bottomFade: CGFloat = 56
     /// How far below the header the tasks fade in as they scroll up from under it.
@@ -341,7 +346,10 @@ struct TodayView: View {
                 still.disablesAnimations = true
                 withTransaction(still) {
                     keyboardHeight = up ? end.height : 0
-                    if up { listRoom = Self.doneRoom + end.height }
+                    if up {
+                        listRoom = Self.doneRoom + end.height
+                        lastKeyboardHeight = end.height
+                    }
                 }
                 if !up { settleList() }
                 if up != keyboardUp || keyboardRise != keyboardHeight {
@@ -420,7 +428,9 @@ struct TodayView: View {
     private func liftTypingRow(above top: CGFloat) {
         let row = drafting ? draftBox.frame : editingID.flatMap { finisher.frameBook.frames[$0] } ?? .zero
         guard let list = listHandle.list, row != .zero else { return }
-        let lift = row.maxY - (top - Self.doneRoom)
+        // The same clearance `revealDraft` asks for, so its check after the keyboard lands
+        // finds nothing left to do; short of it, it scrolled again and the list jumped.
+        let lift = row.maxY + Self.typingClearance - (top - Self.doneRoom)
         guard lift > 0 else { lowerTypingRow(); return }
         // UIKit's own animated scroll: animating the offset by hand laid the rows out for
         // the end before the move, blanking the list for a frame.
@@ -436,8 +446,15 @@ struct TodayView: View {
         let row = draftBox.frame
         var floor = listBox.frame.maxY
         if keyboardBox.frame.height > 0 { floor = min(floor, keyboardBox.frame.minY) }
-        guard row == .zero || row.maxY + 12 + Self.doneRoom > floor else { return }
-        withAnimation(.snappy) { proxy.scrollTo("draftEnd", anchor: .bottom) }
+        guard row == .zero || row.maxY + Self.typingClearance + Self.doneRoom > floor else { return }
+        // With the keyboard up, UIKit's own scroll, as the lift above: SwiftUI's scrollTo
+        // started from where it thought the list was, before the lift, so the list snapped
+        // back down and went up a second time.
+        if keyboardBox.frame.height > 0, row != .zero {
+            liftTypingRow(above: keyboardBox.frame.minY)
+        } else {
+            withAnimation(.snappy) { proxy.scrollTo("draftEnd", anchor: .bottom) }
+        }
     }
 
     private func remove(_ task: TaskItem) {
@@ -733,6 +750,13 @@ struct TodayView: View {
 
     private func startDraft() {
         if hapticsOn { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+        // Room for the keyboard before it comes. Made only once it had risen, the room
+        // reached the list after the lift had begun, and the list snapped back to the top.
+        if keyboardHeight == 0 {
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) { listRoom = max(listRoom, Self.doneRoom + lastKeyboardHeight) }
+        }
         draftNumber += 1
         withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8)) {
             drafting = true
@@ -750,6 +774,8 @@ struct TodayView: View {
             drafting = false
             draftAfter = nil
         }
+        // No on-screen keyboard came (a hardware one): the room made for it goes again.
+        if keyboardHeight == 0 { settleList() }
         // Nothing was added after all: Gazza's "more?!" has nothing left to be about.
         // Not when the list emptied by finishing: his applause stays.
         if store.tasks.isEmpty && !keepsReaction && !finishingLast.on { finisher.gazza.settle() }
