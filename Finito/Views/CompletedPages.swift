@@ -54,6 +54,13 @@ struct CompletedTasksView: View {
         SketchPage(title: "Completed", back: onToday, backTitle: "Today", headerID: "completedTasksHeader",
                    showsWordmark: false) {
             ScrollView {
+                if store.filedToday.isEmpty && store.tasks.isEmpty && store.earlierDays.isEmpty {
+                    CompletedEmptyState()
+                        .padding(.horizontal, sketchInset)
+                        // Centred on the page as a whole, not just the room under the title.
+                        .padding(.bottom, 160)
+                        .containerRelativeFrame(.vertical)
+                } else {
                 VStack(alignment: .leading, spacing: 0) {
                     CompletedOverview(count: store.filedToday.count)
                     if !store.filedToday.isEmpty {
@@ -99,6 +106,7 @@ struct CompletedTasksView: View {
                 }
                 .padding(.horizontal, sketchInset)
                 .padding(.bottom, 28)
+                }
             }
             .scrollIndicators(.hidden)
         }

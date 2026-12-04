@@ -41,6 +41,39 @@ struct CompletedOverview: View {
     }
 }
 
+/// The Completed page before anything has been finished, kept or filed: nothing else to show,
+/// so Gazza waits in the middle of the page at the size he has on an empty Today.
+struct CompletedEmptyState: View {
+    var compact = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            GazzaSpeech(text: "The reviews are not in yet.", size: compact ? 22 : 26,
+                        pointer: SpeechPointer(at: 0.62, to: CGSize(width: 44, height: 34), bow: -8))
+                .frame(width: compact ? 190 : 220)
+                // The line reaches a little way into the portrait, toward his beak.
+                .padding(.bottom, -14)
+                .zIndex(1)
+            ReferenceGazza(asset: "GazzaEmpty")
+                .frame(height: compact ? 210 : 260)
+            Text("Nothing completed yet")
+                .font(Theme.text(compact ? 25 : 28, .bold))
+                .foregroundStyle(Theme.ink)
+                .multilineTextAlignment(.center)
+                .padding(.top, 22)
+                .accessibilityIdentifier("completedTasksSummary")
+            Text("Your finished tasks will appear here.")
+                .font(Theme.text(compact ? 16 : 18))
+                .foregroundStyle(Theme.faded)
+                .multilineTextAlignment(.center)
+                .padding(.top, 12)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
+    }
+}
+
 /// The two most recent days are plain links; the complete archive is one tap further.
 struct EarlierSection: View {
     let days: [ArchiveDay]

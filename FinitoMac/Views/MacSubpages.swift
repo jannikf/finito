@@ -76,6 +76,12 @@ private struct CompletedTasksPage: View {
     var body: some View {
         let items = store.filedToday
         ScrollView {
+            if items.isEmpty && store.tasks.isEmpty && store.earlierDays.isEmpty {
+                CompletedEmptyState(compact: true)
+                    .padding(.horizontal, MacPage.inset)
+                    .padding(.bottom, 90)
+                    .containerRelativeFrame(.vertical)
+            } else {
             VStack(alignment: .leading, spacing: 0) {
                 CompletedOverview(count: items.count, compact: true)
                 if !items.isEmpty {
@@ -111,6 +117,7 @@ private struct CompletedTasksPage: View {
             }
             .padding(.horizontal, MacPage.inset)
             .padding(.bottom, 28)
+            }
         }
         .scrollIndicators(.never)
     }
