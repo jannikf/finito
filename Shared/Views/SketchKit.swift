@@ -438,7 +438,7 @@ struct SketchNavHeader: View {
                     Button(trailing.title, action: trailing.action)
                         .buttonStyle(.plain)
                         .font(Theme.text(15, .semibold))
-                        .foregroundStyle(Theme.accent)
+                        .foregroundStyle(Theme.doneText)
                         .frame(minHeight: 44)
                 }
             }

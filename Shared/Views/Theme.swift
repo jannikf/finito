@@ -18,7 +18,7 @@ enum Theme {
     static let toggleOff = dynamic(light: 0xE7D5BF, dark: 0x5A4339)
     static let accent = dynamic(light: 0xD7362B, dark: 0xFF8A76)
     static let danger = accent
-    /// The word Done on its paper slip: red on light paper, plain ink on dark, where red text reads harsh.
+    /// The word Done, on its paper slip and in the Settings header: red on light paper, plain ink on dark, where red text reads harsh.
     static let doneText = dynamic(light: 0xD7362B, dark: 0xFFF1DD)
     static let pomodoro = pigment(0xD7362B)
     static let toast = pigment(0x742B25)
