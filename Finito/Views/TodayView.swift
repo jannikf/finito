@@ -469,25 +469,15 @@ struct TodayView: View {
             .zIndex(1)
     }
 
-    @ViewBuilder
+    /// Every task swipes the same way: far enough left and it's deleted (`SwipeToDelete`).
     private func swipeableTaskRow(_ task: TaskItem, index: Int) -> some View {
-        if index == 0 {
-            UpNextSwipeCard(enabled: drag == nil && editingID == nil && !drafting, onRemove: { remove(task) }) {
-                taskRow(task, index: index)
-            }
-        } else {
+        SwipeToDelete(enabled: drag == nil && editingID == nil && !drafting, card: index == 0,
+                      onDelete: { remove(task) }) {
             taskRow(task, index: index)
                 // Where the task ends, for its ruled line (`RuledLines`). On the task itself:
                 // wrapped around the row's list settings, the list dropped them.
                 .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) {
                     ruleBook.bottoms[task.id] = $0
-                }
-                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                    if drag == nil {
-                        Button(role: .destructive) { remove(task) } label: {
-                            Label("Delete", systemImage: "trash")
-                        }
-                    }
                 }
         }
     }
@@ -533,7 +523,7 @@ struct TodayView: View {
                     finisher.gazza.respond(to: .edited, open: store.tasks.count, done: store.filedToday.count)
                 }
             },
-            onRemove: index == 0 ? { remove(task) } : nil,
+            onRemove: { remove(task) },
             focus: $focusedTask,
             handingOver: $handingOver,
             tapeHeld: drag != nil,

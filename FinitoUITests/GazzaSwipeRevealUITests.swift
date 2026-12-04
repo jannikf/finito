@@ -29,37 +29,47 @@ final class GazzaSwipeRevealUITests: XCTestCase {
                     withVelocity: XCUIGestureVelocity(rawValue: 700), thenHoldForDuration: 0)
     }
 
-    func testEveryPoseRevealsAndClosesWithoutDeleting() {
+    func testEveryPoseRevealsAndSlidesBackWithoutDeleting() {
         for (pose, arguments, title) in poses {
             let app = launch(arguments)
             let circle = app.buttons["complete-\(title)"]
             XCTAssertTrue(circle.waitForExistence(timeout: 5))
             capture(app, "\(pose)-closed")
-            let y = circle.frame.midY
-            swipe(app, y: y, from: app.frame.width - 45, dx: -150)
-            XCTAssertTrue(app.buttons["removeUpNextButton"].waitForExistence(timeout: 3))
-            XCTAssertTrue(circle.exists)
+            // Short of the glass breaking: the card slides back and nothing is deleted.
+            swipe(app, y: circle.frame.midY, from: app.frame.width - 45, dx: -130)
             XCTAssertTrue(app.buttons["Settings"].isHittable, "Swiping the card must not turn the page")
-            capture(app, "\(pose)-revealed")
-            swipe(app, y: y, from: 75, dx: 180)
-            XCTAssertTrue(app.buttons["removeUpNextButton"].waitForNonExistence(timeout: 3))
+            sleep(1)
+            XCTAssertTrue(circle.exists)
             XCTAssertTrue(circle.isHittable)
             capture(app, "\(pose)-restored")
             app.terminate()
         }
     }
 
-    func testRemoveButtonDeletesOnlyTheRevealedTask() {
+    func testSwipingFarDeletesOnlyThatTask() {
         let app = launch()
         let first = app.buttons["complete-Call Mom"]
-        swipe(app, y: first.frame.midY, from: app.frame.width - 45, dx: -150)
-        let remove = app.buttons["removeUpNextButton"]
-        XCTAssertTrue(remove.waitForExistence(timeout: 3))
-        remove.tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        swipe(app, y: first.frame.midY, from: app.frame.width - 45, dx: -260)
         XCTAssertTrue(first.waitForNonExistence(timeout: 3))
         let next = app.buttons["complete-Book a haircut"]
         XCTAssertTrue(next.waitForExistence(timeout: 3))
         XCTAssertEqual(next.value as? String, "Up next")
+        XCTAssertTrue(app.buttons["undoButton"].waitForExistence(timeout: 3))
+        app.terminate()
+    }
+
+    func testOtherTasksSwipeTheSameWay() {
+        let app = launch()
+        let laundry = app.buttons["complete-Do laundry"]
+        XCTAssertTrue(laundry.waitForExistence(timeout: 5))
+        swipe(app, y: laundry.frame.midY, from: app.frame.width - 45, dx: -130)
+        sleep(1)
+        XCTAssertTrue(laundry.isHittable, "A short swipe slides the task back")
+        swipe(app, y: laundry.frame.midY, from: app.frame.width - 45, dx: -260)
+        XCTAssertTrue(laundry.waitForNonExistence(timeout: 3))
+        app.buttons["undoButton"].tap()
+        XCTAssertTrue(laundry.waitForExistence(timeout: 3))
         app.terminate()
     }
 
@@ -104,7 +114,7 @@ final class GazzaSwipeRevealUITests: XCTestCase {
         let initialY = circle.frame.midY
         swipe(app, y: initialY, from: app.frame.width / 2, dx: 0, dy: -170)
         XCTAssertLessThan(circle.frame.midY, initialY - 50)
-        XCTAssertFalse(app.buttons["removeUpNextButton"].exists)
+        XCTAssertTrue(circle.exists, "Scrolling must not delete the card")
         app.terminate()
     }
 }
