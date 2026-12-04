@@ -21,12 +21,15 @@ struct MacSubpage: View {
                         .accessibilityHidden(true)
                 }
 
-            switch route {
-            case .completedTasks: CompletedTasksPage()
-            case .allDays: AllDaysPage()
-            case .day(let date): DayPage(date: date)
-            case .settings: MacSettingsPage()
+            Group {
+                switch route {
+                case .completedTasks: CompletedTasksPage()
+                case .allDays: AllDaysPage()
+                case .day(let date): DayPage(date: date)
+                case .settings: MacSettingsPage()
+                }
             }
+            .fadesUnderHeader()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }

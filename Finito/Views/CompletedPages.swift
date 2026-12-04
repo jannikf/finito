@@ -22,6 +22,7 @@ struct SketchPage<Content: View>: View {
                 .accessibilityIdentifier(headerID ?? "")
             content()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .fadesUnderHeader()
         }
         .background { SketchPaper().ignoresSafeArea() }
         .toolbar(.hidden, for: .navigationBar)

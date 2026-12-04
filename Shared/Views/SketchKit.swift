@@ -54,6 +54,28 @@ struct PencilStroke<S: Shape>: View {
 }
 
 extension View {
+    /// What scrolls up under a page's header fades into the paper instead of stopping at a
+    /// hard line, as on Today. The scroll area reaches up into the foot of the header by the
+    /// fade's height and its content starts that much lower, so at rest the page sits where
+    /// it always did and nothing is in the fade.
+    func fadesUnderHeader() -> some View {
+        contentMargins(.top, HeaderFade.height, for: .scrollContent)
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.black.opacity(0), .black], startPoint: .top, endPoint: .bottom)
+                        .frame(height: HeaderFade.height)
+                    Color.black
+                }
+            }
+            .padding(.top, -HeaderFade.height)
+    }
+}
+
+enum HeaderFade {
+    static let height: CGFloat = 28
+}
+
+extension View {
     /// A paper card with a pencil outline: the sketches' fields, cards and sheets.
     func sketchCard(radius: CGFloat = 13, fill: Color = Theme.slip, outline: Bool = true, strength: Double = 0.9) -> some View {
         background {
