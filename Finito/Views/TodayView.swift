@@ -311,7 +311,17 @@ struct TodayView: View {
             }
             .onChange(of: drafting) { _, on in
                 guard on else { draftBox.frame = .zero; return }
-                DispatchQueue.main.async { revealDraft(proxy) }
+                // With the keyboard on its way, it lifts the row as it rises. Scrolling here
+                // as well set two moves going: the list went up, snapped back as the
+                // keyboard's lift started from where it had been, and went up again.
+                if keyboardBox.frame.height > 0 {
+                    DispatchQueue.main.async { revealDraft(proxy) }
+                } else {
+                    // No keyboard came (a hardware one, say): show the row anyway.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        if keyboardBox.frame.height == 0 { revealDraft(proxy) }
+                    }
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
                 let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .zero
