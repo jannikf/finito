@@ -1,5 +1,7 @@
 # Fifteen tomato deterioration frames
 
+The active app now uses the corrected 16-frame sequence in `../decay-stages-16`: review frame 02a bridges 02–03, and review frames 05 and 06 are smaller. This earlier fifteen-frame set is retained for comparison.
+
 This is the recommended sequence: the approved ten drawings plus five newly illustrated physical in-betweens. Each frame is a transparent 1254 × 1254 PNG on the same canvas. Preserve the padding; draw every frame at the same size and alignment.
 
 Added transitions:

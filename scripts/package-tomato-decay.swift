@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 /// Packages the approved drawings at more than 3x their largest in-app display size.
 /// The full-resolution masters stay in Brand; padding and proportions are preserved.
 let root = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : FileManager.default.currentDirectoryPath)
-let source = root.appendingPathComponent("Brand/Finito/delete-tomato/decay-stages-15")
+let source = root.appendingPathComponent("Brand/Finito/delete-tomato/decay-stages-16")
 let catalog = root.appendingPathComponent("Finito/Resources/TomatoDecay.xcassets")
 struct Manifest: Decodable { let frames: [Frame] }
 struct Frame: Decodable { let file: String; let stage: Int }

@@ -1,0 +1,24 @@
+{
+  "tool": "Built-in image_gen",
+  "changes": "Physical 02a in-between plus smaller review frames 05 and 06",
+  "frames": [
+    {
+      "id": "02a",
+      "label": "Early bruising",
+      "prompt": "Use case: precise-object-edit. Create a single physical animation in-between of the SAME tomato, midway between these endpoints. Reference image 1 is the LATER bruised low tomato (stage 03), and reference image 2 is the EARLIER tall tomato (stage 02).\nStart from reference 1's bruised drawing, and reverse ONLY HALF the loss of height and damage: lift the upper shoulder and calyx halfway toward reference 2, smooth half the deep wrinkles and make the right-hand maroon bruise smaller. Keep the left side mostly smooth. The stem stays leaning LEFT like reference 1, but is a little more upright. Skin stays intact with no fissure, no seeds and no juice.\nCRITICAL silhouette: the result must be CLEARLY SHORTER than reference 2 and CLEARLY TALLER than reference 1. Do not copy reference 2's full round height. On the fixed square canvas, the TOPMOST stem tip must sit around y=25% of image height, not y=17% as in the early tomato and not y=31% as in the late tomato. The top of red flesh is around y=33%. Bottom of tomato stays at y=88%. Width around 76% of the canvas, centered x=50%. This gives about 63% overall object height including the stem. Retain all the empty transparent padding above. No recentering or zoom.\nSame exact scarlet/olive palette, pencil/crayon grain and espresso contours, warm cream highlights and front three-quarter perspective as references. ONE newly drawn opaque physical state, not superimposed endpoints and not a resized copy. Genuine transparent background; full square 1254x1254 canvas; no labels, shadows, text or UI.",
+      "source": "/Users/jafrederiksen/.codex/generated_images/01a238dc-98c0-7302-a842-28b75c7079c0/exec-be15d7af-1a50-4610-a14d-102767529e2a.png"
+    },
+    {
+      "id": "05",
+      "label": "Folding inward",
+      "prompt": "Use case: precise-object-edit. Output one transparent PNG frame for the existing Finito tomato decay animation. Keep the EXACT tomato drawing, existing folds, tiny fissure, calyx, colors, lighting, texture and camera from the reference. Change ONLY its placement/scale within the transparent canvas: make the complete tomato about 4 percent SMALLER in both width and height, uniformly. The base remains planted at the same y88% baseline, centered on the same x50% axis, so the top comes slightly DOWN and the sides move slightly IN. Add transparent padding above and at the sides. Do not zoom the canvas to compensate. Do not change any damage state or add new wrinkles, juice or pieces. This small scale adjustment is specifically to prevent the tomato appearing to grow as it decays.\nPreserve the exact warm scarlet and olive palette, colored-pencil/crayon texture, espresso outlines and front three-quarter perspective. Same square 1254x1254 canvas as the references, stable centre and ground registration, entire object visible. The frame must have full color opacity on the object and a genuinely transparent background. No text, numbers, border, ground line or cast shadow. The transparent canvas MUST remain full-sized; do not crop it down to the object's bounds.",
+      "source": "/Users/jafrederiksen/.codex/generated_images/01a238dc-98c0-7302-a842-28b75c7079c0/exec-0e614526-4a04-4b33-9500-ef3054f06b39.png"
+    },
+    {
+      "id": "06",
+      "label": "Buckling",
+      "prompt": "Use case: precise-object-edit. Output one transparent PNG frame for the existing Finito tomato decay animation. Keep the EXACT tomato drawing, existing deep shoulder folds, hairline crack, calyx, colors, lighting, texture and camera from the reference. Change ONLY its placement/scale within the transparent canvas: make the complete tomato about 6 percent SMALLER in both width and height, uniformly. The base remains planted at the same y88% baseline, centered on x50%, so the top comes DOWN and sides come IN. Leave more transparent padding above and at the sides. Do not zoom the canvas to compensate. Do not change the damage stage or invent additional tears, seeds, juice or fragments. This slightly smaller silhouette should continue the size reduction of the previous frame.\nPreserve the exact warm scarlet and olive palette, colored-pencil/crayon texture, espresso outlines and front three-quarter perspective. Same square 1254x1254 canvas as the references, stable centre and ground registration, entire object visible. The frame must have full color opacity on the object and a genuinely transparent background. No text, numbers, border, ground line or cast shadow. The transparent canvas MUST remain full-sized; do not crop it down to the object's bounds.",
+      "source": "/Users/jafrederiksen/.codex/generated_images/01a238dc-98c0-7302-a842-28b75c7079c0/exec-aeba90f4-a745-4478-9efd-39346275f4f3.png"
+    }
+  ]
+}

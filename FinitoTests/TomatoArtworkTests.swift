@@ -5,7 +5,7 @@ import UIKit
 @MainActor
 final class TomatoArtworkTests: XCTestCase {
     func testEveryDecayFrameIsPackagedInTheApp() {
-        for stage in 1...15 {
+        for stage in 1...SwipeTomato.frameCount {
             let name = String(format: "TomatoDecay%02d", stage)
             XCTAssertNotNil(UIImage(named: name), "Missing packaged illustration: \(name)")
         }

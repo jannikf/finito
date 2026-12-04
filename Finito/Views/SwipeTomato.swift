@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The fifteen approved physical drawings follow the finger in either direction.
+/// The physical drawings follow the finger in either direction, including the 02a in-between.
 /// Adjacent frames blend in an isolated canvas to avoid a stepped or washed-out dissolve.
 struct SwipeTomato: View, Animatable {
+    static let frameCount = 16
     var progress: CGFloat
     var fade: CGFloat
     var reduceMotion: Bool
@@ -16,9 +17,10 @@ struct SwipeTomato: View, Animatable {
         let p = min(1, max(0, progress))
         Canvas { context, size in
             // Reveal the intact fruit first, then scrub through the complete decay sequence.
-            let position = max(0, (p - 0.1) / 0.9) * 14
+            let last = Self.frameCount - 1
+            let position = max(0, (p - 0.1) / 0.9) * CGFloat(last)
             let first = reduceMotion ? Int(position.rounded()) : Int(position)
-            let second = min(14, first + 1)
+            let second = min(last, first + 1)
             let blend = reduceMotion ? 0 : position - CGFloat(first)
             let edge = min(size.width, size.height)
             let bounds = CGRect(x: (size.width - edge) / 2, y: (size.height - edge) / 2,

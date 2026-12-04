@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The same fifteen-stage tomato decay on Up Next and every regular task. Only the task moves;
+/// The same tomato decay sequence on Up Next and every regular task. Only the task moves;
 /// Gazza's legs and the ruled lines stay on the page. A short swipe springs back,
 /// while passing the existing threshold turns it into mush and deletes with Undo.
 struct SwipeToDelete<Content: View>: View {
@@ -50,7 +50,7 @@ struct SwipeToDelete<Content: View>: View {
         }
     }
 
-    /// Finish on frame fifteen, hold the mush, then fade it away.
+    /// Finish on the final mush drawing, hold it, then fade it away.
     private func squash() {
         guard !deleting else { return }
         deleting = true
