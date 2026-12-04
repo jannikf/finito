@@ -28,7 +28,6 @@ struct TaskRow: View {
     @State private var handedOn: String?
     @FocusState private var focused: Bool
 
-    var showsDivider = false
     /// Drawn on the slip being dragged: a grip at the end, and no paper or rule of its own
     /// (the slip draws the paper, so it can stretch between a row and the card).
     var lifted = false
@@ -99,13 +98,6 @@ struct TaskRow: View {
         }
         .frame(minHeight: 45)
         .clipShape(Rectangle())
-        .overlay(alignment: .bottom) {
-            if showsDivider && !lifted {
-                SketchRule(opacity: 0.61)
-                    .padding(.leading, RowMetrics.checkCentre + 20)
-                    .offset(y: 1)
-            }
-        }
     }
 
     /// Only on the lifted slip: shows it's being carried.

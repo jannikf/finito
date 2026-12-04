@@ -45,6 +45,7 @@ struct TodayView: View {
     /// Where the list sits on screen: the lifted slip is drawn over it. Kept out of view
     /// state, so turning the page doesn't redraw Today on every frame.
     @State private var listBox = FrameBox()
+    @State private var ruleBook = RuleBook()
     /// Where the typing row and the keyboard are on screen, so the list scrolls only when
     /// the row would end up under them. Kept out of view state, like `listBox`.
     @State private var draftBox = FrameBox()
@@ -275,6 +276,12 @@ struct TodayView: View {
             .scrollDismissesKeyboard(.interactively)
             .environment(\.defaultMinListRowHeight, 0)
             .contentMargins(.bottom, 90, for: .scrollContent)
+            // The ruled lines between tasks, drawn over the list rather than in the rows, so a
+            // swipe to Delete slides the task and leaves its line where it is.
+            .overlay {
+                RuledLines(book: ruleBook, ids: ruledIDs,
+                           leading: Self.listEdge + rowInset + RowMetrics.checkCentre + 20, trailing: Self.listEdge + rowInset)
+            }
             // While typing, Done stands over the bottom of the list, just above the keyboard.
             // The inset keeps the field being typed in, new or renamed, above both. The list
             // itself runs on under the keyboard rather than shrinking out of its way at once,
@@ -437,6 +444,15 @@ struct TodayView: View {
         finisher.remove(task, in: store, animation: reduceMotion ? nil : .snappy)
     }
 
+    /// The tasks with a ruled line under them: all but the Up Next card and the last task,
+    /// and not the one being carried.
+    private var ruledIDs: [UUID] {
+        let count = store.tasks.count
+        return displayedTasks.enumerated().compactMap { index, task in
+            index > 0 && index < count - 1 && drag?.id != task.id ? task.id : nil
+        }
+    }
+
     /// A task as a row of the list.
     private func listedTask(_ task: TaskItem, index: Int) -> some View {
         let isDragged = drag?.id == task.id
@@ -461,6 +477,11 @@ struct TodayView: View {
             }
         } else {
             taskRow(task, index: index)
+                // Where the task ends, for its ruled line (`RuledLines`). On the task itself:
+                // wrapped around the row's list settings, the list dropped them.
+                .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) {
+                    ruleBook.bottoms[task.id] = $0
+                }
                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                     if drag == nil {
                         Button(role: .destructive) { remove(task) } label: {
@@ -515,7 +536,6 @@ struct TodayView: View {
             onRemove: index == 0 ? { remove(task) } : nil,
             focus: $focusedTask,
             handingOver: $handingOver,
-            showsDivider: index > 0 && index < store.tasks.count - 1,
             tapeHeld: drag != nil,
             onReturn: { openDraft(after: task.id) },
             onBackspaceEmpty: { removeCleared(task) }
@@ -798,4 +818,36 @@ struct TodayView: View {
 @MainActor
 final class Flag {
     var on = false
+}
+
+/// Where each task row ends, on screen. Only `RuledLines` reads it, so scrolling redraws
+/// the lines and nothing else. Entries stay when a row goes: only listed tasks get a line,
+/// and a row brought back by Undo reports again (clearing on disappear raced that report).
+@MainActor @Observable
+final class RuleBook {
+    var bottoms: [UUID: CGFloat] = [:]
+}
+
+/// The pencil rules under the tasks, placed by height alone.
+private struct RuledLines: View {
+    let book: RuleBook
+    let ids: [UUID]
+    let leading: CGFloat
+    let trailing: CGFloat
+
+    var body: some View {
+        GeometryReader { geo in
+            let width = max(0, geo.size.width - leading - trailing)
+            let top = geo.frame(in: .global).minY
+            ForEach(ids, id: \.self) { id in
+                if let bottom = book.bottoms[id] {
+                    SketchRule(opacity: 0.61)
+                        .frame(width: width)
+                        .position(x: leading + width / 2, y: bottom - top - 0.5)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
 }
