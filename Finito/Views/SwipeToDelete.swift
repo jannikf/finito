@@ -1,15 +1,12 @@
 import SwiftUI
 import UIKit
 
-/// Swipe a task left to delete it: the same on the Up Next card and on every other task.
-/// As the task slides, a glass of red grows on the right, trembles and cracks under a rising
-/// high note; far enough and it shatters, and the task is deleted there and then (the Undo
-/// slip brings it back). Let go before that and the glass shrinks away and the task slides
-/// back. Only the task moves: its row's background (Gazza's legs, under the Up Next card)
-/// and the ruled lines stay on the page.
+/// The same tomato squash on Up Next and every regular task. Only the task moves;
+/// Gazza's legs and the ruled lines stay on the page. A short swipe springs back,
+/// while passing the existing threshold bursts the tomato and deletes with Undo.
 struct SwipeToDelete<Content: View>: View {
     var enabled: Bool
-    /// The tall Up Next card: a bigger glass.
+    /// The tall Up Next card gives the tomato a little more room.
     var card = false
     let onDelete: () -> Void
     @ViewBuilder var content: () -> Content
@@ -17,168 +14,66 @@ struct SwipeToDelete<Content: View>: View {
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
     @State private var offset: CGFloat = 0
     @State private var width: CGFloat = 350
-    @State private var shattered = false
+    @State private var deleting = false
+    @State private var burst: CGFloat = 0
+    @State private var showingTomato = false
 
-    /// How far the task must go for the glass to break.
-    private var breakAt: CGFloat { width * 0.55 }
-    private var progress: CGFloat { min(1, max(0, -offset / breakAt)) }
+    /// Keep the same deletion distance as the previous swipe effect.
+    private var deleteAt: CGFloat { width * 0.55 }
+    private var progress: CGFloat { min(1, max(0, -offset / deleteAt)) }
 
     var body: some View {
         ZStack(alignment: .trailing) {
-            if offset < -1 || shattered {
-                OperaGlass(progress: progress, shattered: shattered)
-                    .frame(width: card ? 44 : 34, height: card ? 56 : 44)
-                    .scaleEffect(shattered ? 1.15 : 0.3 + 0.8 * progress)
-                    .padding(.trailing, card ? 14 : 8)
+            if showingTomato || deleting {
+                SwipeTomato(progress: progress, burst: burst, reduceMotion: reduceMotion)
+                    .frame(width: card ? 72 : 58, height: card ? 62 : 44)
+                    .padding(.trailing, card ? 2 : 0)
                     .accessibilityHidden(true)
             }
             content()
                 .offset(x: offset)
         }
         .background {
-            HorizontalCardPan(enabled: enabled && !shattered, onPan: pan)
+            HorizontalCardPan(enabled: enabled && !deleting, onPan: pan)
                 .allowsHitTesting(false)
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
-        .onChange(of: enabled) { _, active in if !active && !shattered { settle() } }
-        .onAppear { offset = 0; shattered = false }
+        .onChange(of: enabled) { _, active in if !active && !deleting { settle() } }
+        .onAppear { offset = 0; deleting = false; burst = 0; showingTomato = false }
     }
 
     private func settle() {
-        withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) { offset = 0 }
+        withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) {
+            offset = 0
+        } completion: {
+            if offset == 0 && !deleting { showingTomato = false }
+        }
     }
 
-    /// The glass breaks: the task flies out and is deleted.
-    private func shatter() {
-        guard !shattered else { return }
-        shattered = true
+    /// Finish the squash once; keep the existing delete timing and haptic.
+    private func squash() {
+        guard !deleting else { return }
+        deleting = true
         if hapticsOn { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() }
+        withAnimation(reduceMotion ? .linear(duration: 0.16) : .easeOut(duration: 0.3)) { burst = 1 }
         withAnimation(reduceMotion ? nil : .easeIn(duration: 0.18)) { offset = -width - 40 }
         DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.05 : 0.32)) { onDelete() }
     }
 
     private func pan(_ phase: HorizontalCardPan.Phase, _ translation: CGFloat, _ velocity: CGFloat) {
-        guard !shattered else { return }
+        guard !deleting else { return }
         switch phase {
         case .began:
-            break
+            showingTomato = true
         case .changed:
             offset = min(0, max(-width, translation))
-            if enabled && -offset >= breakAt { shatter() }
+            if enabled && -offset >= deleteAt { squash() }
         case .ended:
-            // A quick flick past a third of the way breaks it too.
-            if enabled && velocity < -900 && -offset > width * 0.3 { shatter() } else { settle() }
+            // Preserve the quick flick past a third of the row.
+            if enabled && velocity < -900 && -offset > width * 0.3 { squash() } else { settle() }
         case .cancelled:
             settle()
         }
-    }
-}
-
-/// A sketched glass of red, as an opera singer's high note would find it: steady at first,
-/// then trembling and cracking as `progress` nears 1, and in pieces once `shattered`.
-private struct OperaGlass: View {
-    var progress: CGFloat
-    var shattered: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var flown = false
-
-    private var tremble: Double {
-        guard progress > 0.55, !reduceMotion else { return 0 }
-        return sin(Double(progress) * 70) * 5 * Double(progress)
-    }
-
-    var body: some View {
-        ZStack {
-            glass
-                .rotationEffect(.degrees(tremble), anchor: .bottom)
-                .opacity(shattered ? 0 : 1)
-            notes
-            shards
-        }
-        .onChange(of: shattered) { _, now in
-            guard now else { flown = false; return }
-            withAnimation(reduceMotion ? .linear(duration: 0.2) : .easeOut(duration: 0.3)) { flown = true }
-        }
-    }
-
-    private var glass: some View {
-        Canvas { ctx, size in
-            let w = size.width, h = size.height
-            var bowl = Path()
-            bowl.move(to: CGPoint(x: 0.16 * w, y: 0.05 * h))
-            bowl.addQuadCurve(to: CGPoint(x: 0.5 * w, y: 0.56 * h), control: CGPoint(x: 0.12 * w, y: 0.5 * h))
-            bowl.addQuadCurve(to: CGPoint(x: 0.84 * w, y: 0.05 * h), control: CGPoint(x: 0.88 * w, y: 0.5 * h))
-            bowl.closeSubpath()
-            // The wine.
-            ctx.drawLayer { layer in
-                layer.clip(to: bowl)
-                layer.fill(Path(CGRect(x: 0, y: 0.28 * h, width: w, height: h)),
-                           with: .color(Theme.pomodoro.opacity(0.9)))
-            }
-            var stem = Path()
-            stem.move(to: CGPoint(x: 0.5 * w, y: 0.56 * h))
-            stem.addLine(to: CGPoint(x: 0.5 * w, y: 0.9 * h))
-            stem.move(to: CGPoint(x: 0.26 * w, y: 0.93 * h))
-            stem.addQuadCurve(to: CGPoint(x: 0.74 * w, y: 0.93 * h), control: CGPoint(x: 0.5 * w, y: 0.87 * h))
-            ctx.stroke(bowl, with: .color(Theme.ink), style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
-            ctx.stroke(stem, with: .color(Theme.ink), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-            // Cracks, as the note climbs.
-            let crack = min(1, max(0, (progress - 0.7) / 0.25))
-            if crack > 0 {
-                var c = Path()
-                c.move(to: CGPoint(x: 0.64 * w, y: 0.07 * h))
-                c.addLine(to: CGPoint(x: 0.56 * w, y: 0.17 * h))
-                c.addLine(to: CGPoint(x: 0.62 * w, y: 0.25 * h))
-                c.addLine(to: CGPoint(x: 0.53 * w, y: 0.36 * h))
-                c.move(to: CGPoint(x: 0.3 * w, y: 0.09 * h))
-                c.addLine(to: CGPoint(x: 0.37 * w, y: 0.19 * h))
-                c.addLine(to: CGPoint(x: 0.31 * w, y: 0.27 * h))
-                ctx.stroke(c, with: .color(Theme.ink.opacity(crack)), lineWidth: 1)
-            }
-        }
-    }
-
-    /// The high note, rising as the swipe goes on.
-    private var notes: some View {
-        let shown = min(1, max(0, (progress - 0.25) / 0.4))
-        return ZStack {
-            Text("♪").offset(x: -16, y: -10 - 8 * progress)
-            Text("♫").offset(x: -24, y: 4 - 12 * progress).opacity(progress > 0.6 ? 1 : 0)
-        }
-        .font(Theme.hand(13))
-        .foregroundStyle(Theme.faded)
-        .opacity(shattered ? 0 : shown)
-    }
-
-    /// Glass and wine flying apart.
-    private var shards: some View {
-        ZStack {
-            ForEach(0..<10, id: \.self) { i in
-                let angle = Double(i) * 36 + Double((i * 23) % 17)
-                let reach = CGFloat(20 + (i * 11) % 19)
-                Shard(seed: i)
-                    .fill(i.isMultiple(of: 2) ? Theme.pomodoro.opacity(0.9) : Theme.ink.opacity(0.75))
-                    .frame(width: 6, height: 7)
-                    .rotationEffect(.degrees(flown ? angle * 2 : 0))
-                    .offset(x: flown ? cos(angle * .pi / 180) * reach : 0,
-                            y: flown ? sin(angle * .pi / 180) * reach - (flown ? 4 : 0) : -6)
-                    .opacity(shattered ? (flown ? 0 : 1) : 0)
-            }
-        }
-    }
-}
-
-/// A splinter: a small, uneven triangle.
-private struct Shard: Shape {
-    var seed: Int
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        let k = CGFloat(seed % 3) * 0.15
-        p.move(to: CGPoint(x: r.minX + k * r.width, y: r.minY))
-        p.addLine(to: CGPoint(x: r.maxX, y: r.midY + k * r.height))
-        p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
-        p.closeSubpath()
-        return p
     }
 }
 

@@ -23,10 +23,12 @@ final class GazzaSwipeRevealUITests: XCTestCase {
         add(shot)
     }
 
-    private func swipe(_ app: XCUIApplication, y: CGFloat, from x: CGFloat, dx: CGFloat, dy: CGFloat = 0) {
+    private func swipe(_ app: XCUIApplication, y: CGFloat, from x: CGFloat, dx: CGFloat, dy: CGFloat = 0,
+                       velocity: CGFloat = 700) {
         let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
-        start.press(forDuration: 0.01, thenDragTo: start.withOffset(CGVector(dx: dx, dy: dy)),
-                    withVelocity: XCUIGestureVelocity(rawValue: 700), thenHoldForDuration: 0)
+        let end = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x + dx, dy: y + dy))
+        start.press(forDuration: 0.01, thenDragTo: end,
+                    withVelocity: XCUIGestureVelocity(rawValue: velocity), thenHoldForDuration: 0)
     }
 
     func testEveryPoseRevealsAndSlidesBackWithoutDeleting() {
@@ -35,7 +37,7 @@ final class GazzaSwipeRevealUITests: XCTestCase {
             let circle = app.buttons["complete-\(title)"]
             XCTAssertTrue(circle.waitForExistence(timeout: 5))
             capture(app, "\(pose)-closed")
-            // Short of the glass breaking: the card slides back and nothing is deleted.
+            // Short of the tomato bursting: the card slides back and nothing is deleted.
             swipe(app, y: circle.frame.midY, from: app.frame.width - 45, dx: -130)
             XCTAssertTrue(app.buttons["Settings"].isHittable, "Swiping the card must not turn the page")
             sleep(1)
@@ -70,6 +72,31 @@ final class GazzaSwipeRevealUITests: XCTestCase {
         XCTAssertTrue(laundry.waitForNonExistence(timeout: 3))
         app.buttons["undoButton"].tap()
         XCTAssertTrue(laundry.waitForExistence(timeout: 3))
+        app.terminate()
+    }
+
+    /// Slow drags exercise continuous deformation and cancellation, including the smaller
+    /// regular-row tomato in dark mode. The same task must still delete and undo afterward.
+    func testTomatoSquashAndUndoInDarkMode() {
+        let app = launch(["-appearance", "dark"])
+        let first = app.buttons["complete-Call Mom"]
+        let laundry = app.buttons["complete-Do laundry"]
+        for task in [first, laundry] {
+            XCTAssertTrue(task.waitForExistence(timeout: 5))
+            swipe(app, y: task.frame.midY, from: app.frame.width - 45, dx: -145, velocity: 100)
+            XCTAssertTrue(task.isHittable, "Releasing before the threshold must restore the task")
+        }
+        swipe(app, y: laundry.frame.midY, from: app.frame.width - 45, dx: -260, velocity: 220)
+        XCTAssertTrue(laundry.waitForNonExistence(timeout: 3))
+        let undo = app.buttons["undoButton"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 3))
+        undo.tap()
+        XCTAssertTrue(laundry.waitForExistence(timeout: 3))
+        swipe(app, y: first.frame.midY, from: app.frame.width - 45, dx: -260, velocity: 220)
+        XCTAssertTrue(first.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(undo.waitForExistence(timeout: 3))
+        undo.tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 3))
         app.terminate()
     }
 
