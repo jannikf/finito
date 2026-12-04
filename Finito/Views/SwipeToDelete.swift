@@ -1,80 +1,104 @@
 import SwiftUI
 import UIKit
 
-/// The same tomato decay sequence on Up Next and every regular task. Only the task moves;
-/// Gazza's legs and the ruled lines stay on the page. A short swipe springs back,
-/// while passing the existing threshold turns it into mush and deletes with Undo.
+/// A quiet, explicit delete action shared by Up Next and regular rows. The task moves;
+/// Gazza's legs and the ruled lines remain on the page. A full swipe still deletes directly.
 struct SwipeToDelete<Content: View>: View {
+    let id: UUID
+    @Binding var revealedTask: UUID?
     var enabled: Bool
-    /// The tall Up Next card gives the tomato a little more room.
     var card = false
     let onDelete: () -> Void
     @ViewBuilder var content: () -> Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
     @State private var offset: CGFloat = 0
+    @State private var startingOffset: CGFloat = 0
     @State private var width: CGFloat = 350
     @State private var deleting = false
-    @State private var residueFade: CGFloat = 0
-    @State private var showingTomato = false
 
-    /// Keep the same deletion distance as the previous swipe effect.
     private var deleteAt: CGFloat { width * 0.55 }
-    private var progress: CGFloat { min(1, max(0, -offset / deleteAt)) }
+    private var revealWidth: CGFloat { min(card ? 88 : 72, width * 0.3) }
 
     var body: some View {
         ZStack(alignment: .trailing) {
-            if showingTomato || deleting {
-                SwipeTomato(progress: progress, fade: residueFade, reduceMotion: reduceMotion)
-                    .frame(width: card ? 72 : 58, height: card ? 62 : 44)
-                    .padding(.trailing, card ? 2 : 0)
-                    .accessibilityHidden(true)
+            if offset < -1 && !deleting {
+                Button(action: deleteTask) {
+                    ZStack {
+                        Pigment(shape: Circle(), color: Theme.pomodoro)
+                        PencilStroke(shape: Circle(), opacity: 0.35, width: 0.8)
+                        SketchGlyph(kind: .trash, size: 23, color: Theme.ivory)
+                    }
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, card ? 14 : 8)
+                .opacity(min(1, max(0, -offset / 36)))
+                .allowsHitTesting(enabled && offset < -36)
+                .accessibilityHidden(offset >= -36)
+                .accessibilityLabel("Delete task")
+                .accessibilityIdentifier("swipeDeleteButton")
             }
             content()
+                .overlay {
+                    if offset < -1 && !deleting {
+                        Color.clear.contentShape(Rectangle())
+                            .onTapGesture { settle(to: 0) }
+                            .accessibilityHidden(true)
+                    }
+                }
                 .offset(x: offset)
         }
         .background {
-            HorizontalCardPan(enabled: enabled && !deleting, onPan: pan)
+            HorizontalCardPan(enabled: enabled && !deleting, isOpen: offset < -1, onPan: pan)
                 .allowsHitTesting(false)
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
-        .onChange(of: enabled) { _, active in if !active && !deleting { settle() } }
-        .onAppear { offset = 0; deleting = false; residueFade = 0; showingTomato = false }
+        .onChange(of: enabled) { _, active in if !active && !deleting { settle(to: 0) } }
+        .onChange(of: revealedTask) { _, active in
+            if active != id && !deleting && offset != 0 { settle(to: 0) }
+        }
+        .onAppear { offset = 0; startingOffset = 0; deleting = false }
     }
 
-    private func settle() {
+    private func settle(to value: CGFloat) {
+        if value == 0 {
+            if revealedTask == id { revealedTask = nil }
+        } else {
+            revealedTask = id
+        }
         withAnimation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.85)) {
-            offset = 0
-        } completion: {
-            if offset == 0 && !deleting { showingTomato = false }
+            offset = value
         }
     }
 
-    /// Finish on the final mush drawing, hold it, then fade it away.
-    private func squash() {
-        guard !deleting else { return }
+    private func deleteTask() {
+        guard enabled && !deleting else { return }
         deleting = true
-        if hapticsOn { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() }
+        if revealedTask == id { revealedTask = nil }
+        if hapticsOn { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
         withAnimation(reduceMotion ? nil : .easeIn(duration: 0.12)) { offset = -width - 40 }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-            withAnimation(.easeOut(duration: 0.1)) { residueFade = 1 }
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { onDelete() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0 : 0.14)) { onDelete() }
     }
 
     private func pan(_ phase: HorizontalCardPan.Phase, _ translation: CGFloat, _ velocity: CGFloat) {
         guard !deleting else { return }
         switch phase {
         case .began:
-            showingTomato = true
+            startingOffset = offset
+            revealedTask = id
         case .changed:
-            offset = min(0, max(-width, translation))
-            if enabled && -offset >= deleteAt { squash() }
+            offset = min(0, max(-width, startingOffset + translation))
+            if enabled && -offset >= deleteAt && translation <= 0 { deleteTask() }
         case .ended:
-            // Preserve the quick flick past a third of the row.
-            if enabled && velocity < -900 && -offset > width * 0.3 { squash() } else { settle() }
+            if enabled && velocity < -900 && -offset > width * 0.3 {
+                deleteTask()
+            } else {
+                settle(to: offset + velocity * 0.1 < -revealWidth * 0.45 ? -revealWidth : 0)
+            }
         case .cancelled:
-            settle()
+            settle(to: startingOffset)
         }
     }
 }
@@ -84,11 +108,13 @@ struct SwipeToDelete<Content: View>: View {
 private struct HorizontalCardPan: UIViewRepresentable {
     enum Phase { case began, changed, ended, cancelled }
     var enabled: Bool
+    var isOpen: Bool
     var onPan: (Phase, CGFloat, CGFloat) -> Void
 
     func makeUIView(context: Context) -> PanAnchor { PanAnchor() }
     func updateUIView(_ view: PanAnchor, context: Context) {
         view.canBegin = { enabled }
+        view.isOpen = isOpen
         view.onPan = onPan
         view.installIfNeeded()
     }
@@ -96,6 +122,7 @@ private struct HorizontalCardPan: UIViewRepresentable {
 
     final class PanAnchor: UIView, UIGestureRecognizerDelegate {
         var canBegin: () -> Bool = { false }
+        var isOpen = false
         var onPan: (Phase, CGFloat, CGFloat) -> Void = { _, _, _ in }
         private weak var host: UIView?
         private lazy var pan: UIPanGestureRecognizer = {
@@ -131,7 +158,7 @@ private struct HorizontalCardPan: UIViewRepresentable {
 
         override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             let velocity = pan.velocity(in: host)
-            return canBegin() && abs(velocity.x) > abs(velocity.y) * 1.3 && velocity.x < 0
+            return canBegin() && abs(velocity.x) > abs(velocity.y) * 1.3 && (velocity.x < 0 || isOpen)
         }
         func gestureRecognizer(_ recognizer: UIGestureRecognizer,
                                shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {

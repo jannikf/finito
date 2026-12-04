@@ -31,17 +31,20 @@ final class GazzaSwipeRevealUITests: XCTestCase {
                     withVelocity: XCUIGestureVelocity(rawValue: velocity), thenHoldForDuration: 0)
     }
 
-    func testEveryPoseRevealsAndSlidesBackWithoutDeleting() {
+    func testEveryPoseRevealsDeleteAndCanCloseWithoutDeleting() {
         for (pose, arguments, title) in poses {
             let app = launch(arguments)
             let circle = app.buttons["complete-\(title)"]
             XCTAssertTrue(circle.waitForExistence(timeout: 5))
             capture(app, "\(pose)-closed")
-            // Short of the tomato bursting: the card slides back and nothing is deleted.
-            swipe(app, y: circle.frame.midY, from: app.frame.width - 45, dx: -130)
-            XCTAssertTrue(app.buttons["Settings"].isHittable, "Swiping the card must not turn the page")
-            sleep(1)
-            XCTAssertTrue(circle.exists)
+            let y = circle.frame.midY
+            swipe(app, y: y, from: app.frame.width - 45, dx: -90)
+            let action = app.buttons["swipeDeleteButton"]
+            XCTAssertTrue(action.waitForExistence(timeout: 3))
+            XCTAssertTrue(app.buttons["Settings"].isHittable, "Swiping a task must not turn the page")
+            capture(app, "\(pose)-trash-revealed")
+            swipe(app, y: y, from: app.frame.width - 135, dx: 100)
+            XCTAssertTrue(action.waitForNonExistence(timeout: 3))
             XCTAssertTrue(circle.isHittable)
             capture(app, "\(pose)-restored")
             app.terminate()
@@ -61,42 +64,55 @@ final class GazzaSwipeRevealUITests: XCTestCase {
         app.terminate()
     }
 
-    func testOtherTasksSwipeTheSameWay() {
+    func testRegularTrashButtonDeletesAndUndoRestores() {
         let app = launch()
         let laundry = app.buttons["complete-Do laundry"]
         XCTAssertTrue(laundry.waitForExistence(timeout: 5))
-        swipe(app, y: laundry.frame.midY, from: app.frame.width - 45, dx: -130)
-        sleep(1)
-        XCTAssertTrue(laundry.isHittable, "A short swipe slides the task back")
-        swipe(app, y: laundry.frame.midY, from: app.frame.width - 45, dx: -260)
+        swipe(app, y: laundry.frame.midY, from: app.frame.width - 45, dx: -90)
+        let action = app.buttons["swipeDeleteButton"]
+        XCTAssertTrue(action.waitForExistence(timeout: 3))
+        capture(app, "regular-trash-light")
+        action.tap()
         XCTAssertTrue(laundry.waitForNonExistence(timeout: 3))
         app.buttons["undoButton"].tap()
         XCTAssertTrue(laundry.waitForExistence(timeout: 3))
         app.terminate()
     }
 
-    /// Slow drags exercise continuous deformation and cancellation, including the smaller
-    /// regular-row tomato in dark mode. The same task must still delete and undo afterward.
-    func testTomatoSquashAndUndoInDarkMode() {
+    func testTrashButtonAndUndoInDarkModeForBothRowStyles() {
         let app = launch(["-appearance", "dark"])
+        for title in ["Call Mom", "Do laundry"] {
+            let task = app.buttons["complete-\(title)"]
+            XCTAssertTrue(task.waitForExistence(timeout: 5))
+            swipe(app, y: task.frame.midY, from: app.frame.width - 45, dx: -90, velocity: 150)
+            let action = app.buttons["swipeDeleteButton"]
+            XCTAssertTrue(action.waitForExistence(timeout: 3))
+            capture(app, title == "Call Mom" ? "up-next-trash-dark" : "regular-trash-dark")
+            action.tap()
+            XCTAssertTrue(task.waitForNonExistence(timeout: 3))
+            let undo = app.buttons["undoButton"]
+            XCTAssertTrue(undo.waitForExistence(timeout: 3))
+            undo.tap()
+            XCTAssertTrue(task.waitForExistence(timeout: 3))
+        }
+        app.terminate()
+    }
+
+    func testOnlyOneTaskRevealsDeleteAtATime() {
+        let app = launch()
         let first = app.buttons["complete-Call Mom"]
         let laundry = app.buttons["complete-Do laundry"]
-        for task in [first, laundry] {
-            XCTAssertTrue(task.waitForExistence(timeout: 5))
-            swipe(app, y: task.frame.midY, from: app.frame.width - 45, dx: -145, velocity: 100)
-            XCTAssertTrue(task.isHittable, "Releasing before the threshold must restore the task")
-        }
-        swipe(app, y: laundry.frame.midY, from: app.frame.width - 45, dx: -260, velocity: 220)
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        // A tiny swipe still cancels rather than leaving an action open.
+        swipe(app, y: first.frame.midY, from: app.frame.width - 45, dx: -22, velocity: 150)
+        XCTAssertTrue(app.buttons["swipeDeleteButton"].waitForNonExistence(timeout: 3))
+        swipe(app, y: first.frame.midY, from: app.frame.width - 45, dx: -90)
+        XCTAssertTrue(app.buttons["swipeDeleteButton"].waitForExistence(timeout: 3))
+        swipe(app, y: laundry.frame.midY, from: app.frame.width - 45, dx: -90)
+        XCTAssertEqual(app.buttons.matching(identifier: "swipeDeleteButton").count, 1)
+        app.buttons["swipeDeleteButton"].tap()
         XCTAssertTrue(laundry.waitForNonExistence(timeout: 3))
-        let undo = app.buttons["undoButton"]
-        XCTAssertTrue(undo.waitForExistence(timeout: 3))
-        undo.tap()
-        XCTAssertTrue(laundry.waitForExistence(timeout: 3))
-        swipe(app, y: first.frame.midY, from: app.frame.width - 45, dx: -260, velocity: 220)
-        XCTAssertTrue(first.waitForNonExistence(timeout: 3))
-        XCTAssertTrue(undo.waitForExistence(timeout: 3))
-        undo.tap()
-        XCTAssertTrue(first.waitForExistence(timeout: 3))
+        XCTAssertTrue(first.exists, "Opening another task must close the first, not delete it")
         app.terminate()
     }
 
@@ -142,6 +158,7 @@ final class GazzaSwipeRevealUITests: XCTestCase {
         swipe(app, y: initialY, from: app.frame.width / 2, dx: 0, dy: -170)
         XCTAssertLessThan(circle.frame.midY, initialY - 50)
         XCTAssertTrue(circle.exists, "Scrolling must not delete the card")
+        XCTAssertFalse(app.buttons["swipeDeleteButton"].exists)
         app.terminate()
     }
 }

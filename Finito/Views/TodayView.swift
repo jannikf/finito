@@ -11,6 +11,7 @@ struct TodayView: View {
 
     @State private var finisher = Finisher()
     @State private var editingID: UUID?
+    @State private var revealedTask: UUID?
     @FocusState private var focusedTask: UUID?
     @State private var handingOver: UUID?
     /// Drives Done's place, so it rides up and down with the keyboard.
@@ -125,6 +126,8 @@ struct TodayView: View {
             .navigationDestination(item: $openDay) { ArchiveDayView(day: $0) }
             .navigationDestination(isPresented: $showAllDays) { AllDaysView() }
         }
+        .onChange(of: page) { _, _ in revealedTask = nil }
+        .onChange(of: showSettings) { _, shown in if shown { revealedTask = nil } }
         .task(id: finisher.gazza.revision) {
             try? await Task.sleep(for: .seconds(8))
             guard !Task.isCancelled else { return }
@@ -469,9 +472,10 @@ struct TodayView: View {
             .zIndex(1)
     }
 
-    /// Every task swipes the same way: far enough left and it's deleted (`SwipeToDelete`).
+    /// Swipe for the trash button, or swipe all the way to delete with Undo.
     private func swipeableTaskRow(_ task: TaskItem, index: Int) -> some View {
-        SwipeToDelete(enabled: drag == nil && editingID == nil && !drafting, card: index == 0,
+        SwipeToDelete(id: task.id, revealedTask: $revealedTask,
+                      enabled: drag == nil && editingID == nil && !drafting, card: index == 0,
                       onDelete: { remove(task) }) {
             taskRow(task, index: index)
                 // Where the task ends, for its ruled line (`RuledLines`). On the task itself:
