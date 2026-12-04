@@ -57,6 +57,11 @@ struct TodayView: View {
     @State private var dragScroll: CGFloat = 0
 
     private let inset: CGFloat = 23
+    /// The list's own side margin. The rows' insets are that much less, so the tasks sit
+    /// where they did, while the swipe's Delete button, which iOS puts at the row's very
+    /// edge, stands in from the screen's edge.
+    private static let listEdge: CGFloat = 12
+    private var rowInset: CGFloat { inset - Self.listEdge }
     /// Done's height and the gap under it, kept clear of whatever is being typed.
     static let doneRoom: CGFloat = 76
     /// How far above the screen's bottom edge the tasks start fading into the paper.
@@ -221,7 +226,7 @@ struct TodayView: View {
         ScrollViewReader { proxy in
             List {
                 TodayOverture(reaction: reaction, openCount: store.tasks.count)
-                    .padding(.horizontal, inset)
+                    .padding(.horizontal, rowInset)
                     .padding(.bottom, -6)
                     // Behind the cards (zIndex 1), unless the pose drapes over them.
                     .zIndex(reaction.pose.drapesOverCard ? 2 : 0)
@@ -243,7 +248,7 @@ struct TodayView: View {
                         .zIndex(1)
                         .id(draftNumber)
                         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { draftBox.frame = $0 }
-                        .listRowInsets(EdgeInsets(top: 0, leading: inset, bottom: store.tasks.isEmpty ? 14 : 0, trailing: inset))
+                        .listRowInsets(EdgeInsets(top: 0, leading: rowInset, bottom: store.tasks.isEmpty ? 14 : 0, trailing: rowInset))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                     // A little room under the typing row at the end; the inset below keeps Done
@@ -264,6 +269,8 @@ struct TodayView: View {
                 })
             }
             .listStyle(.plain)
+            // Narrower than the page by listEdge each side: see `listEdge`.
+            .padding(.horizontal, Self.listEdge)
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .environment(\.defaultMinListRowHeight, 0)
@@ -439,8 +446,8 @@ struct TodayView: View {
             .background { if isDragged { DropPlaceholder() } }
             .swapVeiled()
             .listRowInsets(index == 0
-                           ? EdgeInsets(top: 0, leading: inset, bottom: 14, trailing: inset)
-                           : EdgeInsets(top: 0, leading: inset, bottom: 0, trailing: inset))
+                           ? EdgeInsets(top: 0, leading: rowInset, bottom: 14, trailing: rowInset)
+                           : EdgeInsets(top: 0, leading: rowInset, bottom: 0, trailing: rowInset))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
             // The usual iOS swipe: swipe left for Delete, or all the way to delete at once.
