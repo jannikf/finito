@@ -35,7 +35,7 @@ final class GazzaSwipeRevealUITests: XCTestCase {
             let circle = app.buttons["complete-\(title)"]
             XCTAssertTrue(circle.waitForExistence(timeout: 5))
             capture(app, "\(pose)-closed")
-            // Short of the glass breaking: the card slides back and nothing is deleted.
+            // Short of the balloon popping: the card slides back and nothing is deleted.
             swipe(app, y: circle.frame.midY, from: app.frame.width - 45, dx: -130)
             XCTAssertTrue(app.buttons["Settings"].isHittable, "Swiping the card must not turn the page")
             sleep(1)
