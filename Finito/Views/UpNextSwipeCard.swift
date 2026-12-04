@@ -19,8 +19,8 @@ struct UpNextSwipeCard<Content: View>: View {
             if offset < -1 {
                 Button(action: onRemove) {
                     VStack(spacing: 5) {
-                        SketchGlyph(kind: .eraser, size: 23, color: Theme.accent)
-                        Text("Remove").font(Theme.text(12, .semibold))
+                        SketchGlyph(kind: .trash, size: 23, color: Theme.accent)
+                        Text("Delete").font(Theme.text(12, .semibold))
                     }
                     .foregroundStyle(Theme.accent)
                     .frame(width: 58, height: 64)
