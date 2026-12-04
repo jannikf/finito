@@ -34,7 +34,7 @@ struct PlusDoneButton: View {
                     .opacity(isDone ? 0 : 1)
                 Text("Done")
                     .font(Theme.text(17, .bold))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.doneText)
                     .fixedSize()
                     .scaleEffect(isDone ? 1 : 0.6)
                     .opacity(isDone ? 1 : 0)
