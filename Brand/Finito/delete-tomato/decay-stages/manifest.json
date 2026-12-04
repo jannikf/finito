@@ -1,0 +1,85 @@
+{
+  "method": "10 distinct opaque illustrations of progressive physical deterioration",
+  "frames": [
+    {
+      "file": "tomato-01.png",
+      "stage": 1,
+      "label": "Fresh",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.0
+    },
+    {
+      "file": "tomato-02.png",
+      "stage": 2,
+      "label": "Softening",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.111111
+    },
+    {
+      "file": "tomato-03.png",
+      "stage": 3,
+      "label": "Bruised",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.222222
+    },
+    {
+      "file": "tomato-04.png",
+      "stage": 4,
+      "label": "Buckling",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.333333
+    },
+    {
+      "file": "tomato-05.png",
+      "stage": 5,
+      "label": "Splitting",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.444444
+    },
+    {
+      "file": "tomato-06.png",
+      "stage": 6,
+      "label": "Burst open",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.555556
+    },
+    {
+      "file": "tomato-07.png",
+      "stage": 7,
+      "label": "Collapsing",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.666667
+    },
+    {
+      "file": "tomato-08.png",
+      "stage": 8,
+      "label": "Pulp heap",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.777778
+    },
+    {
+      "file": "tomato-09.png",
+      "stage": 9,
+      "label": "Breaking down",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 0.888889
+    },
+    {
+      "file": "tomato-10.png",
+      "stage": 10,
+      "label": "Mush",
+      "width": 1254,
+      "height": 1254,
+      "swipeProgress": 1.0
+    }
+  ]
+}
