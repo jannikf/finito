@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// A little theatrical delete action shared by Up Next and regular rows. The task moves;
-/// Gazza's legs and the ruled lines remain on the page. A full swipe still deletes directly.
+/// Gazza's legs and the ruled lines remain on the page. A long left pull deletes on release.
 struct SwipeToDelete<Content: View>: View {
     let id: UUID
     @Binding var revealedTask: UUID?
@@ -16,6 +16,7 @@ struct SwipeToDelete<Content: View>: View {
     @State private var startingOffset: CGFloat = 0
     @State private var width: CGFloat = 350
     @State private var deleting = false
+    @State private var deleteFinished = false
 
     private var deleteAt: CGFloat { width * 0.55 }
     private var revealWidth: CGFloat { min(card ? 88 : 72, width * 0.3) }
@@ -24,7 +25,7 @@ struct SwipeToDelete<Content: View>: View {
 
     var body: some View {
         ZStack(alignment: .trailing) {
-            if offset < -1 {
+            if offset < -1 || deleting {
                 Button(action: deleteTask) {
                     ZStack {
                         Pigment(shape: Circle(), color: Theme.pomodoro)
@@ -36,14 +37,22 @@ struct SwipeToDelete<Content: View>: View {
                             .offset(y: -0.5)
                             .accessibilityHidden(true)
                     }
+                    .overlay {
+                        if !reduceMotion {
+                            PaperToBin(progress: deleting ? 1 : min(1, max(0, (-offset - 24) / (deleteAt - 24))),
+                                       size: card ? 9 : 7)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                    }
                     .frame(width: card ? 44 : 36, height: card ? 44 : 36)
                     .frame(width: 44, height: 44)
                     .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .scaleEffect(reduceMotion ? 1 : (deleting ? 0.75 : 0.88 + 0.12 * reveal))
+                .scaleEffect(reduceMotion ? 1 : (deleteFinished ? 0.82 : deleting ? 1.10 : 0.88 + 0.12 * reveal))
                 .padding(.trailing, card ? 14 : 8)
-                .opacity(deleting ? 0 : min(1, max(0, -offset / 36)))
+                .opacity(deleteFinished ? 0 : deleting ? 1 : min(1, max(0, -offset / 36)))
                 .allowsHitTesting(enabled && !deleting && offset < -36)
                 .accessibilityHidden(deleting || offset >= -36)
                 .accessibilityLabel("Delete task")
@@ -57,7 +66,7 @@ struct SwipeToDelete<Content: View>: View {
                             .accessibilityHidden(true)
                     }
                 }
-                .rotationEffect(.degrees(deleting && !reduceMotion ? -4 : 0), anchor: .leading)
+                .rotationEffect(.degrees(deleting && !reduceMotion ? 5 : 0), anchor: .leading)
                 .offset(x: offset, y: deleting && !reduceMotion ? -8 : 0)
         }
         .background {
@@ -69,7 +78,7 @@ struct SwipeToDelete<Content: View>: View {
         .onChange(of: revealedTask) { _, active in
             if active != id && !deleting && offset != 0 { settle(to: 0) }
         }
-        .onAppear { offset = 0; startingOffset = 0; deleting = false }
+        .onAppear { offset = 0; startingOffset = 0; deleting = false; deleteFinished = false }
     }
 
     private func settle(to value: CGFloat) {
@@ -87,11 +96,14 @@ struct SwipeToDelete<Content: View>: View {
         guard enabled && !deleting else { return }
         if revealedTask == id { revealedTask = nil }
         if hapticsOn { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
-        withAnimation(reduceMotion ? nil : .easeIn(duration: 0.18)) {
+        withAnimation(reduceMotion ? nil : .spring(duration: 0.32, bounce: 0.08)) {
             deleting = true
-            offset = -width - 40
+            offset = width + 60
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0 : 0.20)) { onDelete() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0 : 0.14)) {
+            withAnimation(reduceMotion ? nil : .easeIn(duration: 0.10)) { deleteFinished = true }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0 : 0.34)) { onDelete() }
     }
 
     private func pan(_ phase: HorizontalCardPan.Phase, _ translation: CGFloat, _ velocity: CGFloat) {
@@ -102,9 +114,8 @@ struct SwipeToDelete<Content: View>: View {
             revealedTask = id
         case .changed:
             offset = min(0, max(-width, startingOffset + translation))
-            if enabled && -offset >= deleteAt && translation <= 0 { deleteTask() }
         case .ended:
-            if enabled && velocity < -900 && -offset > width * 0.3 {
+            if enabled && (-offset >= deleteAt || (velocity < -900 && -offset > width * 0.3)) {
                 deleteTask()
             } else {
                 settle(to: offset + velocity * 0.1 < -revealWidth * 0.45 ? -revealWidth : 0)
@@ -112,6 +123,40 @@ struct SwipeToDelete<Content: View>: View {
         case .cancelled:
             settle(to: startingOffset)
         }
+    }
+}
+
+/// A small piece of the notebook follows the finger into the bin. Interpolating
+/// progress keeps the curved flight continuous on release, full swipe and cancellation.
+nonisolated private struct PaperToBin: View, Animatable {
+    var progress: CGFloat
+    var size: CGFloat
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View {
+        let t = min(1, max(0, progress))
+        RoundedRectangle(cornerRadius: 1.2)
+            .fill(Theme.ivory)
+            .overlay {
+                RoundedRectangle(cornerRadius: 1.2)
+                    .strokeBorder(Theme.ink.opacity(0.25), lineWidth: 0.5)
+            }
+            .overlay {
+                VStack(spacing: 2) {
+                    Rectangle().fill(Theme.pomodoro.opacity(0.65)).frame(height: 0.7)
+                    Rectangle().fill(Theme.ink.opacity(0.3)).frame(height: 0.5)
+                }
+                .padding(.horizontal, 2)
+            }
+            .frame(width: size, height: size * 1.25)
+            .rotationEffect(.degrees(Double(-35 + 215 * t)))
+            .scaleEffect(1 - 0.75 * t * t)
+            .offset(x: -22 * (1 - t), y: -12 - 15 * sin(.pi * t) + 10 * t)
+            .opacity(Double(min(1, t * 9) * min(1, (1 - t) * 5)))
     }
 }
 
