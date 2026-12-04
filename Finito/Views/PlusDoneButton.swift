@@ -1,9 +1,13 @@
 import SwiftUI
 
-/// The big + in the corner. While a task is being typed or renamed it turns into Done: the red
-/// circle stretches into a paper slip and the + gives way to the word, and back again after.
+/// The big + in the corner. While a task is being typed or renamed it becomes Done, once the
+/// keyboard is up: the red circle itself morphs into the paper slip, its corners easing and
+/// its red giving way to paper, while the + turns away and the word comes in. Back again after.
 struct PlusDoneButton: View {
-    /// Showing Done rather than +.
+    /// A task is being typed or renamed.
+    let isTyping: Bool
+    /// Showing Done rather than +. Comes after `isTyping`, once the keyboard has landed, so
+    /// the + rides up with the keyboard and only then turns into Done.
     let isDone: Bool
     let onAdd: () -> Void
     let onDone: () -> Void
@@ -13,21 +17,15 @@ struct PlusDoneButton: View {
     private let doneSize = CGSize(width: 104, height: 46)
 
     var body: some View {
-        Button(action: isDone ? onDone : onAdd) {
-            // The red + stretches as a capsule while the hand-drawn paper slip takes over, so
-            // Done keeps the sketch's slightly uneven edges.
-            let slip = SketchShape(radius: 12, wobble: 0.5)
+        Button(action: tapped) {
+            // One shape for both: a true circle as the +, a slip as Done, so it morphs, not
+            // swaps. (The hand-drawn slip shape can't make a round circle.)
+            let shape = RoundedRectangle(cornerRadius: isDone ? 12 : plusSize / 2, style: .circular)
             ZStack {
-                ZStack {
-                    Pigment(shape: Capsule(), color: Theme.pomodoro)
-                    PencilStroke(shape: Capsule(), opacity: 0.45, width: 1)
-                }
-                .opacity(isDone ? 0 : 1)
-                ZStack {
-                    slip.fill(Theme.slip)
-                    PencilStroke(shape: slip)
-                }
-                .opacity(isDone ? 1 : 0)
+                shape.fill(Theme.slip)
+                Pigment(shape: shape, color: Theme.pomodoro)
+                    .opacity(isDone ? 0 : 1)
+                PencilStroke(shape: shape, opacity: isDone ? 0.9 : 0.45, width: 1)
                 SketchGlyph(kind: .plus, size: plusSize * 0.48, color: Theme.ivory)
                     .rotationEffect(.degrees(isDone ? 90 : 0))
                     .scaleEffect(isDone ? 0.4 : 1)
@@ -44,8 +42,14 @@ struct PlusDoneButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PopButtonStyle())
-        .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.78), value: isDone)
+        .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.8), value: isDone)
         .accessibilityLabel(isDone ? "Done" : "Add a task")
         .accessibilityIdentifier(isDone ? "doneTypingButton" : "addTaskButton")
+    }
+
+    /// While the keyboard is still on its way the + does nothing: a second tap there would
+    /// otherwise open another row or close the one just opened.
+    private func tapped() {
+        if isDone { onDone() } else if !isTyping { onAdd() }
     }
 }

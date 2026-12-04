@@ -11,6 +11,8 @@ struct TodayView: View {
 
     @State private var finisher = Finisher()
     @State private var editingID: UUID?
+    /// The corner button shows Done: once typing has begun and the keyboard has landed.
+    @State private var doneShown = false
     @FocusState private var focusedTask: UUID?
     @State private var handingOver: UUID?
     /// Drives Done's place, so it rides up and down with the keyboard.
@@ -168,7 +170,9 @@ struct TodayView: View {
                     .overlay(alignment: .bottomTrailing) {
                         // + while browsing; Done while typing, just above the keyboard. The page
                         // runs under the home indicator, so the button stands clear of it.
-                        PlusDoneButton(isDone: drafting || editingID != nil, onAdd: startDraft, onDone: endTyping)
+                        PlusDoneButton(isTyping: drafting || editingID != nil, isDone: doneShown,
+                                       onAdd: startDraft, onDone: endTyping)
+                            .onChange(of: drafting || editingID != nil) { _, typing in showDone(typing) }
                             .padding(.trailing, 22)
                             // Resting on the home indicator's line, or 14 above the keyboard.
                             .padding(.bottom, keyboardUp ? keyboardRise + 14 : screenInsets.bottom)
@@ -389,6 +393,8 @@ struct TodayView: View {
             // The keyboard arrives after the row; keep the row in view above it.
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
                 revealDraft(proxy)
+                // The + rode up with the keyboard; now it turns into Done.
+                if drafting || editingID != nil { doneShown = true }
             }
         }
     }
@@ -746,6 +752,17 @@ struct TodayView: View {
             }
         }
         .frame(minHeight: 30)
+    }
+
+    /// Typing began or ended. Done waits for the keyboard (`keyboardDidShowNotification`)
+    /// unless it is already up, as when Return opens the next row; with no on-screen keyboard
+    /// (a hardware one) it comes a moment later anyway.
+    private func showDone(_ typing: Bool) {
+        guard typing else { doneShown = false; return }
+        if keyboardHeight > 0 { doneShown = true; return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+            if (drafting || editingID != nil) && keyboardHeight == 0 { doneShown = true }
+        }
     }
 
     private func startDraft() {
