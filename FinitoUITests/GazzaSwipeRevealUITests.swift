@@ -79,10 +79,10 @@ final class GazzaSwipeRevealUITests: XCTestCase {
         }
     }
 
-    func testEveryPromotedTaskCompletesOnOneTapAfterUndo() {
+    func testEveryPromotedTaskCompletesOnOneHoldAfterUndo() {
         let app = launch(["-FinitoHoldUndo"])
         let first = app.buttons["complete-Call Mom"]
-        first.tap()
+        first.press(forDuration: 0.95)
         let undo = app.buttons["undoButton"]
         XCTAssertTrue(undo.waitForExistence(timeout: 3))
         undo.tap()
@@ -90,8 +90,8 @@ final class GazzaSwipeRevealUITests: XCTestCase {
         for title in ["Call Mom", "Book a haircut", "Do laundry", "Reply to Anna about Saturday", "Return library books"] {
             let button = app.buttons["complete-\(title)"]
             XCTAssertTrue(button.waitForExistence(timeout: 3))
-            button.tap()
-            XCTAssertTrue(button.waitForNonExistence(timeout: 3), "One tap must finish \(title)")
+            button.press(forDuration: 0.95)
+            XCTAssertTrue(button.waitForNonExistence(timeout: 3), "One hold must finish \(title)")
         }
         XCTAssertTrue(app.staticTexts["workbenchStatus"].waitForExistence(timeout: 3))
         app.terminate()

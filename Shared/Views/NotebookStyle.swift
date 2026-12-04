@@ -454,8 +454,6 @@ struct TodayOverture: View {
         // Above his raised wing, pointing down at the open beak.
         case .overwhelmed: CGPoint(x: -34, y: 50)
         case .excited, .dramatic: CGPoint(x: -22, y: 44)
-        // This drawing looks to the right: the line stops above the beak.
-        case .satisfied: CGPoint(x: -44, y: 41)
         default: CGPoint(x: -44, y: 41)
         }
     }
@@ -516,7 +514,7 @@ struct TodayOverture: View {
                         .padding(.bottom, -end.y)
                         .zIndex(1)
                     GazzaTaskPortrait(pose: reaction.pose)
-                        .frame(height: 125)
+                        .frame(height: GazzaTaskPortrait.portraitHeight)
                 }
                 .frame(width: compact ? 168 : 180)
                 .swapVeiled()

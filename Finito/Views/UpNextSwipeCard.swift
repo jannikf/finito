@@ -16,21 +16,22 @@ struct UpNextSwipeCard<Content: View>: View {
 
     var body: some View {
         ZStack(alignment: .trailing) {
-            if offset < -1 { Button(action: onRemove) {
-                VStack(spacing: 5) {
-                    SketchGlyph(kind: .eraser, size: 23, color: Theme.accent)
-                    Text("Remove").font(Theme.text(12, .semibold))
+            if offset < -1 {
+                Button(action: onRemove) {
+                    VStack(spacing: 5) {
+                        SketchGlyph(kind: .eraser, size: 23, color: Theme.accent)
+                        Text("Remove").font(Theme.text(12, .semibold))
+                    }
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 58, height: 64)
+                    .contentShape(Rectangle())
                 }
-                .foregroundStyle(Theme.accent)
-                .frame(width: 58, height: 64)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(.trailing, 2)
-            .opacity(min(1, max(0, -offset / 70)))
-            .allowsHitTesting(offset < -40)
-            .accessibilityHidden(offset >= -40)
-            .accessibilityIdentifier("removeUpNextButton")
+                .buttonStyle(.plain)
+                .padding(.trailing, 2)
+                .opacity(min(1, max(0, -offset / 70)))
+                .allowsHitTesting(offset < -40)
+                .accessibilityHidden(offset >= -40)
+                .accessibilityIdentifier("removeUpNextButton")
             }
 
             content()
