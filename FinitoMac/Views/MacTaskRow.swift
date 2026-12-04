@@ -22,7 +22,14 @@ struct MacTaskRow: View {
     /// While a task is carried, the rows reorder under the pointer: the tape waits for the
     /// drop, rather than rolling onto a card that is only a preview.
     var tapeHeld = false
+    /// Return while renaming: a new task row opens under this one.
+    var onReturn: (() -> Void)? = nil
+    /// Backspace on the emptied title: this task goes, and the one above is edited.
+    var onBackspaceEmpty: (() -> Void)? = nil
     @State private var draft = ""
+    /// The field has this task's title to start from. Editing can start from the list
+    /// (Return, Backspace), and the field mustn't open on a stale draft.
+    @State private var draftLoaded = false
     @State private var hovering = false
     @State private var holdingDelete = false
     @State private var eraseProgress: CGFloat = 0
@@ -60,6 +67,10 @@ struct MacTaskRow: View {
             Button("Mark as Done", action: onComplete)
             Divider()
             Button("Remove", role: .destructive, action: onDelete)
+        }
+        .onChange(of: isEditing, initial: true) { _, editing in
+            if editing, !draftLoaded { draft = task.title }
+            draftLoaded = editing
         }
     }
 
@@ -146,7 +157,7 @@ struct MacTaskRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             // Pin the field's text baseline to the title's, so the text can't shift.
             .overlay(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
-                if isEditing { editor }
+                if isEditing && draftLoaded { editor }
             }
             .background {
                 if isEditing {
@@ -186,13 +197,18 @@ struct MacTaskRow: View {
             text: $draft,
             font: titleNSFont,
             onCommit: commit,
-            onCancel: { editingID = nil }
+            onCancel: { editingID = nil },
+            onReturn: onReturn.map { onReturn in
+                { onRename(draft); onReturn() }
+            },
+            onBackspaceEmpty: onBackspaceEmpty
         )
     }
 
     private func beginEditing() {
         guard !isStruck else { return }
         draft = task.title
+        draftLoaded = true
         editingID = task.id
     }
 

@@ -101,12 +101,29 @@ final class FinitoStore {
 
     // MARK: Editing
 
+    /// Adds a task at the end, or right after `anchor` when it names a task with another
+    /// after it, as Return does while renaming one.
     @discardableResult
-    func add(_ rawTitle: String) -> TaskItem? {
+    func add(_ rawTitle: String, after anchor: UUID? = nil) -> TaskItem? {
         let title = rawTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { return nil }
-        let item = TaskItem(title: title, createdAt: now(), sortKey: (tasks.last?.sortKey ?? -1) + 1)
-        tasks.append(item)
+        guard let anchor, let i = tasks.firstIndex(where: { $0.id == anchor }), i + 1 < tasks.count else {
+            let item = TaskItem(title: title, createdAt: now(), sortKey: (tasks.last?.sortKey ?? -1) + 1)
+            tasks.append(item)
+            commit([.save(item.id)])
+            return item
+        }
+        let before = tasks[i].sortKey, next = tasks[i + 1].sortKey
+        var item = TaskItem(title: title, createdAt: now(), sortKey: (before + next) / 2)
+        // No room left between the keys: renumber everything, as a move does.
+        guard next - before > 2e-9 else {
+            tasks.insert(item, at: i + 1)
+            for j in tasks.indices { tasks[j].sortKey = Double(j) }
+            item = tasks[i + 1]
+            commit(tasks.map { .save($0.id) })
+            return item
+        }
+        tasks.insert(item, at: i + 1)
         commit([.save(item.id)])
         return item
     }

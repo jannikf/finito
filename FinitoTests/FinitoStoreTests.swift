@@ -28,6 +28,22 @@ final class FinitoStoreTests: XCTestCase {
         XCTAssertEqual(store.tasks.map(\.title), ["Book a haircut", "Do laundry", "Call Mom"])
     }
 
+    func testAddAfterInsertsBelowTheAnchorAndKeepsTheOrder() {
+        let store = makeStore()
+        let a = store.add("A")!
+        let c = store.add("C")!
+        let b = store.add("B", after: a.id)!
+        store.add("D", after: c.id) // the last task: appends
+        XCTAssertEqual(store.tasks.map(\.title), ["A", "B", "C", "D"])
+        // Many inserts in the same gap run the keys out of room; the order still holds.
+        var anchor = b.id
+        for n in 1...60 { anchor = store.add("B\(n)", after: anchor)!.id }
+        XCTAssertEqual(store.tasks.first?.title, "A")
+        XCTAssertEqual(store.tasks.last?.title, "D")
+        XCTAssertEqual(Array(store.tasks.map(\.title)[1...61]), ["B"] + (1...60).map { "B\($0)" })
+        XCTAssertEqual(makeStore().tasks.map(\.title), store.tasks.map(\.title))
+    }
+
     func testOrderPersistsAcrossLaunches() {
         let store = makeStore()
         ["A", "B", "C"].forEach { store.add($0) }

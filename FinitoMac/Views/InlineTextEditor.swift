@@ -10,6 +10,11 @@ struct InlineTextEditor: NSViewRepresentable {
     let font: NSFont
     var onCommit: () -> Void
     var onCancel: () -> Void
+    /// Return opens a new task under this one, as a new line does in a note. Without it,
+    /// Return just commits.
+    var onReturn: (() -> Void)? = nil
+    /// Backspace in an empty field: the task goes and the one above is edited.
+    var onBackspaceEmpty: (() -> Void)? = nil
 
     func makeNSView(context: Context) -> CaretAtEndTextField {
         let field = CaretAtEndTextField()
@@ -57,7 +62,19 @@ struct InlineTextEditor: NSViewRepresentable {
         func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
             switch selector {
             case #selector(NSResponder.insertNewline(_:)):
-                finish(commit: true)
+                if let onReturn = parent.onReturn {
+                    // The list moves the editing on to the new row; this field leaves with it.
+                    parent.text = control.stringValue
+                    finished = true
+                    onReturn()
+                } else {
+                    finish(commit: true)
+                }
+                return true
+            case #selector(NSResponder.deleteBackward(_:)):
+                guard control.stringValue.isEmpty, let onBackspaceEmpty = parent.onBackspaceEmpty else { return false }
+                finished = true
+                onBackspaceEmpty()
                 return true
             case #selector(NSResponder.cancelOperation(_:)):
                 finish(commit: false)

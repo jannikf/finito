@@ -8,11 +8,19 @@ struct AddTaskField: UIViewRepresentable {
     var font: UIFont = UIFont(name: "AvenirNext-Medium", size: 17) ?? .preferredFont(forTextStyle: .body)
     /// The field is done. `committed` says whether the text in it was just added as a task.
     var onClose: (_ committed: Bool) -> Void
+    /// Backspace with nothing typed.
+    var onBackspaceEmpty: (() -> Void)? = nil
     var onSubmit: (String) -> Void
 
     /// Takes the keyboard as soon as it is on screen, so it can appear mid-animation.
     final class FocusingTextField: UITextField {
         var focusWhenShown = true
+        var onBackspaceEmpty: (() -> Void)?
+
+        override func deleteBackward() {
+            if (text ?? "").isEmpty { onBackspaceEmpty?() }
+            super.deleteBackward()
+        }
         override func didMoveToWindow() {
             super.didMoveToWindow()
             guard window != nil, focusWhenShown else { return }
@@ -23,6 +31,7 @@ struct AddTaskField: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UITextField {
         let field = FocusingTextField()
+        field.onBackspaceEmpty = onBackspaceEmpty
         field.delegate = context.coordinator
         field.returnKeyType = .default
         field.autocapitalizationType = .sentences
@@ -40,6 +49,7 @@ struct AddTaskField: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: UITextField, context: Context) {
+        (uiView as? FocusingTextField)?.onBackspaceEmpty = onBackspaceEmpty
         if uiView.font != font {
             uiView.font = font
             uiView.attributedPlaceholder = styledPlaceholder

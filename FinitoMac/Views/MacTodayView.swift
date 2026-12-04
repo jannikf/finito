@@ -50,7 +50,12 @@ struct MacTodayView: View {
     @State private var draft = ""
     /// A new task being typed in the row the + adds at the end of the list.
     @State private var drafting = false
+    /// The task the typing row sits under, after Return in a rename; nil for the end.
+    @State private var draftAfter: UUID?
     @FocusState private var addFocused: Bool
+    /// Watches for Backspace while the typing row has focus: the text field takes the key
+    /// before SwiftUI's key handlers would see it.
+    @State private var backspaceWatch = MonitorBox()
 
     private let inset: CGFloat = 28
 
@@ -214,27 +219,45 @@ struct MacTodayView: View {
         }
     }
 
+    /// Where the typing row goes among the tasks: under the one Return was pressed in,
+    /// or at the end.
+    private var draftSplit: Int {
+        guard let draftAfter, let i = displayedTasks.firstIndex(where: { $0.id == draftAfter }) else {
+            return displayedTasks.count
+        }
+        return i + 1
+    }
+
+    private func listedTask(_ task: TaskItem, index: Int) -> some View {
+        let isDragged = drag?.id == task.id
+        return taskRow(task, index: index, showsDivider: index > 0 && index < displayedTasks.count - 1)
+            // While dragging, the row's own slot shows where it will land.
+            .opacity(isDragged ? 0 : 1)
+            .background { if isDragged { DropPlaceholder() } }
+            .background {
+                GeometryReader { g in
+                    Color.clear.preference(key: RowFramesKey.self,
+                                           value: [task.id: g.frame(in: .named(Self.stackSpace))])
+                }
+            }
+            .padding(.bottom, index == 0 ? 14 : 0)
+            .id(task.id)
+    }
+
     private func rows(width: CGFloat) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(displayedTasks.enumerated()), id: \.element.id) { index, task in
-                let isDragged = drag?.id == task.id
-                taskRow(task, index: index, showsDivider: index > 0 && index < displayedTasks.count - 1)
-                    // While dragging, the row's own slot shows where it will land.
-                    .opacity(isDragged ? 0 : 1)
-                    .background { if isDragged { DropPlaceholder() } }
-                    .background {
-                        GeometryReader { g in
-                            Color.clear.preference(key: RowFramesKey.self,
-                                                   value: [task.id: g.frame(in: .named(Self.stackSpace))])
-                        }
-                    }
-                    .padding(.bottom, index == 0 ? 14 : 0)
-                    .id(task.id)
+        let shown = Array(displayedTasks.enumerated())
+        let split = draftSplit
+        return VStack(spacing: 0) {
+            ForEach(Array(shown.prefix(split)), id: \.element.id) { index, task in
+                listedTask(task, index: index)
             }
             if drafting {
                 draftRow
                     .id("draft")
                     .padding(.top, store.tasks.isEmpty ? 16 : 0)
+            }
+            ForEach(Array(shown.dropFirst(split)), id: \.element.id) { index, task in
+                listedTask(task, index: index)
             }
         }
         .coordinateSpace(.named(Self.stackSpace))
@@ -277,7 +300,9 @@ struct MacTodayView: View {
             },
             onDeleteHold: { holdingDeleteID = $0 ? task.id : nil },
             showsDivider: showsDivider,
-            tapeHeld: drag != nil
+            tapeHeld: drag != nil,
+            onReturn: { openDraft(after: task.id) },
+            onBackspaceEmpty: { removeCleared(task) }
         )
     }
 
@@ -320,6 +345,7 @@ struct MacTodayView: View {
         .frame(minHeight: 45)
         .transition(.opacity)
         .onChange(of: addFocused) { _, focused in
+            watchBackspace(focused)
             // Clicking away keeps what was typed; an empty row goes away.
             guard !focused && drafting else { return }
             if commitDraft() {
@@ -363,7 +389,10 @@ struct MacTodayView: View {
         addFocused = false
         var transaction = Transaction(animation: animated && !reduceMotion ? .snappy : nil)
         transaction.disablesAnimations = !animated
-        withTransaction(transaction) { drafting = false }
+        withTransaction(transaction) {
+            drafting = false
+            draftAfter = nil
+        }
         // Nothing was added after all: Gazza's "more?!" has nothing left to be about.
         // Not when the list emptied by finishing: his applause stays.
         if store.tasks.isEmpty && !keepsReaction { finisher.gazza.settle() }
@@ -382,7 +411,9 @@ struct MacTodayView: View {
         if store.tasks.isEmpty { TapeRoll.rollNext() }
         withTransaction(still) {
             draft = ""
-            if let task = store.add(text) {
+            if let task = store.add(text, after: draftAfter) {
+                // Mid-list, the next row opens under the task just added.
+                if draftAfter != nil { draftAfter = task.id }
                 lastAddedID = task.id
                 finisher.gazza.respond(to: .added, open: store.tasks.count, done: store.filedToday.count)
             }
@@ -393,6 +424,49 @@ struct MacTodayView: View {
     /// Return: add the task and keep a fresh row for the next one; Return on an empty row ends.
     private func addTask() {
         if commitDraft() { addFocused = true } else { endDraft() }
+    }
+
+    /// Return while renaming a task: a new task row opens right under it, as a new line
+    /// does in a note. A row already open elsewhere keeps what was typed in it.
+    private func openDraft(after id: UUID) {
+        if drafting {
+            commitDraft()
+            endDraft(animated: false)
+        }
+        editingID = nil
+        draftAfter = id
+        startDraft()
+    }
+
+    /// Backspace on the empty typing row goes back to the task above, as in a note.
+    private func watchBackspace(_ on: Bool) {
+        if let monitor = backspaceWatch.monitor { NSEvent.removeMonitor(monitor) }
+        backspaceWatch.monitor = nil
+        guard on else { return }
+        backspaceWatch.monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            let plain = event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
+            guard event.keyCode == 51, plain, addFocused, draft.isEmpty, editTaskAboveDraft() else { return event }
+            return nil
+        }
+    }
+
+    /// Backspace on the empty typing row: back to the task above it, caret at the end.
+    /// The row closes itself once its field has lost focus to that task's.
+    @discardableResult
+    private func editTaskAboveDraft() -> Bool {
+        guard let target = draftAfter ?? displayedTasks.last?.id else { return false }
+        editingID = target
+        return true
+    }
+
+    /// Backspace on a task whose title has been cleared: it goes, and the task above (or,
+    /// for the first, the one below) is edited, as an empty line goes in a note.
+    private func removeCleared(_ task: TaskItem) {
+        guard let i = store.tasks.firstIndex(where: { $0.id == task.id }) else { return }
+        let target = i > 0 ? store.tasks[i - 1].id : (i + 1 < store.tasks.count ? store.tasks[i + 1].id : nil)
+        editingID = target
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { store.delete(task.id) }
+        finisher.gazza.respond(to: .removed, open: store.tasks.count, done: store.filedToday.count)
     }
 
     // MARK: Reordering

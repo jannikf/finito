@@ -34,6 +34,8 @@ struct TodayView: View {
     /// Counts the times the + opened a typing row. Each one is a new row, so a quick + after
     /// closing one doesn't bring back the old field as it fades, which wouldn't take the keyboard.
     @State private var draftNumber = 0
+    /// The task the typing row stands under; nil puts it at the end of the list.
+    @State private var draftAfter: UUID?
     /// Today first, completed tasks to its right. Screenshots can start on completed work with
     /// -FinitoShowCompleted.
     private enum Page: Hashable { case today, completed }
@@ -228,29 +230,15 @@ struct TodayView: View {
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
-                ForEach(Array(displayedTasks.enumerated()), id: \.element.id) { index, task in
-                    let isDragged = drag?.id == task.id
-                    taskRow(task, index: index)
-                        // While dragging, the task's own slot shows where it will land.
-                        .opacity(isDragged ? 0 : 1)
-                        .background { if isDragged { DropPlaceholder() } }
-                        .swapVeiled()
-                        .listRowInsets(index == 0
-                                       ? EdgeInsets(top: 0, leading: inset, bottom: 14, trailing: inset)
-                                       : EdgeInsets(top: 0, leading: inset, bottom: 0, trailing: inset))
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .modifier(TaskSwipe(id: task.id, openID: $swipedOpen, card: index == 0,
-                                            enabled: drag == nil && editingID != task.id) {
-                            remove(task)
-                        })
-                        .zIndex(1)
+                let shown = Array(displayedTasks.enumerated())
+                let split = draftSplit
+                // The typing row sits between two runs of tasks, rather than inside the first,
+                // so it stays the same row (and keeps the keyboard) as Return adds tasks above it.
+                ForEach(Array(shown.prefix(split)), id: \.element.id) { index, task in
+                    listedTask(task, index: index)
                 }
                 // iOS 17 has no long-press recognizer for SwiftUI, so it keeps the system drag.
-                .onMove(perform: TaskReorderPress.isAvailable ? nil : { from, to in
-                    store.move(fromOffsets: from, toOffset: to)
-                    finisher.gazza.respond(to: .reordered, open: store.tasks.count, done: store.filedToday.count)
-                })
+                .onMove(perform: TaskReorderPress.isAvailable ? nil : { from, to in moveTasks(from, to) })
                 if drafting {
                     draftRow
                         .swapVeiled()
@@ -260,15 +248,22 @@ struct TodayView: View {
                         .listRowInsets(EdgeInsets(top: 0, leading: inset, bottom: store.tasks.isEmpty ? 14 : 0, trailing: inset))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
-                    // A little room under the typing row; the inset below keeps Done clear.
+                    // A little room under the typing row at the end; the inset below keeps Done
+                    // clear. Between tasks it takes no room, and only marks where the row ends.
                     Color.clear
-                        .frame(height: 12)
+                        .frame(height: split < shown.count ? 0 : 12)
                         .id("draftEnd")
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                         .accessibilityHidden(true)
                 }
+                ForEach(Array(shown.dropFirst(split)), id: \.element.id) { index, task in
+                    listedTask(task, index: index)
+                }
+                .onMove(perform: TaskReorderPress.isAvailable ? nil : { from, to in
+                    moveTasks(IndexSet(from.map { $0 + split }), to + split)
+                })
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
@@ -438,6 +433,39 @@ struct TodayView: View {
         finisher.gazza.respond(to: .removed, open: store.tasks.count, done: store.filedToday.count)
     }
 
+    /// A task as a row of the list.
+    private func listedTask(_ task: TaskItem, index: Int) -> some View {
+        let isDragged = drag?.id == task.id
+        return taskRow(task, index: index)
+            // While dragging, the task's own slot shows where it will land.
+            .opacity(isDragged ? 0 : 1)
+            .background { if isDragged { DropPlaceholder() } }
+            .swapVeiled()
+            .listRowInsets(index == 0
+                           ? EdgeInsets(top: 0, leading: inset, bottom: 14, trailing: inset)
+                           : EdgeInsets(top: 0, leading: inset, bottom: 0, trailing: inset))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .modifier(TaskSwipe(id: task.id, openID: $swipedOpen, card: index == 0,
+                                enabled: drag == nil && editingID != task.id) {
+                remove(task)
+            })
+            .zIndex(1)
+    }
+
+    private func moveTasks(_ from: IndexSet, _ to: Int) {
+        store.move(fromOffsets: from, toOffset: to)
+        finisher.gazza.respond(to: .reordered, open: store.tasks.count, done: store.filedToday.count)
+    }
+
+    /// How many tasks stand above the typing row: all of them, unless Return on a task
+    /// opened the row right under it.
+    private var draftSplit: Int {
+        let tasks = displayedTasks
+        guard drafting, let draftAfter, let i = tasks.firstIndex(where: { $0.id == draftAfter }) else { return tasks.count }
+        return i + 1
+    }
+
     private func taskRow(_ task: TaskItem, index: Int) -> some View {
         TaskRow(
             task: task,
@@ -456,7 +484,9 @@ struct TodayView: View {
             focus: $focusedTask,
             handingOver: $handingOver,
             showsDivider: index > 0 && index < store.tasks.count - 1,
-            tapeHeld: drag != nil
+            tapeHeld: drag != nil,
+            onReturn: { openDraft(after: task.id) },
+            onBackspaceEmpty: { removeCleared(task) }
         )
         .accessibilityAction(named: "Move to Up Next") {
             guard let from = store.tasks.firstIndex(where: { $0.id == task.id }), from > 0 else { return }
@@ -640,13 +670,17 @@ struct TodayView: View {
         // Scaled like Theme.text, so the words don't change size when the row becomes a task.
         let base = UIFont(name: Theme.avenirName(card ? .semibold : .medium), size: size) ?? .systemFont(ofSize: size)
         let font = UIFontMetrics(forTextStyle: .body).scaledFont(for: base)
-        return AddTaskField(placeholder: "New task", font: font, onClose: { committed in endDraft(animated: !committed) }) { title in
+        return AddTaskField(placeholder: "New task", font: font,
+                            onClose: { committed in endDraft(animated: !committed) },
+                            onBackspaceEmpty: editTaskAboveDraft) { title in
             // The typed row becomes the task where it stands, and a fresh empty row takes
             // its place underneath: no animation, so nothing seems to slide or fade.
             var still = Transaction()
             still.disablesAnimations = true
             withTransaction(still) {
-                if let task = store.add(title) {
+                if let task = store.add(title, after: draftAfter) {
+                    // Added under a task: the next one goes under this one.
+                    if draftAfter != nil { draftAfter = task.id }
                     lastAddedID = task.id
                     finisher.gazza.respond(to: .added, open: store.tasks.count, done: store.filedToday.count)
                 }
@@ -670,10 +704,49 @@ struct TodayView: View {
         guard drafting else { return }
         var transaction = Transaction(animation: animated && !reduceMotion ? .snappy : nil)
         transaction.disablesAnimations = !animated
-        withTransaction(transaction) { drafting = false }
+        withTransaction(transaction) {
+            drafting = false
+            draftAfter = nil
+        }
         // Nothing was added after all: Gazza's "more?!" has nothing left to be about.
         // Not when the list emptied by finishing: his applause stays.
         if store.tasks.isEmpty && !keepsReaction && !finishingLast.on { finisher.gazza.settle() }
+    }
+
+    /// Return while renaming a task: a new task row opens right under it, as a new line does
+    /// in a note. The rename field keeps the keyboard until the new row takes it.
+    private func openDraft(after id: UUID) {
+        guard !drafting else { return }
+        draftAfter = id
+        startDraft()
+    }
+
+    /// Backspace on the empty typing row: back to the task above it, to carry on with that
+    /// one. The row closes itself as its field hands over the keyboard.
+    private func editTaskAboveDraft() {
+        guard let target = draftAfter ?? displayedTasks.last?.id else { return }
+        editingID = target
+        focusedTask = target
+    }
+
+    /// Backspace on a task whose title has been cleared: it goes, and the task above (or,
+    /// for the first, the one below) takes the keyboard, as an empty line does in a note.
+    private func removeCleared(_ task: TaskItem) {
+        guard let i = store.tasks.firstIndex(where: { $0.id == task.id }) else { return }
+        let target = i > 0 ? store.tasks[i - 1].id : (i + 1 < store.tasks.count ? store.tasks[i + 1].id : nil)
+        if let target {
+            // The emptied field stays until the other one has the keyboard, so it never drops.
+            handingOver = task.id
+            editingID = target
+            focusedTask = target
+        } else {
+            editingID = nil
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            withAnimation(reduceMotion ? nil : .snappy) { store.delete(task.id) }
+            if handingOver == task.id { handingOver = nil }
+            finisher.gazza.respond(to: .removed, open: store.tasks.count, done: store.filedToday.count)
+        }
     }
 
     /// Done: puts the keyboard away. A renamed task keeps its new title; a task being added
