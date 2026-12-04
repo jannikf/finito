@@ -1,0 +1,110 @@
+import XCTest
+
+@MainActor
+final class GazzaSwipeRevealUITests: XCTestCase {
+    private let poses: [(String, [String], String)] = [
+        ("folded", [], "Call Mom"),
+        ("encore-dark", ["-FinitoFinale", "-appearance", "dark"], "Return library books"),
+        ("overwhelmed", ["-FinitoCrowded"], "Call Mom")
+    ]
+
+    private func launch(_ arguments: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FinitoDemo", "-appearance", "light"] + arguments
+        app.launch()
+        XCTAssertTrue(app.buttons["addTaskButton"].waitForExistence(timeout: 10))
+        return app
+    }
+
+    private func capture(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    private func swipe(_ app: XCUIApplication, y: CGFloat, from x: CGFloat, dx: CGFloat, dy: CGFloat = 0) {
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+        start.press(forDuration: 0.01, thenDragTo: start.withOffset(CGVector(dx: dx, dy: dy)),
+                    withVelocity: XCUIGestureVelocity(rawValue: 700), thenHoldForDuration: 0)
+    }
+
+    func testEveryPoseRevealsAndClosesWithoutDeleting() {
+        for (pose, arguments, title) in poses {
+            let app = launch(arguments)
+            let circle = app.buttons["complete-\(title)"]
+            XCTAssertTrue(circle.waitForExistence(timeout: 5))
+            capture(app, "\(pose)-closed")
+            let y = circle.frame.midY
+            swipe(app, y: y, from: app.frame.width - 45, dx: -150)
+            XCTAssertTrue(app.buttons["removeUpNextButton"].waitForExistence(timeout: 3))
+            XCTAssertTrue(circle.exists)
+            XCTAssertTrue(app.buttons["Settings"].isHittable, "Swiping the card must not turn the page")
+            capture(app, "\(pose)-revealed")
+            swipe(app, y: y, from: 75, dx: 180)
+            XCTAssertTrue(app.buttons["removeUpNextButton"].waitForNonExistence(timeout: 3))
+            XCTAssertTrue(circle.isHittable)
+            capture(app, "\(pose)-restored")
+            app.terminate()
+        }
+    }
+
+    func testRemoveButtonDeletesOnlyTheRevealedTask() {
+        let app = launch()
+        let first = app.buttons["complete-Call Mom"]
+        swipe(app, y: first.frame.midY, from: app.frame.width - 45, dx: -150)
+        let remove = app.buttons["removeUpNextButton"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 3))
+        remove.tap()
+        XCTAssertTrue(first.waitForNonExistence(timeout: 3))
+        let next = app.buttons["complete-Book a haircut"]
+        XCTAssertTrue(next.waitForExistence(timeout: 3))
+        XCTAssertEqual(next.value as? String, "Up next")
+        app.terminate()
+    }
+
+    func testFullSwipeRemovesForEveryPose() {
+        for (pose, arguments, title) in poses {
+            let app = launch(arguments)
+            let circle = app.buttons["complete-\(title)"]
+            XCTAssertTrue(circle.waitForExistence(timeout: 5))
+            swipe(app, y: circle.frame.midY, from: app.frame.width - 40, dx: -app.frame.width + 65)
+            XCTAssertTrue(circle.waitForNonExistence(timeout: 4), pose)
+            if pose == "encore-dark" {
+                XCTAssertTrue(app.staticTexts["workbenchStatus"].waitForExistence(timeout: 3))
+            } else {
+                XCTAssertTrue(app.buttons["complete-Book a haircut"].waitForExistence(timeout: 3))
+            }
+            app.terminate()
+        }
+    }
+
+    func testEveryPromotedTaskCompletesOnOneTapAfterUndo() {
+        let app = launch(["-FinitoHoldUndo"])
+        let first = app.buttons["complete-Call Mom"]
+        first.tap()
+        let undo = app.buttons["undoButton"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 3))
+        undo.tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 3))
+        for title in ["Call Mom", "Book a haircut", "Do laundry", "Reply to Anna about Saturday", "Return library books"] {
+            let button = app.buttons["complete-\(title)"]
+            XCTAssertTrue(button.waitForExistence(timeout: 3))
+            button.tap()
+            XCTAssertTrue(button.waitForNonExistence(timeout: 3), "One tap must finish \(title)")
+        }
+        XCTAssertTrue(app.staticTexts["workbenchStatus"].waitForExistence(timeout: 3))
+        app.terminate()
+    }
+
+    func testVerticalScrollingCanStartOnUpNext() {
+        let app = launch(["-FinitoCrowded"])
+        let circle = app.buttons["complete-Call Mom"]
+        XCTAssertTrue(circle.waitForExistence(timeout: 5))
+        let initialY = circle.frame.midY
+        swipe(app, y: initialY, from: app.frame.width / 2, dx: 0, dy: -170)
+        XCTAssertLessThan(circle.frame.midY, initialY - 50)
+        XCTAssertFalse(app.buttons["removeUpNextButton"].exists)
+        app.terminate()
+    }
+}

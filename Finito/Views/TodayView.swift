@@ -5,6 +5,7 @@ import UIKit
 struct TodayView: View {
     @Environment(FinitoStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
 
@@ -223,8 +224,7 @@ struct TodayView: View {
                 TodayOverture(reaction: reaction, openCount: store.tasks.count)
                     .padding(.horizontal, inset)
                     .padding(.bottom, -6)
-                    // Behind the cards (zIndex 1), unless the pose drapes over them.
-                    .zIndex(reaction.pose.drapesOverCard ? 2 : 0)
+                    .zIndex(0)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
@@ -433,7 +433,7 @@ struct TodayView: View {
     /// A task as a row of the list.
     private func listedTask(_ task: TaskItem, index: Int) -> some View {
         let isDragged = drag?.id == task.id
-        return taskRow(task, index: index)
+        return swipeableTaskRow(task, index: index)
             // While dragging, the task's own slot shows where it will land.
             .opacity(isDragged ? 0 : 1)
             .background { if isDragged { DropPlaceholder() } }
@@ -441,18 +441,40 @@ struct TodayView: View {
             .listRowInsets(index == 0
                            ? EdgeInsets(top: 0, leading: inset, bottom: 14, trailing: inset)
                            : EdgeInsets(top: 0, leading: inset, bottom: 0, trailing: inset))
-            .listRowBackground(Color.clear)
+            .listRowBackground(taskRowBackground(index: index))
             .listRowSeparator(.hidden)
-            // The usual iOS swipe: swipe left for Delete, or all the way to delete at once.
-            // An Undo slip brings it back. VoiceOver gets Delete as an action from this too.
-            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                if drag == nil {
-                    Button(role: .destructive) { remove(task) } label: {
-                        Label("Delete", systemImage: "trash")
+            .zIndex(1)
+    }
+
+    @ViewBuilder
+    private func swipeableTaskRow(_ task: TaskItem, index: Int) -> some View {
+        if index == 0 {
+            UpNextSwipeCard(enabled: drag == nil && editingID == nil && !drafting, onRemove: { remove(task) }) {
+                taskRow(task, index: index)
+            }
+        } else {
+            taskRow(task, index: index)
+                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                    if drag == nil {
+                        Button(role: .destructive) { remove(task) } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
                     }
                 }
-            }
-            .zIndex(1)
+        }
+    }
+
+    @ViewBuilder
+    private func taskRowBackground(index: Int) -> some View {
+        if index == 0 && !dynamicTypeSize.isAccessibilitySize {
+            GazzaTaskPortrait(pose: reaction.pose, lowerBody: true)
+                .frame(width: 180)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.trailing, inset)
+                .swapVeiled()
+        } else {
+            Color.clear
+        }
     }
 
     private func moveTasks(_ from: IndexSet, _ to: Int) {
@@ -483,6 +505,7 @@ struct TodayView: View {
                     finisher.gazza.respond(to: .edited, open: store.tasks.count, done: store.filedToday.count)
                 }
             },
+            onRemove: index == 0 ? { remove(task) } : nil,
             focus: $focusedTask,
             handingOver: $handingOver,
             showsDivider: index > 0 && index < store.tasks.count - 1,

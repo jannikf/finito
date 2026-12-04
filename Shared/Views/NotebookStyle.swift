@@ -441,27 +441,6 @@ struct ReferenceGazza: View {
     }
 }
 
-private struct TodayGazzaPortrait: View {
-    let pose: GazzaPose
-
-    var body: some View {
-        if pose == .overwhelmed {
-            ReferenceGazza(asset: "GazzaTodayOverwhelmed")
-                .frame(width: 230, height: 140)
-                .offset(x: -25, y: 35)
-        } else if pose == .confident || pose == .proud || pose == .sceptical || pose == .excited || pose == .dramatic {
-            GeometryReader { geometry in
-                ReferenceGazza(asset: pose == .confident || pose == .proud || pose == .sceptical ? "GazzaTodayConfident" : "GazzaEncore")
-                    .frame(width: geometry.size.width, height: geometry.size.height, alignment: .bottom)
-                    .offset(y: 6)
-            }
-            .clipped()
-        } else {
-            GazzaBust(pose: pose)
-        }
-    }
-}
-
 /// A fixed-height composition means a new quip or pose never moves the task controls.
 struct TodayOverture: View {
     /// The pencil line: a short stroke, mostly downward, that stops near the beak
@@ -476,7 +455,7 @@ struct TodayOverture: View {
         case .overwhelmed: CGPoint(x: -34, y: 50)
         case .excited, .dramatic: CGPoint(x: -22, y: 44)
         // This drawing looks to the right: the line stops above the beak.
-        case .satisfied: CGPoint(x: 38, y: 6)
+        case .satisfied: CGPoint(x: -44, y: 41)
         default: CGPoint(x: -44, y: 41)
         }
     }
@@ -536,7 +515,7 @@ struct TodayOverture: View {
                         // The line ends just above the beak, inside the portrait's frame.
                         .padding(.bottom, -end.y)
                         .zIndex(1)
-                    TodayGazzaPortrait(pose: reaction.pose)
+                    GazzaTaskPortrait(pose: reaction.pose)
                         .frame(height: 125)
                 }
                 .frame(width: compact ? 168 : 180)

@@ -36,6 +36,7 @@ struct MacTodayView: View {
     @Environment(FinitoStore.self) private var store
     @Environment(PanelModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var finisher = Finisher()
     @State private var editingID: UUID?
@@ -184,8 +185,7 @@ struct MacTodayView: View {
                         .padding(.horizontal, inset)
                         // The opaque note covers the portrait’s cropped lower edge.
                         .padding(.bottom, -6)
-                        // Behind the cards (zIndex 1), unless the pose drapes over them.
-                        .zIndex(reaction.pose.drapesOverCard ? 2 : 0)
+                        .zIndex(0)
                     rows(width: size.width)
                         .zIndex(1)
                         .swapVeiled()
@@ -233,6 +233,12 @@ struct MacTodayView: View {
         return taskRow(task, index: index, showsDivider: index > 0 && index < displayedTasks.count - 1)
             // While dragging, the row's own slot shows where it will land.
             .opacity(isDragged ? 0 : 1)
+            .background(alignment: .topTrailing) {
+                if index == 0 && !dynamicTypeSize.isAccessibilitySize {
+                    GazzaTaskPortrait(pose: reaction.pose, lowerBody: true)
+                        .frame(width: 168)
+                }
+            }
             .background { if isDragged { DropPlaceholder() } }
             .background {
                 GeometryReader { g in
