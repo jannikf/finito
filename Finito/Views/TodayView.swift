@@ -365,6 +365,14 @@ struct TodayView: View {
                 // Lift the row being typed in as the keyboard rises, in step with it, rather
                 // than waiting for the keyboard to land and scrolling after.
                 if up { liftTypingRow(above: end.minY) }
+                // Done as the keyboard settles, not once it has stopped: "did show" came a
+                // beat after the keyboard looked still, and the morph felt late.
+                if up && !doneShown && (drafting || editingID != nil) {
+                    let rise = (note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0.25
+                    DispatchQueue.main.asyncAfter(deadline: .now() + rise * 0.7) {
+                        if drafting || editingID != nil { doneShown = true }
+                    }
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
                 keyboardBox.frame = .zero

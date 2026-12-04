@@ -42,7 +42,7 @@ struct PlusDoneButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PopButtonStyle())
-        .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.8), value: isDone)
+        .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.82), value: isDone)
         .accessibilityLabel(isDone ? "Done" : "Add a task")
         .accessibilityIdentifier(isDone ? "doneTypingButton" : "addTaskButton")
     }
