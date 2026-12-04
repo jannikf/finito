@@ -14,6 +14,7 @@ struct TaskRow: View {
     @Binding var editingID: UUID?
     var onComplete: () -> Void
     var onRename: (String) -> Void
+    var onRemove: (() -> Void)? = nil
     /// The list's shared focus. Moving straight from one task to another hands it over in
     /// one go, so the keyboard stays up instead of dropping and coming back.
     var focus: FocusState<UUID?>.Binding? = nil
@@ -115,6 +116,9 @@ struct TaskRow: View {
 
     private func completeButton(size: CGFloat) -> some View {
         HoldCheck(size: size, isStruck: isStruck, title: task.title, isUpNext: isFirst, onComplete: onComplete)
+            .accessibilityActions {
+                if let onRemove { Button("Delete task", action: onRemove) }
+            }
     }
 
     private var titleText: some View {
