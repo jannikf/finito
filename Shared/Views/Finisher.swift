@@ -210,7 +210,7 @@ struct UndoSlip: View {
     }
 
     private var slip: (id: UUID, title: String, verb: String)? {
-        if let removed = finisher.removed { return (removed.id, removed.title, "Removed") }
+        if let removed = finisher.removed { return (removed.id, removed.title, "Deleted") }
         if let receipt = finisher.receipt { return (receipt.filedID, receipt.task.title, "Finished") }
         return nil
     }

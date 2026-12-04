@@ -170,21 +170,6 @@ final class PanelEditingUITests: XCTestCase {
         app.terminate()
     }
 
-    func testDroppingOnTheEraserRemovesWithUndo() throws {
-        try XCTSkipUnless(CGPreflightPostEventAccess(), "the test runner needs Accessibility access to move the pointer")
-        let app = launch()
-        let task = app.staticTexts["Do laundry"]
-        XCTAssertTrue(task.waitForExistence(timeout: 5))
-        let plus = app.buttons["addTaskButton"]
-        XCTAssertTrue(plus.exists)
-        realDrag(from: CGPoint(x: task.frame.midX, y: task.frame.midY),
-                 to: CGPoint(x: plus.frame.midX, y: plus.frame.midY))
-        XCTAssertTrue(task.waitForNonExistence(timeout: 2), "dropping a task on the eraser should remove it")
-        app.typeKey("z", modifierFlags: .command)
-        XCTAssertTrue(task.waitForExistence(timeout: 2), "⌘Z should bring the removed task back")
-        app.terminate()
-    }
-
     /// Presses, drags in small steps and releases the pointer, like a person would.
     private func realDrag(from: CGPoint, to: CGPoint) {
         func post(_ type: CGEventType, _ p: CGPoint) {

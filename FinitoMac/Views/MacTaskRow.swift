@@ -61,7 +61,7 @@ struct MacTaskRow: View {
             if let onMoveToTop { Button("Move to Top", action: onMoveToTop) }
             Button("Mark as Done", action: onComplete)
             Divider()
-            Button("Remove", role: .destructive, action: onDelete)
+            Button("Delete", role: .destructive, action: onDelete)
         }
         .onChange(of: isEditing, initial: true) { _, editing in
             if editing, !draftLoaded { draft = task.title }
