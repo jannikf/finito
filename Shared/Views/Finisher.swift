@@ -27,6 +27,10 @@ final class Finisher {
     var removed: TaskItem? {
         didSet { if removed != nil { receipt = nil } }
     }
+    /// Kept until the restored row finishes reversing its paper-to-bin animation.
+    var returningRemoval: UUID?
+    var returningPaperOrigin: CGFloat = 56
+    private var removedPaperOrigin: CGFloat?
     private(set) var celebration = FinitoCompletion()
 
     /// Today's count, leaving out tiles still in the air.
@@ -92,9 +96,10 @@ final class Finisher {
     // MARK: Removing
 
     /// Takes the task off the list, with an Undo slip to bring it back.
-    func remove(_ task: TaskItem, in store: FinitoStore, animation: Animation? = .snappy) {
+    func remove(_ task: TaskItem, in store: FinitoStore, animation: Animation? = .snappy, paperOrigin: CGFloat? = nil) {
         guard let current = store.task(task.id) else { return }
         frameBook.frames[task.id] = nil
+        removedPaperOrigin = paperOrigin
         withAnimation(animation) {
             store.delete(task.id)
             removed = current
@@ -104,7 +109,13 @@ final class Finisher {
 
     func undoRemoval(in store: FinitoStore) {
         guard let task = removed else { return }
-        withAnimation(.snappy) {
+        // Open the landing space first. UIKit's animated insertion snapshots otherwise
+        // carry the old Up Next card and Gazza's lower body down behind the returning ball.
+        // The restored row supplies its own reverse flight and unfolding animation.
+        withAnimation(removedPaperOrigin == nil ? .snappy : nil) {
+            returningRemoval = removedPaperOrigin == nil ? nil : task.id
+            returningPaperOrigin = removedPaperOrigin ?? 56
+            removedPaperOrigin = nil
             store.restore(task)
             removed = nil
         }

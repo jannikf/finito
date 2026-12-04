@@ -46,8 +46,15 @@ struct TaskRow: View {
 
     var body: some View {
         Group {
-            if isFirst { upNext } else { row }
+            if isFirst {
+                upNext.transition(.identity)
+            } else {
+                row.transition(.identity)
+            }
         }
+        // Promotion changes the paper and type size in place. Crossfading both versions
+        // leaves duplicate task text behind the paper-ball flight during delete/Undo.
+        .animation(nil, value: isFirst)
         .background {
             GeometryReader { g in
                 Color.clear

@@ -443,8 +443,8 @@ struct TodayView: View {
         withAnimation(.snappy) { proxy.scrollTo("draftEnd", anchor: .bottom) }
     }
 
-    private func remove(_ task: TaskItem) {
-        finisher.remove(task, in: store, animation: reduceMotion ? nil : .snappy)
+    private func remove(_ task: TaskItem, paperOrigin: CGFloat? = nil) {
+        finisher.remove(task, in: store, animation: reduceMotion ? nil : .snappy, paperOrigin: paperOrigin)
     }
 
     /// The tasks with a ruled line under them: all but the Up Next card and the last task,
@@ -476,7 +476,10 @@ struct TodayView: View {
     private func swipeableTaskRow(_ task: TaskItem, index: Int) -> some View {
         SwipeToDelete(id: task.id, revealedTask: $revealedTask,
                       enabled: drag == nil && editingID == nil && !drafting, card: index == 0,
-                      onDelete: { remove(task) }) {
+                      restoring: finisher.returningRemoval == task.id,
+                      restoreOrigin: finisher.returningPaperOrigin,
+                      onRestoreFinished: { if finisher.returningRemoval == task.id { finisher.returningRemoval = nil } },
+                      onDelete: { origin in remove(task, paperOrigin: origin) }) {
             taskRow(task, index: index)
                 // Where the task ends, for its ruled line (`RuledLines`). On the task itself:
                 // wrapped around the row's list settings, the list dropped them.

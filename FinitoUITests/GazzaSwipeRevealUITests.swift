@@ -98,6 +98,28 @@ final class GazzaSwipeRevealUITests: XCTestCase {
         app.terminate()
     }
 
+    func testPaperTossAndUndoCanRepeatForBothRowStyles() {
+        let app = launch(["-FinitoHoldUndo"])
+        for title in ["Call Mom", "Do laundry"] {
+            let task = app.buttons["complete-\(title)"]
+            for _ in 0..<2 {
+                XCTAssertTrue(task.waitForExistence(timeout: 5))
+                swipe(app, y: task.frame.midY, from: app.frame.width - 45, dx: -90)
+                let trash = app.buttons["swipeDeleteButton"]
+                XCTAssertTrue(trash.waitForExistence(timeout: 3))
+                trash.tap()
+                let undo = app.buttons["undoButton"]
+                XCTAssertTrue(undo.waitForExistence(timeout: 3))
+                XCTAssertTrue(task.waitForNonExistence(timeout: 3))
+                undo.tap()
+                XCTAssertTrue(task.waitForExistence(timeout: 5))
+                XCTAssertTrue(task.isHittable, "The unfolded task must accept the next interaction")
+                XCTAssertFalse(trash.exists, "Undo must close the restored task's delete action")
+            }
+        }
+        app.terminate()
+    }
+
     func testOnlyOneTaskRevealsDeleteAtATime() {
         let app = launch()
         let first = app.buttons["complete-Call Mom"]
