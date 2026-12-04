@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The same growing tomato on Up Next and every regular task. Only the task moves;
+/// The same fifteen-stage tomato decay on Up Next and every regular task. Only the task moves;
 /// Gazza's legs and the ruled lines stay on the page. A short swipe springs back,
 /// while passing the existing threshold turns it into mush and deletes with Undo.
 struct SwipeToDelete<Content: View>: View {
@@ -15,7 +15,6 @@ struct SwipeToDelete<Content: View>: View {
     @State private var offset: CGFloat = 0
     @State private var width: CGFloat = 350
     @State private var deleting = false
-    @State private var mush: CGFloat = 0
     @State private var residueFade: CGFloat = 0
     @State private var showingTomato = false
 
@@ -26,7 +25,7 @@ struct SwipeToDelete<Content: View>: View {
     var body: some View {
         ZStack(alignment: .trailing) {
             if showingTomato || deleting {
-                SwipeTomato(progress: progress, mush: mush, fade: residueFade, reduceMotion: reduceMotion)
+                SwipeTomato(progress: progress, fade: residueFade, reduceMotion: reduceMotion)
                     .frame(width: card ? 72 : 58, height: card ? 62 : 44)
                     .padding(.trailing, card ? 2 : 0)
                     .accessibilityHidden(true)
@@ -40,7 +39,7 @@ struct SwipeToDelete<Content: View>: View {
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
         .onChange(of: enabled) { _, active in if !active && !deleting { settle() } }
-        .onAppear { offset = 0; deleting = false; mush = 0; residueFade = 0; showingTomato = false }
+        .onAppear { offset = 0; deleting = false; residueFade = 0; showingTomato = false }
     }
 
     private func settle() {
@@ -51,12 +50,11 @@ struct SwipeToDelete<Content: View>: View {
         }
     }
 
-    /// Show the result before clearing it: crossfade, hold the mush, then fade it away.
+    /// Finish on frame fifteen, hold the mush, then fade it away.
     private func squash() {
         guard !deleting else { return }
         deleting = true
         if hapticsOn { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() }
-        withAnimation(.easeOut(duration: 0.16)) { mush = 1 }
         withAnimation(reduceMotion ? nil : .easeIn(duration: 0.18)) { offset = -width - 40 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
             withAnimation(.easeOut(duration: 0.16)) { residueFade = 1 }

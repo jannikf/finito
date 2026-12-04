@@ -23,4 +23,4 @@ Map normalized swipe progress across all ten states: `position = clamp(progress,
 
 `manifest.json` gives filenames, labels and normalized progress values. `prompts.json` contains the exact prompts and source paths from the built-in image generation tool. `tomato-decay-overview.png` is a comparison sheet, not a frame.
 
-This delivery supplies artwork for Claude to integrate. The app's current two-source-image implementation has not been changed to consume this sequence in this artwork revision.
+The app now uses the expanded fifteen-frame sequence in `../decay-stages-15`; this ten-frame set is retained for comparison.

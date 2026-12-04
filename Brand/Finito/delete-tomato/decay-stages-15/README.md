@@ -15,4 +15,6 @@ Every added image is independently illustrated physical geometry, not an opacity
 
 `original-prompts.json` and `additional-prompts.json` record the exact built-in image-generation prompts and reference paths. `tomato-decay-overview.png` is a comparison sheet, not a frame. The overview can be regenerated with `scripts/preview-tomato-decay.swift`.
 
-This is artwork for Claude to integrate; it does not change the app's current animation code.
+The app now consumes all fifteen drawings in `Finito/Views/SwipeTomato.swift` for both Up Next and regular rows. The first 10% of swipe progress reveals the intact fruit, then the remaining progress maps across the full sequence. Adjacent drawings blend in a transparent canvas; cancelling reverses the sequence, and deletion finishes on frame 15 before the residue fades.
+
+Runtime copies are packaged at 384 × 384 in `Finito/Resources/TomatoDecay.xcassets` to keep decoding memory small. Regenerate those copies from these masters with `swift scripts/package-tomato-decay.swift <repository-root>`.
