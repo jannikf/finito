@@ -103,8 +103,12 @@ final class PanelController: NSObject, NSWindowDelegate {
         let hosting = NSHostingView(rootView: root)
         hosting.sizingOptions = []
         panel.contentView = hosting
-        NotificationCenter.default.addObserver(self, selector: #selector(defaultsChanged),
-                                               name: UserDefaults.didChangeNotification, object: nil)
+        // Defaults can change on any thread (the system writes some from a background queue at
+        // first launch), and this class lives on the main actor: hear about it on the main queue.
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil,
+                                               queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.defaultsChanged() }
+        }
     }
 
     /// Opened on purpose (menu bar): take keyboard focus so you can type straight away.
@@ -156,7 +160,7 @@ final class PanelController: NSObject, NSWindowDelegate {
     private var slide: CGFloat { PanelSide.current == .right ? 40 : -40 }
 
     /// Moves the open panel across when the side is changed in Settings.
-    @objc private func defaultsChanged() {
+    private func defaultsChanged() {
         let side = PanelSide.current
         guard side != placedSide else { return }
         placedSide = side
