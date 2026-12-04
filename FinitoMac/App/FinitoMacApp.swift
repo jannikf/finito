@@ -37,7 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static var isTesting: Bool { ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil }
 
     override init() {
-        UserDefaults.standard.register(defaults: [SettingsKey.sound: true, SettingsKey.edgeDelay: 0.35, SettingsKey.deleteHold: 3.0,
+        UserDefaults.standard.register(defaults: [SettingsKey.sound: true, SettingsKey.edgeDelay: 0.35,
                                                   SettingsKey.autoUpdate: true])
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-FinitoDemo") || Self.isTesting {

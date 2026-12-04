@@ -16,8 +16,6 @@ enum SettingsKey {
     static let pinned = "panelPinned"
     /// macOS: which side of the screen the panel lives on. See `PanelSide`.
     static let panelSide = "panelSide"
-    /// macOS: seconds the trash button must be held to remove a task.
-    static let deleteHold = "deleteHoldSeconds"
     /// macOS, direct-download build: check GitHub for new versions once a day.
     static let autoUpdate = "automaticallyCheckForUpdates"
     static let lastUpdateCheck = "lastUpdateCheck"

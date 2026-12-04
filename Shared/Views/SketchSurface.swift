@@ -76,7 +76,12 @@ struct CompletedButton: View {
 /// The big red + that floats over the bottom corner of the list.
 struct FloatingPlusButton: View {
     var size: CGFloat = 58
+    /// A task is being dragged: an eraser rather than +, to drop it on and remove it.
+    var erasing = false
+    /// The dragged task is over it, and letting go removes it.
+    var eraserHot = false
     let action: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: action) {
@@ -84,12 +89,22 @@ struct FloatingPlusButton: View {
                 Pigment(shape: Circle(), color: Theme.pomodoro)
                 PencilStroke(shape: Circle(), opacity: 0.45, width: 1)
                 SketchGlyph(kind: .plus, size: size * 0.48, color: Theme.ivory)
+                    .rotationEffect(.degrees(erasing ? 45 : 0))
+                    .scaleEffect(erasing ? 0.4 : 1)
+                    .opacity(erasing ? 0 : 1)
+                SketchGlyph(kind: .eraser, size: size * 0.5, color: Theme.ivory)
+                    .rotationEffect(.degrees(eraserHot ? -12 : 0))
+                    .scaleEffect(erasing ? 1 : 0.4)
+                    .opacity(erasing ? 1 : 0)
             }
             .frame(width: size, height: size)
-            .shadow(color: Theme.ink.opacity(0.18), radius: 5, y: 3)
+            .scaleEffect(eraserHot ? 1.22 : 1)
+            .shadow(color: Theme.ink.opacity(eraserHot ? 0.28 : 0.18), radius: eraserHot ? 8 : 5, y: 3)
         }
         .buttonStyle(PopButtonStyle())
-        .accessibilityLabel("Add a task")
+        .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.7), value: erasing)
+        .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.6), value: eraserHot)
+        .accessibilityLabel(erasing ? "Drop here to remove" : "Add a task")
         .accessibilityIdentifier("addTaskButton")
     }
 }
@@ -106,12 +121,13 @@ struct PopButtonStyle: ButtonStyle {
 /// "Finished “…”  Undo", the brown slip that follows a finished task.
 struct UndoToast: View {
     let title: String
+    var verb = "Finished"
     var onUndo: () -> Void
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = 47
 
     var body: some View {
         HStack(spacing: 12) {
-            Text("Finished “\(title)”")
+            Text("\(verb) “\(title)”")
                 .font(Theme.text(14, .medium))
                 .foregroundStyle(Theme.ivory)
                 .lineLimit(1)

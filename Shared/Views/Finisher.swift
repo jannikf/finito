@@ -20,7 +20,13 @@ final class Finisher {
     /// Bumped as each check lands, for the count’s bounce.
     private(set) var landings = 0
     /// The last finished task, while its Undo slip shows.
-    var receipt: FileReceipt?
+    var receipt: FileReceipt? {
+        didSet { if receipt != nil { removed = nil } }
+    }
+    /// The last removed task, while its Undo slip shows. One slip at a time: the latest.
+    var removed: TaskItem? {
+        didSet { if removed != nil { receipt = nil } }
+    }
     private(set) var celebration = FinitoCompletion()
 
     /// Today's count, leaving out tiles still in the air.
@@ -81,6 +87,33 @@ final class Finisher {
             }
         }
         FinitoFeedback.shared.landed(listDone: flights.isEmpty && store.tasks.isEmpty)
+    }
+
+    // MARK: Removing
+
+    /// Takes the task off the list, with an Undo slip to bring it back.
+    func remove(_ task: TaskItem, in store: FinitoStore, animation: Animation? = .snappy) {
+        guard let current = store.task(task.id) else { return }
+        frameBook.frames[task.id] = nil
+        withAnimation(animation) {
+            store.delete(task.id)
+            removed = current
+        }
+        gazza.respond(to: .removed, open: store.tasks.count, done: store.filedToday.count)
+    }
+
+    func undoRemoval(in store: FinitoStore) {
+        guard let task = removed else { return }
+        withAnimation(.snappy) {
+            store.restore(task)
+            removed = nil
+        }
+        gazza.respond(to: .undone, open: store.tasks.count, done: store.filedToday.count)
+    }
+
+    /// ⌘Z, or the slip's Undo: whichever slip is showing.
+    func undoLatest(in store: FinitoStore) {
+        if removed != nil { undoRemoval(in: store) } else if let receipt { undo(receipt, in: store) }
     }
 
     func undo(_ receipt: FileReceipt, in store: FinitoStore) {
@@ -144,7 +177,7 @@ struct FlightLayer: View {
     }
 }
 
-/// The Undo slip at the top of Today, for four seconds after a task is finished.
+/// The Undo slip at the top of Today, for four seconds after a task is finished or removed.
 struct UndoSlip: View {
     let finisher: Finisher
     let store: FinitoStore
@@ -156,20 +189,29 @@ struct UndoSlip: View {
     private static let dismissesItself = !ProcessInfo.processInfo.arguments.contains("-FinitoHoldUndo")
 
     var body: some View {
-        if let receipt = finisher.receipt, !hidden {
-            UndoToast(title: receipt.task.title) { finisher.undo(receipt, in: store) }
+        if let slip, !hidden {
+            UndoToast(title: slip.title, verb: slip.verb) { finisher.undoLatest(in: store) }
                 #if os(macOS)
                 .help("Undo (⌘Z)")
                 #endif
                 .padding(.horizontal, inset)
                 .padding(.top, 6)
                 .transition(.move(edge: .top).combined(with: .opacity))
-                .task(id: receipt.filedID) {
+                .task(id: slip.id) {
                     guard Self.dismissesItself else { return }
                     try? await Task.sleep(for: .seconds(4))
                     guard !Task.isCancelled else { return }
-                    withAnimation(.easeOut(duration: 0.2)) { finisher.receipt = nil }
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        finisher.receipt = nil
+                        finisher.removed = nil
+                    }
                 }
         }
+    }
+
+    private var slip: (id: UUID, title: String, verb: String)? {
+        if let removed = finisher.removed { return (removed.id, removed.title, "Removed") }
+        if let receipt = finisher.receipt { return (receipt.filedID, receipt.task.title, "Finished") }
+        return nil
     }
 }

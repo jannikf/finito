@@ -136,6 +136,14 @@ final class FinitoStore {
         commit([.save(id)])
     }
 
+    /// Puts a removed task back; its sortKey returns it to where it was.
+    func restore(_ task: TaskItem) {
+        guard !tasks.contains(where: { $0.id == task.id }) else { return }
+        tasks.append(task)
+        sortTasks()
+        commit([.save(task.id)])
+    }
+
     func delete(_ id: UUID) {
         guard tasks.contains(where: { $0.id == id }) else { return }
         tasks.removeAll { $0.id == id }

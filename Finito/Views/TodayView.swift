@@ -49,6 +49,10 @@ struct TodayView: View {
     @State private var draftBox = FrameBox()
     @State private var keyboardBox = FrameBox()
     @State private var drag: RowDrag?
+    /// The carried task is over the eraser (the + while carrying): letting go removes it.
+    @State private var overEraser = false
+    /// Where the + / eraser is on screen. Not observed.
+    @State private var eraserBox = FrameBox()
     /// Where the finger was when the task lifted, and where it is now, on screen.
     @State private var dragStartY: CGFloat = 0
     @State private var dragPointY: CGFloat = 0
@@ -66,8 +70,6 @@ struct TodayView: View {
     /// The screen's safe area (status bar, home indicator; not the keyboard), measured
     /// outside the pager, which doesn't pass it on to its pages reliably.
     @State private var screenInsets = EdgeInsets()
-    /// The task whose Remove tag was last swiped open; opening another closes it.
-    @State private var swipedOpen: UUID?
 
     private var showingToday: Bool {
         scenePhase == .active && page == .today && !showSettings && openDay == nil && !showAllDays
@@ -158,7 +160,9 @@ struct TodayView: View {
                     .overlay(alignment: .bottomTrailing) {
                         // + while browsing; Done while typing, just above the keyboard. The page
                         // runs under the home indicator, so the button stands clear of it.
-                        PlusDoneButton(isDone: drafting || editingID != nil, onAdd: startDraft, onDone: endTyping)
+                        PlusDoneButton(isDone: drafting || editingID != nil, erasing: drag != nil, eraserHot: overEraser,
+                                       onAdd: startDraft, onDone: endTyping)
+                            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { eraserBox.frame = $0 }
                             .padding(.trailing, 22)
                             // Resting on the home indicator's line, or 14 above the keyboard.
                             .padding(.bottom, keyboardUp ? keyboardRise + 14 : screenInsets.bottom)
@@ -295,7 +299,8 @@ struct TodayView: View {
             .ignoresSafeArea([.container, .keyboard], edges: .bottom)
             // On the list, not the rows: a row carried to the top becomes the Up Next card,
             // and a gesture on the row could be torn down with it mid-drag.
-            .modifier(TaskReorderPress.Attach(canBegin: { liftableIndex(at: $0) != nil }, onPress: reorderPress))
+            .modifier(TaskReorderPress.Attach(canBegin: { liftableIndex(at: $0) != nil }, onPress: reorderPress,
+                                              holdsStill: { isOverEraser($0) }))
             .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { listBox.frame = $0 }
             .background { PagerSwipeGuard(handle: listHandle) }
             .overlay(alignment: .topLeading) { liftedRow }
@@ -429,8 +434,7 @@ struct TodayView: View {
     }
 
     private func remove(_ task: TaskItem) {
-        withAnimation { store.delete(task.id) }
-        finisher.gazza.respond(to: .removed, open: store.tasks.count, done: store.filedToday.count)
+        finisher.remove(task, in: store, animation: reduceMotion ? nil : .snappy)
     }
 
     /// A task as a row of the list.
@@ -446,10 +450,6 @@ struct TodayView: View {
                            : EdgeInsets(top: 0, leading: inset, bottom: 0, trailing: inset))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
-            .modifier(TaskSwipe(id: task.id, openID: $swipedOpen, card: index == 0,
-                                enabled: drag == nil && editingID != task.id) {
-                remove(task)
-            })
             .zIndex(1)
     }
 
@@ -488,6 +488,8 @@ struct TodayView: View {
             onReturn: { openDraft(after: task.id) },
             onBackspaceEmpty: { removeCleared(task) }
         )
+        // With no button to remove a task by, VoiceOver gets the action.
+        .accessibilityAction(named: "Remove") { remove(task) }
         .accessibilityAction(named: "Move to Up Next") {
             guard let from = store.tasks.firstIndex(where: { $0.id == task.id }), from > 0 else { return }
             withAnimation(.snappy) { store.move(fromOffsets: IndexSet(integer: from), toOffset: 0) }
@@ -564,8 +566,25 @@ struct TodayView: View {
         return frames
     }
 
+    /// A little beyond the button's own edge, so the drop doesn't need aiming.
+    private func isOverEraser(_ point: CGPoint) -> Bool {
+        drag != nil && !eraserBox.frame.isEmpty && eraserBox.frame.insetBy(dx: -18, dy: -18).contains(point)
+    }
+
     private func trackDrag(_ carry: TaskReorderPress.Carry) {
         guard var current = drag, !current.settling else { return }
+        let hot = isOverEraser(carry.point)
+        if hot != overEraser {
+            if hot && hapticsOn { UIImpactFeedbackGenerator(style: .rigid).impactOccurred() }
+            withAnimation(.snappy(duration: 0.18)) { overEraser = hot }
+        }
+        // Over the eraser the slot stays where it was: the rows needn't shuffle for a task
+        // that's about to go.
+        if hot {
+            dragPointY = carry.point.y
+            dragScroll = carry.scroll
+            return
+        }
         // The way through the list: the aim's own movement plus however far the list has
         // scrolled under it since the lift.
         let moved = current.track(carry.aimY - dragStartY + carry.scroll - current.stackTop,
@@ -583,6 +602,17 @@ struct TodayView: View {
     /// Settle the lifted task into the placeholder, then commit the move.
     private func finishDrag() {
         guard var current = drag, !current.settling else { return }
+        if overEraser, let task = store.task(current.id) {
+            // Dropped on the eraser: the task goes, with an Undo slip to bring it back.
+            if hapticsOn { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+            overEraser = false
+            // In one pass, so the row never shows again in its slot before it goes.
+            remove(task)
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) { drag = nil }
+            return
+        }
         // The placeholder's frame on screen now: it's in view, by the finger.
         current.settle(into: finisher.frameBook.frames[current.id], stackTop: dragScroll)
         withAnimation(.snappy(duration: 0.18)) {
@@ -618,6 +648,9 @@ struct TodayView: View {
             let middle = drag.settling ? drag.centre(stackTop: dragScroll) : start.midY + dragPointY - dragStartY
             let y = min(max(middle, listFrame.minY + half), listFrame.maxY - half)
             LiftedTaskSlip(task: task, upNext: drag.to == 0, width: start.width)
+                // Over the eraser it shrinks toward it, to show letting go will rub it out.
+                .scaleEffect(overEraser ? 0.6 : 1, anchor: .trailing)
+                .opacity(overEraser ? 0.55 : 1)
                 .position(x: start.midX - listFrame.minX, y: y - listFrame.minY)
                 .allowsHitTesting(false)
                 .transition(.identity)
@@ -743,9 +776,8 @@ struct TodayView: View {
             editingID = nil
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-            withAnimation(reduceMotion ? nil : .snappy) { store.delete(task.id) }
+            finisher.remove(task, in: store, animation: reduceMotion ? nil : .snappy)
             if handingOver == task.id { handingOver = nil }
-            finisher.gazza.respond(to: .removed, open: store.tasks.count, done: store.filedToday.count)
         }
     }
 

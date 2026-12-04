@@ -170,35 +170,19 @@ final class PanelEditingUITests: XCTestCase {
         app.terminate()
     }
 
-    func testTrashRemovesOnlyAfterAHold() throws {
+    func testDroppingOnTheEraserRemovesWithUndo() throws {
         try XCTSkipUnless(CGPreflightPostEventAccess(), "the test runner needs Accessibility access to move the pointer")
         let app = launch()
         let task = app.staticTexts["Do laundry"]
         XCTAssertTrue(task.waitForExistence(timeout: 5))
-        task.hover()
-        let trash = app.descendants(matching: .any)["Remove task"].firstMatch
-        XCTAssertTrue(trash.waitForExistence(timeout: 2))
-        let point = CGPoint(x: trash.frame.midX, y: trash.frame.midY)
-
-        realHold(at: point, seconds: 1)
-        Thread.sleep(forTimeInterval: 0.5)
-        XCTAssertTrue(task.exists, "a short press must not remove the task")
-
-        realHold(at: point, seconds: 3.4)
-        XCTAssertTrue(task.waitForNonExistence(timeout: 2), "holding the trash should remove the task")
+        let plus = app.buttons["addTaskButton"]
+        XCTAssertTrue(plus.exists)
+        realDrag(from: CGPoint(x: task.frame.midX, y: task.frame.midY),
+                 to: CGPoint(x: plus.frame.midX, y: plus.frame.midY))
+        XCTAssertTrue(task.waitForNonExistence(timeout: 2), "dropping a task on the eraser should remove it")
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(task.waitForExistence(timeout: 2), "⌘Z should bring the removed task back")
         app.terminate()
-    }
-
-    private func realHold(at point: CGPoint, seconds: TimeInterval) {
-        func post(_ type: CGEventType) {
-            CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left)?
-                .post(tap: .cghidEventTap)
-        }
-        post(.mouseMoved)
-        Thread.sleep(forTimeInterval: 0.3)
-        post(.leftMouseDown)
-        Thread.sleep(forTimeInterval: seconds)
-        post(.leftMouseUp)
     }
 
     /// Presses, drags in small steps and releases the pointer, like a person would.

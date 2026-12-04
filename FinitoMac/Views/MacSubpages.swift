@@ -205,7 +205,6 @@ private struct DayPage: View {
 private struct MacSettingsPage: View {
     @AppStorage(SettingsKey.sound) private var soundOn = true
     @AppStorage(SettingsKey.edgeDelay) private var edgeDelay = 0.35
-    @AppStorage(SettingsKey.deleteHold) private var deleteHold = HoldToDeleteButton.defaultHold
     @AppStorage(SettingsKey.autoUpdate) private var autoUpdate = true
     @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
     @AppStorage(SettingsKey.panelSide) private var panelSide = PanelSide.right.rawValue
@@ -241,13 +240,6 @@ private struct MacSettingsPage: View {
                 SettingsSection("Appearance") {
                     AppearancePicker(selection: $appearance)
                         .onChange(of: appearance) { _, _ in AppAppearance.current.apply() }
-                }
-
-                SettingsSection("Removing tasks") {
-                    SliderRow(title: "Hold to remove", value: $deleteHold, range: HoldToDeleteButton.holdRange,
-                              step: 0.25, detail: deleteHold.formatted(.number.precision(.fractionLength(0...2))) + " s",
-                              top: 18, bottom: 8)
-                        .accessibilityLabel("Hold time to remove a task")
                 }
 
                 SettingsSection("When all tasks are completed") {

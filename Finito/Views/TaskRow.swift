@@ -38,7 +38,6 @@ struct TaskRow: View {
     var onReturn: (() -> Void)? = nil
     /// Backspace once the title has been cleared: the list removes the task.
     var onBackspaceEmpty: (() -> Void)? = nil
-    @Environment(\.taskSlide) private var taskSlide
     private var isEditing: Bool { editingID == task.id }
     private var showsEditor: Bool { isEditing || handingOver.wrappedValue == task.id }
     private var titleFont: Font { isFirst ? Theme.text(24, .semibold) : Theme.text(17, .medium) }
@@ -80,8 +79,6 @@ struct TaskRow: View {
         .padding(.top, 17)
         .padding(.bottom, 22)
         .frame(minHeight: 102)
-        // Swiping to remove slides the task along inside the card; the paper stays put.
-        .offset(x: taskSlide)
         .clipShape(Rectangle())
         .modifier(CardPaper(drawn: !lifted, tape: tapeHeld ? nil : task.id))
     }
@@ -100,8 +97,6 @@ struct TaskRow: View {
                 .padding(.trailing, 6)
         }
         .frame(minHeight: 45)
-        // Swiping to remove slides the task along; the ruled line stays put.
-        .offset(x: taskSlide)
         .clipShape(Rectangle())
         .overlay(alignment: .bottom) {
             if showsDivider && !lifted {

@@ -46,7 +46,11 @@ struct MacTodayView: View {
     @GestureState private var reordering = false
     /// Where the rows' stack sits in the panel, to find the row a drag starts on.
     @State private var stackOrigin: CGPoint = .zero
-    @State private var holdingDeleteID: UUID?
+    /// The dragged task is over the eraser (the + while dragging): letting go removes it.
+    @State private var overEraser = false
+    /// Where the + / eraser and the task list are, in the panel's window. Not observed.
+    @State private var eraserBox = FrameBox()
+    @State private var scrollBox = FrameBox()
     @State private var draft = ""
     /// A new task being typed in the row the + adds at the end of the list.
     @State private var drafting = false
@@ -78,8 +82,9 @@ struct MacTodayView: View {
             }
             .overlay(alignment: .bottomTrailing) {
                 if !drafting {
-                    FloatingPlusButton(size: 52, action: startDraft)
-                        .help("Add a task (⌘N)")
+                    FloatingPlusButton(size: 52, erasing: drag != nil, eraserHot: overEraser, action: startDraft)
+                        .help(drag != nil ? "Drop here to remove" : "Add a task (⌘N)")
+                        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { eraserBox.frame = $0 }
                         .padding(.trailing, 24)
                         .padding(.bottom, 20)
                         .transition(.scale.combined(with: .opacity))
@@ -94,8 +99,9 @@ struct MacTodayView: View {
         .overlay { FlightLayer(finisher: finisher, store: store) }
         .finishing(finisher, store: store, showingToday: showingToday)
         .background {
-            // ⌘Z undoes the last finished task while the Undo slip is showing; ⌘N adds a task.
-            Button("Undo") { if let receipt = finisher.receipt { finisher.undo(receipt, in: store) } }
+            // ⌘Z undoes the last finished or removed task while its Undo slip is showing;
+            // ⌘N adds a task.
+            Button("Undo") { finisher.undoLatest(in: store) }
                 .keyboardShortcut("z", modifiers: .command)
                 .opacity(0)
                 .allowsHitTesting(false)
@@ -208,6 +214,7 @@ struct MacTodayView: View {
             }
             .defaultScrollAnchor(.top)
             .coordinateSpace(.named(Self.scrollSpace))
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { scrollBox.frame = $0 }
             .onChange(of: lastAddedID) { _, _ in
                 // Instantly, so adding doesn't set the rows sliding.
                 proxy.scrollTo("draft", anchor: .bottom)
@@ -290,15 +297,11 @@ struct MacTodayView: View {
                     finisher.gazza.respond(to: .edited, open: store.tasks.count, done: store.filedToday.count)
                 }
             },
-            onDelete: {
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { store.delete(task.id) }
-                finisher.gazza.respond(to: .removed, open: store.tasks.count, done: store.filedToday.count)
-            },
+            onDelete: { remove(task) },
             onMoveToTop: index == 0 ? nil : {
                 withAnimation(.snappy) { store.move(fromOffsets: IndexSet(integer: index), toOffset: 0) }
                 finisher.gazza.respond(to: .reordered, open: store.tasks.count, done: store.filedToday.count)
             },
-            onDeleteHold: { holdingDeleteID = $0 ? task.id : nil },
             showsDivider: showsDivider,
             tapeHeld: drag != nil,
             onReturn: { openDraft(after: task.id) },
@@ -465,8 +468,12 @@ struct MacTodayView: View {
         guard let i = store.tasks.firstIndex(where: { $0.id == task.id }) else { return }
         let target = i > 0 ? store.tasks[i - 1].id : (i + 1 < store.tasks.count ? store.tasks[i + 1].id : nil)
         editingID = target
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { store.delete(task.id) }
-        finisher.gazza.respond(to: .removed, open: store.tasks.count, done: store.filedToday.count)
+        remove(task)
+    }
+
+    /// Off the list, with an Undo slip (and ⌘Z) to bring it back.
+    private func remove(_ task: TaskItem) {
+        finisher.remove(task, in: store, animation: reduceMotion ? nil : .easeOut(duration: 0.18))
     }
 
     // MARK: Reordering
@@ -494,7 +501,7 @@ struct MacTodayView: View {
             .onChanged { value in
                 if drag == nil {
                     // The task under the pointer where the drag began; none on the add row.
-                    guard editingID == nil, holdingDeleteID == nil,
+                    guard editingID == nil,
                           let from = store.tasks.firstIndex(where: {
                               rowFrames[$0.id]?.contains(startInStack(value.startLocation)) == true
                           }),
@@ -507,6 +514,16 @@ struct MacTodayView: View {
                                    stackTop: stackOrigin.y)
                 }
                 guard var current = drag, !current.settling else { return }
+                // The pointer in the window, to test against the eraser.
+                let pointer = CGPoint(x: scrollBox.frame.minX + value.location.x,
+                                      y: scrollBox.frame.minY + value.location.y)
+                let hot = !eraserBox.frame.isEmpty && eraserBox.frame.insetBy(dx: -14, dy: -14).contains(pointer)
+                if hot != overEraser {
+                    if hot { NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now) }
+                    withAnimation(.snappy(duration: 0.18)) { overEraser = hot }
+                }
+                // Over the eraser the slot stays put: no shuffling for a task about to go.
+                if hot { return }
                 if current.track(value.translation.height, order: store.tasks.map(\.id)) {
                     withAnimation(.snappy(duration: 0.2)) { drag = current }
                 } else {
@@ -518,6 +535,15 @@ struct MacTodayView: View {
     /// Settle the lifted row into the placeholder, then commit the move.
     private func finishDrag() {
         guard var current = drag, !current.settling else { return }
+        if overEraser, let task = store.task(current.id) {
+            // Dropped on the eraser: the task goes, with an Undo slip (and ⌘Z).
+            overEraser = false
+            remove(task)
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) { drag = nil }
+            return
+        }
         current.settle(into: rowFrames[current.id], stackTop: stackOrigin.y)
         withAnimation(.snappy(duration: 0.18)) {
             drag = current
@@ -543,6 +569,9 @@ struct MacTodayView: View {
         if let drag, let task = store.tasks.first(where: { $0.id == drag.id }),
            let start = drag.frames[drag.id] {
             LiftedSlip(task: task, upNext: drag.to == 0, width: start.width)
+                // Over the eraser it shrinks toward it: letting go will rub it out.
+                .scaleEffect(overEraser ? 0.6 : 1, anchor: .trailing)
+                .opacity(overEraser ? 0.55 : 1)
                 // Centred on the pointer's track, so it grows and shrinks about the middle.
                 // Stays inside the list.
                 .position(x: start.midX, y: max(start.height / 2, drag.centre(stackTop: stackOrigin.y)))

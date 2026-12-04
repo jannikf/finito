@@ -29,10 +29,13 @@ enum TaskReorderPress {
     struct Attach: ViewModifier {
         var canBegin: (CGPoint) -> Bool
         var onPress: (Phase, Carry) -> Void
+        /// Where the list holds still under a carried task (over the eraser, say), though
+        /// the finger is near its edge.
+        var holdsStill: (CGPoint) -> Bool = { _ in false }
 
         func body(content: Content) -> some View {
             if #available(iOS 18.0, *) {
-                content.gesture(Recognizer(canBegin: canBegin, onPress: onPress))
+                content.gesture(Recognizer(canBegin: canBegin, onPress: onPress, holdsStill: holdsStill))
             } else {
                 content
             }
@@ -43,6 +46,7 @@ enum TaskReorderPress {
     struct Recognizer: UIGestureRecognizerRepresentable {
         var canBegin: (CGPoint) -> Bool
         var onPress: (Phase, Carry) -> Void
+        var holdsStill: (CGPoint) -> Bool
 
         func makeCoordinator(converter: CoordinateSpaceConverter) -> Carrier { Carrier() }
 
@@ -57,6 +61,7 @@ enum TaskReorderPress {
         func updateUIGestureRecognizer(_ press: UILongPressGestureRecognizer, context: Context) {
             context.coordinator.canBegin = canBegin
             context.coordinator.onPress = onPress
+            context.coordinator.holdsStill = holdsStill
         }
 
         func handleUIGestureRecognizerAction(_ press: UILongPressGestureRecognizer, context: Context) {
@@ -78,6 +83,7 @@ enum TaskReorderPress {
     final class Carrier: NSObject, UIGestureRecognizerDelegate {
         var canBegin: (CGPoint) -> Bool = { _ in false }
         var onPress: (Phase, Carry) -> Void = { _, _ in }
+        var holdsStill: (CGPoint) -> Bool = { _ in false }
 
         /// How close to an edge the finger starts the list scrolling, and how fast it goes
         /// with the finger right at the edge.
@@ -141,7 +147,7 @@ enum TaskReorderPress {
         }
 
         @objc private func step(_ link: CADisplayLink) {
-            guard let list = scrollView, list.window != nil else { return }
+            guard let list = scrollView, list.window != nil, !holdsStill(point) else { return }
             let visible = list.convert(list.bounds, to: nil)
             // -1 at the top edge to 1 at the bottom one; 0 away from both.
             var pull: CGFloat = 0
