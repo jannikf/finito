@@ -150,22 +150,31 @@ struct HistoryList: View {
     }
 }
 
-/// Gazza's curtain call under a past day's card: the whole bird, legs and all, with
-/// his review to the left so the line reaches across toward his beak.
+/// Gazza above a past day's card, the way he stands behind Up Next: a complete drawing
+/// whose legs the card hides, so there's never a cropped edge in view.
 struct ArchiveSpot: View {
     var compact = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
+        VStack(alignment: .trailing, spacing: 0) {
             GazzaSpeech(text: "The reviews were excellent.", size: compact ? 21 : 24,
-                        pointer: SpeechPointer(at: 0.72, to: CGSize(width: 26, height: 22), bow: -7))
-                .frame(width: compact ? 140 : 160)
-                .padding(.top, compact ? 22 : 30)
+                        pointer: SpeechPointer(to: CGSize(width: 14, height: 30), bow: 7))
+                .frame(width: 165)
+                .padding(.trailing, 60)
+                // The line reaches a little way into the portrait, toward his beak.
+                .padding(.bottom, -12)
                 .zIndex(1)
-            ReferenceGazza(asset: GazzaTaskArtwork.encore.rawValue)
-                .frame(height: compact ? 150 : 190)
+            GazzaTaskPortrait(pose: .excited)
+                .frame(width: 180, height: GazzaTaskPortrait.portraitHeight)
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.top, compact ? 16 : 22)
+        .padding(.top, 14)
+    }
+}
+
+extension View {
+    /// Lays a past day's card over the bottom edge of Gazza's portrait above it.
+    func overGazza() -> some View {
+        padding(.top, -GazzaTaskPortrait.cardOverlap).zIndex(1)
     }
 }
