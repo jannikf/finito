@@ -150,24 +150,22 @@ struct HistoryList: View {
     }
 }
 
+/// Gazza's curtain call under a past day's card: the whole bird, legs and all, with
+/// his review to the left so the line reaches across toward his beak.
 struct ArchiveSpot: View {
     var compact = false
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 0) {
-            GazzaSpeech(text: "The reviews were excellent.", size: 24,
-                        pointer: SpeechPointer(to: CGSize(width: 14, height: 30), bow: 7))
-                .frame(width: 165)
-                .padding(.trailing, 65)
-                // The line reaches a little way into the portrait, toward his beak.
-                .padding(.bottom, -12)
+        HStack(alignment: .top, spacing: 0) {
+            GazzaSpeech(text: "The reviews were excellent.", size: compact ? 21 : 24,
+                        pointer: SpeechPointer(at: 0.72, to: CGSize(width: 26, height: 22), bow: -7))
+                .frame(width: compact ? 140 : 160)
+                .padding(.top, compact ? 22 : 30)
                 .zIndex(1)
-            ReferenceGazza(asset: "GazzaEncore")
-                .frame(width: compact ? 180 : 205, height: compact ? 120 : 140)
+            ReferenceGazza(asset: GazzaTaskArtwork.encore.rawValue)
+                .frame(height: compact ? 150 : 190)
         }
-        .frame(width: compact ? 230 : 250)
         .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.top, 14)
-        .overlay(alignment: .bottom) { SketchRule(opacity: 0.6) }
+        .padding(.top, compact ? 16 : 22)
     }
 }

@@ -189,8 +189,12 @@ private struct DayPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let day = store.archiveDay(date) {
-                    ArchiveSpot(compact: true)
                     ArchivedList(items: day.items.reversed())
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .notebookCard(tilted: false)
+                        .padding(.top, 16)
+                    ArchiveSpot(compact: true)
                 }
             }
             .padding(.horizontal, MacPage.inset)

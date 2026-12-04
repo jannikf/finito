@@ -136,8 +136,12 @@ struct ArchiveDayView: View {
                    back: { dismiss() }, headerID: "pastDayHeader") {
             ScrollView {
                 VStack(spacing: 0) {
-                    ArchiveSpot()
                     FinishedRows(items: day.items)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 6)
+                        .notebookCard(tilted: false)
+                        .padding(.top, 22)
+                    ArchiveSpot()
                 }
                 .padding(.horizontal, sketchInset)
                 .padding(.bottom, 28)
