@@ -43,7 +43,7 @@ struct SwipeToDelete<Content: View>: View {
     }
 
     private func settle() {
-        withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.85)) {
             offset = 0
         } completion: {
             if offset == 0 && !deleting { showingTomato = false }
@@ -55,11 +55,11 @@ struct SwipeToDelete<Content: View>: View {
         guard !deleting else { return }
         deleting = true
         if hapticsOn { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() }
-        withAnimation(reduceMotion ? nil : .easeIn(duration: 0.18)) { offset = -width - 40 }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-            withAnimation(.easeOut(duration: 0.16)) { residueFade = 1 }
+        withAnimation(reduceMotion ? nil : .easeIn(duration: 0.12)) { offset = -width - 40 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            withAnimation(.easeOut(duration: 0.1)) { residueFade = 1 }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.56) { onDelete() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { onDelete() }
     }
 
     private func pan(_ phase: HorizontalCardPan.Phase, _ translation: CGFloat, _ velocity: CGFloat) {
