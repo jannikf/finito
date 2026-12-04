@@ -31,11 +31,12 @@ struct SwipeToDelete<Content: View>: View {
                         Circle()
                             .strokeBorder(Theme.ivory.opacity(0.18), lineWidth: 0.75)
                         Image(systemName: "trash.fill")
-                            .font(.system(size: 21, weight: .regular))
+                            .font(.system(size: card ? 21 : 18, weight: .regular))
                             .foregroundStyle(Theme.ivory)
                             .offset(y: -0.5)
                             .accessibilityHidden(true)
                     }
+                    .frame(width: card ? 44 : 36, height: card ? 44 : 36)
                     .frame(width: 44, height: 44)
                     .contentShape(Circle())
                 }
