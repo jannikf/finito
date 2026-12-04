@@ -28,15 +28,18 @@ struct SwipeToDelete<Content: View>: View {
                 Button(action: deleteTask) {
                     ZStack {
                         Pigment(shape: Circle(), color: Theme.pomodoro)
-                        PencilStroke(shape: Circle(), opacity: 0.35, width: 0.8)
-                        TheatricalTrash(opening: reduceMotion ? 0 : min(1, max(0, (reveal - 0.3) / 0.7)))
-                            .frame(width: 25, height: 25)
+                        Circle()
+                            .strokeBorder(Theme.ivory.opacity(0.18), lineWidth: 0.75)
+                        Image(systemName: "trash.fill")
+                            .font(.system(size: 21, weight: .regular))
+                            .foregroundStyle(Theme.ivory)
+                            .offset(y: -0.5)
+                            .accessibilityHidden(true)
                     }
                     .frame(width: 44, height: 44)
                     .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .rotationEffect(.degrees(reduceMotion ? 0 : Double(-12 * (1 - reveal))))
                 .scaleEffect(reduceMotion ? 1 : (deleting ? 0.75 : 0.88 + 0.12 * reveal))
                 .padding(.trailing, card ? 14 : 8)
                 .opacity(deleting ? 0 : min(1, max(0, -offset / 36)))
@@ -108,41 +111,6 @@ struct SwipeToDelete<Content: View>: View {
         case .cancelled:
             settle(to: startingOffset)
         }
-    }
-}
-
-/// The same pencil outline as SketchGlyph.trash, split at the lid so the swipe
-/// opens it like a tiny stage prop. Motion follows the finger and reverses on cancel.
-private struct TheatricalTrash: View {
-    var opening: CGFloat
-
-    var body: some View {
-        ZStack {
-            Canvas { context, size in
-                var body = Path()
-                for points: [(CGFloat, CGFloat)] in [
-                    [(0.23, 0.29), (0.29, 0.90), (0.71, 0.87), (0.78, 0.28)],
-                    [(0.42, 0.39), (0.43, 0.72)],
-                    [(0.59, 0.39), (0.58, 0.72)]
-                ] {
-                    body.addLines(points.map { CGPoint(x: $0.0 * size.width, y: $0.1 * size.height) })
-                }
-                context.stroke(body, with: .color(Theme.ivory), style: StrokeStyle(lineWidth: 1.65, lineCap: .round, lineJoin: .round))
-            }
-            Canvas { context, size in
-                var lid = Path()
-                for points: [(CGFloat, CGFloat)] in [
-                    [(0.15, 0.26), (0.86, 0.25)],
-                    [(0.36, 0.23), (0.41, 0.11), (0.61, 0.12), (0.66, 0.23)]
-                ] {
-                    lid.addLines(points.map { CGPoint(x: $0.0 * size.width, y: $0.1 * size.height) })
-                }
-                context.stroke(lid, with: .color(Theme.ivory), style: StrokeStyle(lineWidth: 1.65, lineCap: .round, lineJoin: .round))
-            }
-            .rotationEffect(.degrees(Double(opening) * -32), anchor: UnitPoint(x: 0.15, y: 0.26))
-            .offset(y: -2 * opening)
-        }
-        .accessibilityHidden(true)
     }
 }
 
