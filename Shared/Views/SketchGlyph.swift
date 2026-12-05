@@ -93,8 +93,8 @@ struct SketchGlyph: View {
 
 // MARK: - Tick-off circle
 
-/// A finished task's circle as a little sun: the pencilled ring, and short rays around it
-/// that grow out with `rays` (0 to 1). Filled or not is up to whoever draws it.
+/// A pencilled gold centre with eight tapered brush rays around the full circle.
+/// `rays` draws each mark base to tip in a quick clockwise stagger.
 struct SketchSun: View, Animatable {
     var size: CGFloat
     var rays: CGFloat = 1
@@ -104,29 +104,51 @@ struct SketchSun: View, Animatable {
         set { rays = newValue }
     }
 
-    static let rayColor = Color(red: 0.91, green: 0.6, blue: 0.13)
+    static let rayColor = Color(red: 0.894, green: 0.631, blue: 0.149)
+    static let drawDuration = 0.15
 
     var body: some View {
         ZStack {
             PencilStroke(shape: Circle(), color: Theme.ink, opacity: 1, width: size > 24 ? 1.6 : 1.4)
                 .frame(width: size, height: size)
-            if rays > 0 {
-                Canvas { ctx, box in
-                    let c = CGPoint(x: box.width / 2, y: box.height / 2)
-                    let inner = size * 0.62
-                    let outer = inner + size * 0.28 * rays
-                    for i in 0..<8 {
-                        let a = Double(i) * .pi / 4 - .pi / 2
-                        var p = Path()
-                        p.move(to: CGPoint(x: c.x + cos(a) * inner, y: c.y + sin(a) * inner))
-                        p.addLine(to: CGPoint(x: c.x + cos(a) * outer, y: c.y + sin(a) * outer))
-                        ctx.stroke(p, with: .color(Self.rayColor.opacity(Double(min(1, rays * 1.5)))),
-                                   style: StrokeStyle(lineWidth: max(1.3, size * 0.075), lineCap: .round))
+            Canvas { context, box in
+                // Preserve the painted shape of the flourish, distributed around the sun.
+                let unit = box.width / 64
+                let lengths: [CGFloat] = [1, 0.94, 1.03, 0.96, 1, 0.95, 1.02, 0.97]
+                for index in lengths.indices {
+                    // 66 ms strokes, starting 12 ms apart: the full ring finishes in 150 ms.
+                    let progress = min(1, max(0, (rays - CGFloat(index) * 0.08) / 0.44))
+                    guard progress > 0 else { continue }
+                    let angle = CGFloat(index) * .pi / 4
+                    func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+                        let dx = x - 32
+                        let dy = (y - 32) * lengths[index]
+                        return CGPoint(x: box.width / 2 + (dx * cos(angle) - dy * sin(angle)) * unit,
+                                       y: box.height / 2 + (dx * sin(angle) + dy * cos(angle)) * unit)
                     }
+                    var outline = Path()
+                    outline.move(to: point(31.3, 11))
+                    outline.addCurve(to: point(33.3, 3.1),
+                                     control1: point(28.8, 7.2), control2: point(30.9, 1.9))
+                    outline.addCurve(to: point(31.3, 11),
+                                     control1: point(36.1, 4.7), control2: point(34, 9))
+                    outline.closeSubpath()
+                    var brush = context
+                    if progress < 1 {
+                        var stroke = Path()
+                        stroke.move(to: point(31.9, 10.8))
+                        stroke.addCurve(to: point(33, 3.4),
+                                        control1: point(32.4, 8.5), control2: point(33, 6))
+                        let mask = stroke.trimmedPath(from: 0, to: progress)
+                            .strokedPath(StrokeStyle(lineWidth: 8 * unit, lineCap: .round))
+                        brush.clip(to: mask)
+                    }
+                    brush.fill(outline, with: .color(Self.rayColor))
                 }
-                .frame(width: size * 2, height: size * 2)
-                .allowsHitTesting(false)
             }
+            // Keep the full ring inside the row's left edge even during the 1.12× pop.
+            .frame(width: size * 1.7, height: size * 1.7)
+            .allowsHitTesting(false)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)

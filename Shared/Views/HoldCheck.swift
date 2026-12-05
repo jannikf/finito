@@ -30,6 +30,7 @@ struct HoldCheck: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var fill: CGFloat = 0
     @State private var sunny = false
+    @State private var rayDraw: CGFloat = 0
 
     var body: some View {
         ZStack {
@@ -40,7 +41,7 @@ struct HoldCheck: View {
                 .fill(Theme.butter)
                 .frame(width: size, height: size)
                 .scaleEffect(sunny || isStruck ? 1 : fill)
-            SketchSun(size: size, rays: sunny || isStruck ? 1 : 0)
+            SketchSun(size: size, rays: isStruck ? 1 : rayDraw)
         }
         .scaleEffect(sunny || isStruck ? 1.12 : 1 + 0.08 * fill)
         .frame(width: box, height: box)
@@ -51,7 +52,7 @@ struct HoldCheck: View {
         }))
         .onChange(of: isStruck) { _, struck in
             // Undo brings the task back: its circle starts empty again.
-            if !struck { sunny = false; fill = 0 }
+            if !struck { sunny = false; fill = 0; rayDraw = 0 }
         }
         .accessibilityElement()
         .accessibilityLabel("Complete \(title)")
@@ -84,7 +85,10 @@ struct HoldCheck: View {
             sunny = true
             fill = 1
         }
-        // A moment to see the sun come out before the task is struck through and it flies.
+        withAnimation(reduceMotion ? nil : .linear(duration: SketchSun.drawDuration)) {
+            rayDraw = 1
+        }
+        // Finish the 150 ms brush flourish before the task is struck through and flies.
         DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0 : 0.22)) { onComplete() }
     }
 }

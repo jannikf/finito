@@ -54,7 +54,6 @@ private struct CheckArc: ViewModifier, Animatable {
         let y = u * u * a.y + 2 * u * t * c.y + t * t * b.y
         let size = 20 - 9 * t
         return SketchFlyingSun(size: size)
-            .rotationEffect(.degrees(90 * t))
             .opacity(1 - 0.3 * t)
             .position(x: x, y: y)
     }
