@@ -1,17 +1,16 @@
 import XCTest
 
-/// The App Review screen recording, played on a physical iPhone while it's being recorded:
-/// from the Home Screen through the welcome guide and every feature, at a pace a reviewer can
-/// follow. Launched in demo mode with no tasks, Finito starts with an empty list that's never saved or
+/// A walkthrough of the whole app for a screen recording, played on a physical iPhone: from
+/// the Home Screen through the welcome guide and every feature, at a pace a viewer can follow. Launched in demo mode with no tasks, Finito starts with an empty list that's never saved or
 /// synced, so the phone's own tasks are left alone.
 ///
 /// Skipped in normal test runs. To play it, start Screen Recording on the phone, then:
 ///
 ///     TEST_RUNNER_FINITO_WALKTHROUGH=1 xcodebuild test -project Finito.xcodeproj -scheme Finito \
 ///       -destination 'platform=iOS,id=<device UDID>' -allowProvisioningUpdates \
-///       -only-testing:FinitoUITests/AppReviewWalkthrough
+///       -only-testing:FinitoUITests/Walkthrough
 @MainActor
-final class AppReviewWalkthrough: XCTestCase {
+final class Walkthrough: XCTestCase {
     private var app: XCUIApplication!
 
     /// A beat for the viewer to take in what just happened.
@@ -23,9 +22,9 @@ final class AppReviewWalkthrough: XCTestCase {
                     withVelocity: XCUIGestureVelocity(rawValue: 500), thenHoldForDuration: 0)
     }
 
-    func testAppReviewWalkthrough() throws {
+    func testWalkthrough() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["FINITO_WALKTHROUGH"] == "1",
-                          "Only for recording the App Review video")
+                          "Only for screen recordings")
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = ["-FinitoDemo", "-FinitoEmpty", "-FinitoOnboarding", "-FinitoHoldUndo"]

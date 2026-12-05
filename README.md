@@ -122,5 +122,4 @@ Every push to `main` and every pull request builds both apps and runs the Mac un
 | `FinitoMac/Views/` | Panel contents: Today, rows, dragging to reorder, completed work, previous days, Settings. |
 | `scripts/` | Mac release script. It expects the Developer ID provisioning profile at `signing/Finito_Mac_Developer_ID.provisionprofile`. |
 | `Brand/` | Logo, mascot poses and pattern. |
-| `docs/app-store/` | App Store listing, screenshots, App Review notes and the submission steps. |
 | `docs/privacy.md` | The privacy policy. |
