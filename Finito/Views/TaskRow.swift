@@ -1,11 +1,5 @@
 import SwiftUI
 
-/// Where the tick-off circles sit, measured from the list's inset: the Up Next card's circle
-/// and the circles below it share one centre line.
-enum RowMetrics {
-    static let checkCentre: CGFloat = 27
-}
-
 struct TaskRow: View {
     let task: TaskItem
     let isFirst: Bool
@@ -40,21 +34,14 @@ struct TaskRow: View {
     var onBackspaceEmpty: (() -> Void)? = nil
     private var isEditing: Bool { editingID == task.id }
     private var showsEditor: Bool { isEditing || handingOver.wrappedValue == task.id }
-    private var titleFont: Font { isFirst ? Theme.text(24, .semibold) : Theme.text(17, .medium) }
     /// The same as the title, so a renamed task doesn't change size when it's saved.
-    private var editorFont: Font { titleFont }
+    private var editorFont: Font { TaskTitleStyle.font(isFirst: isFirst) }
 
     var body: some View {
         Group {
             if isFirst { upNext } else { row }
         }
-        .background {
-            GeometryReader { g in
-                Color.clear
-                    .onAppear { frameBook.frames[task.id] = g.frame(in: .global) }
-                    .onChange(of: g.frame(in: .global)) { _, f in frameBook.frames[task.id] = f }
-            }
-        }
+        .reportsFrame(to: frameBook, id: task.id)
         .contentShape(Rectangle())
         // Editing can start from elsewhere (Backspace on the row below): start from the title.
         .onChange(of: isEditing) { _, editing in
@@ -103,7 +90,7 @@ struct TaskRow: View {
     /// Only on the lifted slip: shows it's being carried.
     @ViewBuilder
     private var grip: some View {
-        if lifted { SketchGlyph(kind: .grip, size: 20).frame(width: 29, height: 29) }
+        if lifted { LiftedGrip() }
     }
 
     private func completeButton(size: CGFloat) -> some View {
@@ -114,16 +101,7 @@ struct TaskRow: View {
     }
 
     private var titleText: some View {
-        Text(task.title)
-            .font(titleFont)
-            .foregroundStyle(isStruck ? Theme.faded : Theme.ink)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .overlay {
-                StrikeLine()
-                    .trim(from: 0, to: isStruck ? 1 : 0)
-                    .stroke(Theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
-            }
+        TaskTitleText(title: task.title, isFirst: isFirst, isStruck: isStruck)
             .contentShape(Rectangle())
             .onTapGesture {
                 guard !isStruck else { return }
@@ -152,12 +130,7 @@ struct TaskRow: View {
             // text, so starting or ending a rename doesn't move or resize anything. On the
             // right it stays inside the row, which clips.
             .padding(.trailing, 7)
-            .background {
-                SketchShape(radius: 7, wobble: 0.4).fill(Theme.paper)
-                    .overlay { PencilStroke(shape: SketchShape(radius: 7, wobble: 0.4), color: Theme.accent, opacity: 1, width: 1.3) }
-                    .padding(.leading, -7)
-                    .padding(.vertical, -6)
-            }
+            .renameOutline(trailing: false)
             .onChange(of: draft) { old, new in
                 if let handedOn { if new != handedOn { draft = handedOn }; return }
                 // Vertical-axis fields insert newlines on Return; treat that as submit, or as

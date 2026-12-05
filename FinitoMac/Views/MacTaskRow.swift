@@ -30,15 +30,11 @@ struct MacTaskRow: View {
     @State private var draftLoaded = false
     @State private var hovering = false
 
-    /// The circles of the card and of the rows share one centre line.
-    private let checkCentre: CGFloat = 27
-
     private var isEditing: Bool { editingID == task.id }
-    private var titleFont: Font { isFirst ? Theme.text(24, .semibold) : Theme.text(17, .medium) }
-    /// The same fonts for the native rename field, so the text doesn't change when editing starts.
+    /// The title's font for the native rename field, so the text doesn't change when editing starts.
     private var titleNSFont: NSFont {
-        let size: CGFloat = isFirst ? 24 : 17
-        return NSFont(name: isFirst ? "AvenirNext-DemiBold" : "AvenirNext-Medium", size: size)
+        let size = TaskTitleStyle.size(isFirst: isFirst)
+        return NSFont(name: Theme.avenirName(TaskTitleStyle.weight(isFirst: isFirst)), size: size)
             ?? .systemFont(ofSize: size, weight: isFirst ? .semibold : .medium)
     }
 
@@ -46,13 +42,7 @@ struct MacTaskRow: View {
         Group {
             if isFirst { upNext } else { row }
         }
-        .background {
-            GeometryReader { g in
-                Color.clear
-                    .onAppear { frameBook.frames[task.id] = g.frame(in: .global) }
-                    .onChange(of: g.frame(in: .global)) { _, f in frameBook.frames[task.id] = f }
-            }
-        }
+        .reportsFrame(to: frameBook, id: task.id)
         .contentShape(Rectangle())
         .transition(.opacity)
         .background(HoverTracker { h in withAnimation(.easeOut(duration: 0.12)) { hovering = h } })
@@ -80,7 +70,7 @@ struct MacTaskRow: View {
     private var upNextContent: some View {
         HStack(alignment: .center, spacing: 0) {
             completeButton(size: 30)
-                .padding(.leading, checkCentre - 19)
+                .padding(.leading, RowMetrics.checkCentre - 19)
             VStack(alignment: .leading, spacing: 8) {
                 UpNextLabel()
                 title
@@ -98,7 +88,7 @@ struct MacTaskRow: View {
     private var row: some View {
         HStack(alignment: .center, spacing: 0) {
             completeButton(size: 20)
-                .padding(.leading, checkCentre - 14)
+                .padding(.leading, RowMetrics.checkCentre - 14)
             title
                 .padding(.leading, 9)
                 .padding(.vertical, 10)
@@ -114,7 +104,7 @@ struct MacTaskRow: View {
         .overlay(alignment: .bottom) {
             if showsDivider && !lifted {
                 SketchRule(opacity: 0.61)
-                    .padding(.leading, checkCentre + 14)
+                    .padding(.leading, RowMetrics.checkCentre + 14)
                     .offset(y: 1)
             }
         }
@@ -126,7 +116,7 @@ struct MacTaskRow: View {
         Color.clear
             .frame(width: 29, height: 29)
             .overlay {
-                if lifted { SketchGlyph(kind: .grip, size: 20) }
+                if lifted { LiftedGrip() }
             }
     }
 
@@ -146,30 +136,11 @@ struct MacTaskRow: View {
             .overlay(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
                 if isEditing && draftLoaded { editor }
             }
-            .background {
-                if isEditing {
-                    SketchShape(radius: 7, wobble: 0.4).fill(Theme.paper)
-                        .overlay {
-                            PencilStroke(shape: SketchShape(radius: 7, wobble: 0.4), color: Theme.accent,
-                                         opacity: 1, width: 1.3)
-                        }
-                        .padding(.horizontal, -7)
-                        .padding(.vertical, -6)
-                }
-            }
+            .background { if isEditing { Color.clear.renameOutline() } }
     }
 
     private var titleText: some View {
-        Text(task.title)
-            .font(titleFont)
-            .foregroundStyle(isStruck ? Theme.faded : Theme.ink)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .overlay {
-                StrikeLine()
-                    .trim(from: 0, to: isStruck ? 1 : 0)
-                    .stroke(Theme.ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
-            }
+        TaskTitleText(title: task.title, isFirst: isFirst, isStruck: isStruck, strikeWidth: 1.6)
             .contentShape(Rectangle())
             .onTapGesture { beginEditing() }
             .textPointer(!isStruck && !isEditing)

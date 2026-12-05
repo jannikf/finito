@@ -705,7 +705,10 @@ struct TodayView: View {
             // Under the finger; once let go, gliding into its slot.
             let middle = drag.settling ? drag.centre(stackTop: dragScroll) : start.midY + dragPointY - dragStartY
             let y = min(max(middle, listFrame.minY + half), listFrame.maxY - half)
-            LiftedTaskSlip(task: task, upNext: drag.to == 0, width: start.width)
+            LiftedSlip(upNext: drag.to == 0, width: start.width, scale: 1.02) { upNext in
+                TaskRow(task: task, isFirst: upNext, isStruck: false, frameBook: FrameBook(),
+                        editingID: .constant(nil), onComplete: {}, onRename: { _ in }, lifted: true)
+            }
                 .position(x: start.midX - listFrame.minX, y: y - listFrame.minY)
                 .allowsHitTesting(false)
                 .transition(.identity)

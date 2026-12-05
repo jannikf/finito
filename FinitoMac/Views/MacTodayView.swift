@@ -519,7 +519,11 @@ struct MacTodayView: View {
     private var liftedRow: some View {
         if let drag, let task = store.tasks.first(where: { $0.id == drag.id }),
            let start = drag.frames[drag.id] {
-            LiftedSlip(task: task, upNext: drag.to == 0, width: start.width)
+            LiftedSlip(upNext: drag.to == 0, width: start.width) { upNext in
+                MacTaskRow(task: task, isFirst: upNext, isStruck: false, frameBook: FrameBook(),
+                           editingID: .constant(nil), onComplete: {}, onRename: { _ in }, onDelete: {},
+                           lifted: true)
+            }
                 // Centred on the pointer's track, so it grows and shrinks about the middle.
                 // Stays inside the list.
                 .position(x: start.midX, y: max(start.height / 2, drag.centre(stackTop: stackOrigin.y)))
