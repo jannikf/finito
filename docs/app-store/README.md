@@ -110,7 +110,7 @@ Paste this into **App Review Information → Notes**. It answers everything App 
 >
 > **3. Setup and main features.** No login, account, credentials or sample files are needed; every feature is available right after launch. On first launch a short welcome guide appears (it can be skipped, and shown again from Settings).
 > • Add tasks: tap + at the bottom right, type a task and press Return; the row stays open for the next one. Tap Done to put the keyboard away.
-> • Finish a task: tap its circle. It's struck through and a check flies to the sunset icon at the top right. Tap Undo on the slip that appears to bring it back.
+> • Finish a task: touch and hold its circle until it fills (a tap alone doesn't finish it, so a stray touch can't). It's struck through and a little sun flies to the sunset icon at the top right. Tap Undo on the slip that appears to bring it back.
 > • Edit a task: tap its text. Remove a task: swipe it left; it's crumpled into the bin at the bottom left. Tap the bin to open the Trash, where Restore puts a task back on today's list.
 > • Reorder: touch and hold a task, then drag it. Dropping it on the top card makes it Up Next.
 > • Completed: swipe left, or tap the sunset icon, to see today's finished tasks, what's still open, and previous days; "All days" opens the full history.
@@ -126,16 +126,28 @@ Contact information and a phone number for App Review go in the same section in 
 
 ### The screen recording
 
-App Review wants it from a **physical iPhone on the latest iOS**, starting from the Home Screen. Use Control Center's **Screen Recording**, then attach the video in App Review Information (or reply in the Resolution Center with it). The welcome guide is shown from Settings at the end, so there's no need to delete the app first (that would remove the tasks on the phone). Keep it to about two minutes:
+App Review wants it from a **physical iPhone on the latest iOS**, starting from the Home Screen. Use Control Center's **Screen Recording**, then attach the video in App Review Information (or reply in the Resolution Center with it). The welcome guide is shown from Settings at the end, so there's no need to delete the app first (that would remove the tasks on the phone). Keep it to about two minutes, or let the phone play it (below):
 
 1. From the Home Screen, open Finito.
 2. Tap +, add three or four tasks (Return after each), then tap Done.
 3. Tap a task's text to edit it, and change a word.
 4. Touch and hold a lower task and drag it onto the Up Next card.
-5. Finish two tasks by tapping their circles; tap Undo once.
+5. Finish two tasks by holding their circles; tap Undo once.
 6. Swipe left on a task to remove it: it's crumpled into the bin. Tap the bin at the bottom left, then Restore on that task, and go Back to see it on Today again.
 7. Swipe to Completed: today's finished tasks and what's still open. Tap "‹ Today" to go back.
 8. Open Settings and show sound, haptics, appearance (switch to dark and back) and the app icon picker. Finish with **Show welcome guide** and step through it.
+
+### Letting the phone play it
+
+`FinitoUITests/AppReviewWalkthrough.swift` plays the whole flow on a connected iPhone, starting at the Home Screen, with pauses a reviewer can follow (about two minutes). Finito runs in demo mode with an empty list that's never saved or synced, so the phone's own tasks are left alone. Settings it touches are put back as they were. Turn on **Enable UI Automation** in the iPhone's Settings → Developer, start Screen Recording, then run:
+
+```sh
+TEST_RUNNER_FINITO_WALKTHROUGH=1 xcodebuild test -project Finito.xcodeproj -scheme Finito \
+  -destination 'platform=iOS,id=<device UDID>' -allowProvisioningUpdates \
+  -only-testing:FinitoUITests/AppReviewWalkthrough
+```
+
+This installs a test build of Finito in place of the release build; reinstall the release build afterwards.
 
 ### Resubmitting
 
