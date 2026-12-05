@@ -43,7 +43,7 @@ struct SettingsView: View {
         #if DEBUG
         .task {
             // UI tests can't make the system refuse an icon change, so they ask for the alert.
-            if ProcessInfo.processInfo.arguments.contains("-FinitoIconError") {
+            if Launch.has(.iconError) {
                 iconError = "The operation couldn’t be completed."
             }
         }

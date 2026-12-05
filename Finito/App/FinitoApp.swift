@@ -7,7 +7,7 @@ final class FinitoAppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         // CloudKit pushes a silent notification when another device changes something.
-        if !FinitoApp.isDemoOrTesting {
+        if !Launch.isEphemeral {
             application.registerForRemoteNotifications()
         }
         return true
@@ -31,21 +31,13 @@ struct FinitoApp: App {
     @State private var showOnboarding = false
     @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
 
-    static var isDemoOrTesting: Bool {
-        let process = ProcessInfo.processInfo
-        return process.arguments.contains("-FinitoDemo") || process.environment["XCTestConfigurationFilePath"] != nil
-    }
-
     init() {
         UserDefaults.standard.register(defaults: [SettingsKey.sound: true, SettingsKey.haptics: true])
-        let arguments = ProcessInfo.processInfo.arguments
-        if Self.isDemoOrTesting {
-            // Demo and test launches use content that is never saved or synced.
-            let useSampleTasks = arguments.contains("-FinitoDemo") && !arguments.contains("-FinitoEmpty")
-            _store = State(initialValue: useSampleTasks ? .demo() : FinitoStore(persistence: nil))
+        let store = FinitoStore.forLaunch()
+        if Launch.isEphemeral {
+            _store = State(initialValue: store)
             _sync = State(initialValue: nil)
         } else {
-            let store = FinitoStore(persistence: .standard)
             let sync = CloudSync(store: store)
             sync.start()
             store.refreshDay()
@@ -65,8 +57,8 @@ struct FinitoApp: App {
                 .onAppear { AppAppearance.current.apply() }
                 .onChange(of: appearance) { _, _ in AppAppearance.current.apply() }
                 .task {
-                    if Self.isDemoOrTesting {
-                        showOnboarding = ProcessInfo.processInfo.arguments.contains("-FinitoOnboarding")
+                    if Launch.isEphemeral {
+                        showOnboarding = Launch.has(.onboarding)
                     } else if !hasSeenOnboarding {
                         if store.tasks.isEmpty && store.filed.isEmpty {
                             showOnboarding = true
@@ -94,6 +86,6 @@ struct FinitoApp: App {
     }
 
     private func markOnboardingSeen() {
-        if !Self.isDemoOrTesting { hasSeenOnboarding = true }
+        if !Launch.isEphemeral { hasSeenOnboarding = true }
     }
 }

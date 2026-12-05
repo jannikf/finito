@@ -217,7 +217,7 @@ struct UndoSlip: View {
 
     /// UI tests pass -FinitoHoldUndo so the slip waits for them rather than the clock: on a
     /// loaded CI simulator, finding the button alone can take longer than four seconds.
-    private static let dismissesItself = !ProcessInfo.processInfo.arguments.contains("-FinitoHoldUndo")
+    private static let dismissesItself = !Launch.has(.holdUndo)
 
     var body: some View {
         if let slip, !hidden {

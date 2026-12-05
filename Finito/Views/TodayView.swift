@@ -46,7 +46,7 @@ struct TodayView: View {
     /// Today first, completed tasks to its right. Screenshots can start on completed work with
     /// -FinitoShowCompleted.
     private enum Page: Hashable { case today, completed }
-    @State private var page: Page = ProcessInfo.processInfo.arguments.contains("-FinitoShowCompleted") ? .completed : .today
+    @State private var page: Page = Launch.has(.showCompleted) ? .completed : .today
 
     /// Where the list sits on screen: the lifted slip is drawn over it. Kept out of view
     /// state, so turning the page doesn't redraw Today on every frame.

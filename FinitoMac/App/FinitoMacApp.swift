@@ -34,20 +34,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let panel: PanelController
     private var edge: EdgeWatcher?
 
-    static var isTesting: Bool { ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil }
-
     override init() {
         UserDefaults.standard.register(defaults: [SettingsKey.sound: true, SettingsKey.edgeDelay: 0.35,
                                                   SettingsKey.autoUpdate: true])
-        let arguments = ProcessInfo.processInfo.arguments
-        if arguments.contains("-FinitoDemo") || Self.isTesting {
-            let useSampleTasks = arguments.contains("-FinitoDemo") && !arguments.contains("-FinitoEmpty")
-            store = useSampleTasks ? .demo() : FinitoStore(persistence: nil)
-            sync = nil
-        } else {
-            store = FinitoStore(persistence: .standard)
-            sync = CloudSync(store: store)
-        }
+        store = FinitoStore.forLaunch()
+        sync = Launch.isEphemeral ? nil : CloudSync(store: store)
         panel = PanelController(store: store, sync: sync)
         super.init()
     }
@@ -58,9 +49,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppAppearance.current.apply()
-        guard !Self.isTesting else { return }
-        let arguments = ProcessInfo.processInfo.arguments
-        let isDemo = arguments.contains("-FinitoDemo")
+        guard !Launch.isTesting else { return }
+        let isDemo = Launch.isDemo
         if !isDemo {
             NSApp.registerForRemoteNotifications()
             sync?.start()
@@ -93,7 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated { self?.store.refreshDay() }
         }
 
-        if arguments.contains("-FinitoShowPanel"), let screen = NSScreen.main ?? NSScreen.screens.first {
+        if Launch.has(.showPanel), let screen = NSScreen.main ?? NSScreen.screens.first {
             panel.show(on: screen, autoHide: !isDemo)
         }
     }
