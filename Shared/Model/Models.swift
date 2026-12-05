@@ -36,6 +36,15 @@ struct FiledItem: Codable, Identifiable, Equatable, Sendable {
     var filedAt: Date
 }
 
+/// A deleted task, kept in the trash until it is restored.
+/// Its own record (with its own id), as a completed task is, so it syncs like one.
+struct TrashedItem: Codable, Identifiable, Equatable, Sendable {
+    var id: UUID
+    var title: String
+    var createdAt: Date
+    var trashedAt: Date
+}
+
 /// What `FinitoStore.file(_:)` hands back so the action can be undone.
 struct FileReceipt: Equatable, Sendable {
     let task: TaskItem
@@ -57,6 +66,23 @@ struct ArchiveDay: Identifiable, Hashable, Sendable {
 struct FinitoSnapshot: Codable, Sendable {
     var tasks: [TaskItem]
     var filed: [FiledItem]
+    var trashed: [TrashedItem] = []
+
+    init(tasks: [TaskItem], filed: [FiledItem], trashed: [TrashedItem] = []) {
+        self.tasks = tasks
+        self.filed = filed
+        self.trashed = trashed
+    }
+
+    private enum CodingKeys: String, CodingKey { case tasks, filed, trashed }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        tasks = try c.decode([TaskItem].self, forKey: .tasks)
+        filed = try c.decode([FiledItem].self, forKey: .filed)
+        // Files written before the trash existed have none.
+        trashed = try c.decodeIfPresent([TrashedItem].self, forKey: .trashed) ?? []
+    }
 }
 
 /// A local edit that iCloud needs to hear about.
@@ -69,4 +95,5 @@ enum RecordChange: Equatable, Sendable {
 enum RemoteRecord: Equatable, Sendable {
     case task(TaskItem)
     case filed(FiledItem)
+    case trashed(TrashedItem)
 }

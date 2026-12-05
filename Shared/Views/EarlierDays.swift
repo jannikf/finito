@@ -30,7 +30,7 @@ struct CompletedOverview: View {
                 if count > 0 {
                     ReferenceGazza(asset: "GazzaTodayConfident").frame(height: 85)
                 } else {
-                    ReferenceGazza(asset: "GazzaEmpty").frame(height: 85)
+                    ReferenceGazza(asset: "GazzaConductor").frame(height: 85)
                 }
             }
             .frame(width: compact ? 140 : 155)
@@ -54,7 +54,7 @@ struct CompletedEmptyState: View {
                 // The line reaches a little way into the portrait, toward his beak.
                 .padding(.bottom, -14)
                 .zIndex(1)
-            ReferenceGazza(asset: "GazzaEmpty")
+            ReferenceGazza(asset: "GazzaConductor")
                 .frame(height: compact ? 210 : 260)
             Text("Nothing completed yet")
                 .font(Theme.text(compact ? 25 : 28, .bold))

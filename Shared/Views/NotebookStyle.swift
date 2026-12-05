@@ -555,7 +555,7 @@ struct WorkbenchState: View {
                 }
                 .padding(.top, compact ? 24 : 34)
                 VStack(spacing: 0) {
-                    ReferenceGazza(asset: cleared ? "GazzaCleared" : "GazzaEmpty")
+                    ReferenceGazza(asset: cleared ? "GazzaCleared" : "GazzaEmptyTrousers")
                         .frame(height: compact ? 210 : 260)
                         .padding(.top, 14)
                     Text(cleared ? "All done!" : "A clear workbench.")

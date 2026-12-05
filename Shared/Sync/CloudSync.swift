@@ -8,6 +8,7 @@ enum RecordMapper {
     static let zoneID = CKRecordZone.ID(zoneName: "Finito", ownerName: CKCurrentUserDefaultName)
     static let taskType = "Task"
     static let filedType = "Filed"
+    static let trashedType = "Trashed"
 
     static func recordID(_ id: UUID) -> CKRecord.ID {
         CKRecord.ID(recordName: id.uuidString, zoneID: zoneID)
@@ -26,6 +27,12 @@ enum RecordMapper {
         record["filedAt"] = item.filedAt as NSDate
     }
 
+    static func fill(_ record: CKRecord, with item: TrashedItem) {
+        record["title"] = item.title as NSString
+        record["createdAt"] = item.createdAt as NSDate
+        record["trashedAt"] = item.trashedAt as NSDate
+    }
+
     static func parse(_ record: CKRecord) -> RemoteRecord? {
         guard let id = UUID(uuidString: record.recordID.recordName),
               let title = record["title"] as? String,
@@ -37,6 +44,9 @@ enum RecordMapper {
         case filedType:
             guard let filedAt = record["filedAt"] as? Date else { return nil }
             return .filed(FiledItem(id: id, title: title, createdAt: createdAt, filedAt: filedAt))
+        case trashedType:
+            guard let trashedAt = record["trashedAt"] as? Date else { return nil }
+            return .trashed(TrashedItem(id: id, title: title, createdAt: createdAt, trashedAt: trashedAt))
         default:
             return nil
         }
@@ -183,6 +193,11 @@ final class CloudSync {
         }
         if let item = store.filedItem(id) {
             let record = base(RecordMapper.filedType)
+            RecordMapper.fill(record, with: item)
+            return record
+        }
+        if let item = store.trashedItem(id) {
+            let record = base(RecordMapper.trashedType)
             RecordMapper.fill(record, with: item)
             return record
         }

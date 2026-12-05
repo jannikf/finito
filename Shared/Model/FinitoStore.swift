@@ -65,6 +65,8 @@ final class FinitoStore {
     private(set) var filedToday: [FiledItem] = []
     /// Days with finished tasks before today, newest first.
     private(set) var earlierDays: [ArchiveDay] = []
+    /// Deleted tasks, newest first, until they are restored.
+    private(set) var trashed: [TrashedItem]
 
     @ObservationIgnored private let persistence: FinitoPersistence?
     @ObservationIgnored private let now: () -> Date
@@ -81,6 +83,7 @@ final class FinitoStore {
         let snapshot = persistence?.load() ?? FinitoSnapshot(tasks: [], filed: [])
         self.tasks = snapshot.tasks
         self.filed = snapshot.filed
+        self.trashed = snapshot.trashed.sorted { $0.trashedAt > $1.trashedAt }
         self.today = calendar.startOfDay(for: now())
         if tasks.contains(where: { $0.sortKey.isNaN }) {
             // Older file without sort keys: keep the saved order.
@@ -136,18 +139,42 @@ final class FinitoStore {
         commit([.save(id)])
     }
 
-    /// Puts a removed task back; its sortKey returns it to where it was.
-    func restore(_ task: TaskItem) {
+    /// Puts a removed task back; its sortKey returns it to where it was. `trashID`, from
+    /// `delete(_:)`, takes it out of the trash again (Undo).
+    func restore(_ task: TaskItem, trashID: UUID? = nil) {
         guard !tasks.contains(where: { $0.id == task.id }) else { return }
         tasks.append(task)
         sortTasks()
-        commit([.save(task.id)])
+        var changes: [RecordChange] = [.save(task.id)]
+        if let trashID, trashed.contains(where: { $0.id == trashID }) {
+            trashed.removeAll { $0.id == trashID }
+            changes.append(.delete(trashID))
+        }
+        commit(changes)
     }
 
-    func delete(_ id: UUID) {
-        guard tasks.contains(where: { $0.id == id }) else { return }
+    /// Moves the task to the trash. Returns the trash entry's id, for Undo.
+    @discardableResult
+    func delete(_ id: UUID) -> UUID? {
+        guard let task = tasks.first(where: { $0.id == id }) else { return nil }
         tasks.removeAll { $0.id == id }
-        commit([.delete(id)])
+        let item = TrashedItem(id: UUID(), title: task.title, createdAt: task.createdAt, trashedAt: now())
+        trashed.insert(item, at: 0)
+        commit([.delete(id), .save(item.id)])
+        return item.id
+    }
+
+    // MARK: Trash
+
+    /// Takes a task out of the trash and adds it to the end of today's list.
+    @discardableResult
+    func restoreFromTrash(_ id: UUID) -> TaskItem? {
+        guard let i = trashed.firstIndex(where: { $0.id == id }) else { return nil }
+        let item = trashed.remove(at: i)
+        let task = TaskItem(title: item.title, createdAt: item.createdAt, sortKey: (tasks.last?.sortKey ?? -1) + 1)
+        tasks.append(task)
+        commit([.delete(item.id), .save(task.id)])
+        return task
     }
 
     func move(fromOffsets source: IndexSet, toOffset destination: Int) {
@@ -205,7 +232,8 @@ final class FinitoStore {
 
     func task(_ id: UUID) -> TaskItem? { tasks.first { $0.id == id } }
     func filedItem(_ id: UUID) -> FiledItem? { filed.first { $0.id == id } }
-    var allRecordIDs: [UUID] { tasks.map(\.id) + filed.map(\.id) }
+    func trashedItem(_ id: UUID) -> TrashedItem? { trashed.first { $0.id == id } }
+    var allRecordIDs: [UUID] { tasks.map(\.id) + filed.map(\.id) + trashed.map(\.id) }
 
     /// Applies changes from iCloud. Does not echo them back to sync.
     func applyRemote(saved: [RemoteRecord], deleted: [UUID]) {
@@ -214,6 +242,7 @@ final class FinitoStore {
         // Worked on copies and assigned once, so the history is regrouped once per batch.
         var tasks = self.tasks.filter { !gone.contains($0.id) }
         var filed = self.filed.filter { !gone.contains($0.id) }
+        var trashed = self.trashed.filter { !gone.contains($0.id) }
         for record in saved {
             switch record {
             case .task(let t):
@@ -221,11 +250,15 @@ final class FinitoStore {
             case .filed(let f):
                 // A task that was completed elsewhere: its Filed record replaces it.
                 if let i = filed.firstIndex(where: { $0.id == f.id }) { filed[i] = f } else { filed.append(f) }
+            case .trashed(let t):
+                if let i = trashed.firstIndex(where: { $0.id == t.id }) { trashed[i] = t } else { trashed.append(t) }
             }
         }
         filed.sort { $0.filedAt < $1.filedAt }
+        trashed.sort { $0.trashedAt > $1.trashedAt }
         self.tasks = tasks
         self.filed = filed
+        self.trashed = trashed
         sortTasks()
         save()
     }
@@ -266,7 +299,7 @@ final class FinitoStore {
     }
 
     private func save() {
-        persistence?.save(FinitoSnapshot(tasks: tasks, filed: filed))
+        persistence?.save(FinitoSnapshot(tasks: tasks, filed: filed, trashed: trashed))
     }
 
     /// Demo content for screenshots; never written to disk.
@@ -304,6 +337,12 @@ final class FinitoStore {
             return titles.enumerated().map { i, title in
                 let at = min(cal.date(bySettingHour: 9 + i * 2, minute: 15, second: 0, of: day)!, now)
                 return FiledItem(id: UUID(), title: title, createdAt: at, filedAt: at)
+            }
+        }
+        if !arguments.contains("-FinitoEmptyTrash") {
+            store.trashed = [("Buy a new kettle", 0.05), ("Cancel newspaper", 1.2)].map { title, daysAgo in
+                let at = now.addingTimeInterval(-daysAgo * 86_400)
+                return TrashedItem(id: UUID(), title: title, createdAt: at, trashedAt: at)
             }
         }
         return store

@@ -35,6 +35,7 @@ struct TodayView: View {
     /// A past day opened from completed tasks.
     @State private var openDay: ArchiveDay?
     @State private var showAllDays = false
+    @State private var showTrash = false
     /// A new task being typed in the row the + adds at the end of the list.
     @State private var drafting = false
     /// Counts the times the + opened a typing row. Each one is a new row, so a quick + after
@@ -82,7 +83,7 @@ struct TodayView: View {
     @State private var screenInsets = EdgeInsets()
 
     private var showingToday: Bool {
-        scenePhase == .active && page == .today && !showSettings && openDay == nil && !showAllDays
+        scenePhase == .active && page == .today && !showSettings && openDay == nil && !showAllDays && !showTrash
     }
 
     /// A live local reaction, or a quiet pose for the current workload.
@@ -131,6 +132,7 @@ struct TodayView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $openDay) { ArchiveDayView(day: $0) }
             .navigationDestination(isPresented: $showAllDays) { AllDaysView() }
+            .navigationDestination(isPresented: $showTrash) { TrashView() }
         }
         .task(id: finisher.gazza.revision) {
             try? await Task.sleep(for: .seconds(8))
@@ -167,6 +169,18 @@ struct TodayView: View {
             header
             GeometryReader { geometry in
                 content(in: geometry.size)
+                    .overlay(alignment: .bottomLeading) {
+                        // The trash, across from the +, centred on its line. Away while typing:
+                        // the keyboard has the bottom of the page then.
+                        TrashButton(count: finisher.trashShown(in: store), bounce: finisher.binLandings) { showTrash = true }
+                            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { finisher.trashFrame.frame = $0 }
+                            // Mirrors the + across the page, centred on its line.
+                            .padding(.leading, 22)
+                            .padding(.bottom, screenInsets.bottom + 5)
+                            .opacity(drafting || editingID != nil ? 0 : 1)
+                            .allowsHitTesting(!(drafting || editingID != nil))
+                            .animation(.easeOut(duration: 0.15), value: drafting || editingID != nil)
+                    }
                     .overlay(alignment: .bottomTrailing) {
                         // + while browsing; Done while typing, just above the keyboard. The page
                         // runs under the home indicator, so the button stands clear of it.
@@ -471,8 +485,9 @@ struct TodayView: View {
         }
     }
 
+    /// Swiped away: it falls into the bin.
     private func remove(_ task: TaskItem) {
-        finisher.remove(task, in: store, animation: reduceMotion ? nil : .snappy)
+        finisher.remove(task, in: store, animation: reduceMotion ? nil : .snappy, flies: !reduceMotion)
     }
 
     /// The tasks with a ruled line under them: all but the Up Next card and the last task,

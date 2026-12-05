@@ -73,6 +73,22 @@ final class GazzaSwipeRevealUITests: XCTestCase {
         app.terminate()
     }
 
+    func testDeletedTaskWaitsInTheTrashAndRestoresToToday() {
+        let app = launch(["-FinitoEmptyTrash"])
+        let laundry = app.buttons["complete-Do laundry"]
+        XCTAssertTrue(laundry.waitForExistence(timeout: 5))
+        swipe(app, y: laundry.frame.midY, from: app.frame.width - 45, dx: -260)
+        XCTAssertTrue(laundry.waitForNonExistence(timeout: 3))
+        app.buttons["trashButton"].tap()
+        let restore = app.buttons["restore-Do laundry"]
+        XCTAssertTrue(restore.waitForExistence(timeout: 3))
+        restore.tap()
+        XCTAssertTrue(app.staticTexts["trashEmpty"].waitForExistence(timeout: 3))
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(laundry.waitForExistence(timeout: 3), "The restored task is back on today's list")
+        app.terminate()
+    }
+
     func testFullSwipeRemovesForEveryPose() {
         for (pose, arguments, title) in poses {
             let app = launch(arguments)

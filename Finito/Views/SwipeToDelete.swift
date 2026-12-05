@@ -3,7 +3,7 @@ import UIKit
 
 /// Swipe a task left to delete it: the same on the Up Next card and on every other task.
 /// The task follows the finger and fades as it goes; far enough (or a quick flick) and it
-/// slides off and is deleted (the Undo slip brings it back). Let go before that and it slides
+/// is deleted, falling into the bin (the Undo slip brings it back). Let go before that and it slides
 /// back. Only the task moves: its row's background (Gazza's legs, under the Up Next card)
 /// and the ruled lines stay on the page.
 struct SwipeToDelete<Content: View>: View {
@@ -25,7 +25,7 @@ struct SwipeToDelete<Content: View>: View {
     var body: some View {
         content()
             .offset(x: offset)
-            .opacity(removing ? 0 : 1 - 0.7 * Double(progress))
+            .opacity(removing ? 0 : 1 - 0.4 * Double(progress))
             .background {
                 HorizontalCardPan(enabled: enabled && !removing, onPan: pan)
                     .allowsHitTesting(false)
@@ -39,15 +39,13 @@ struct SwipeToDelete<Content: View>: View {
         withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) { offset = 0 }
     }
 
-    /// Far enough: the task slides off, fading out, and is deleted.
+    /// Far enough: the task leaves its row at once, where it is, and is deleted. Today sends a
+    /// paper copy of it from there into the bin.
     private func remove() {
         guard !removing else { return }
         if hapticsOn { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) {
-            removing = true
-            offset = -width - 40
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.05 : 0.32)) { onDelete() }
+        removing = true
+        onDelete()
     }
 
     private func pan(_ phase: HorizontalCardPan.Phase, _ translation: CGFloat, _ velocity: CGFloat) {

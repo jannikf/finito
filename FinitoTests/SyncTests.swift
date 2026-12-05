@@ -14,9 +14,9 @@ final class SyncTests: XCTestCase {
         s.rename(a.id, to: "A2")
         let r = s.file(a.id)!
         s.undo(r)
-        s.delete(a.id)
+        let trashID = s.delete(a.id)!
         XCTAssertEqual(log, [.save(a.id), .save(a.id), .delete(a.id), .save(r.filedID),
-                             .delete(r.filedID), .save(a.id), .delete(a.id)])
+                             .delete(r.filedID), .save(a.id), .delete(a.id), .save(trashID)])
     }
 
     func testMoveOnlyRekeysTheMovedTask() {

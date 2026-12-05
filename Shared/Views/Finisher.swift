@@ -11,6 +11,8 @@ final class Finisher {
 
     @ObservationIgnored let frameBook = FrameBook()
     @ObservationIgnored let completedFrame = FrameBox()
+    /// Where the bin in Today's corner is, for deleted tasks to fall into.
+    @ObservationIgnored let trashFrame = FrameBox()
     /// Whether Today is on screen. Celebrations only start while it is.
     @ObservationIgnored var isShowingToday = false
 
@@ -19,6 +21,10 @@ final class Finisher {
     private(set) var flights: [CompletionFlight] = []
     /// Bumped as each check lands, for the count’s bounce.
     private(set) var landings = 0
+    /// Deleted tasks falling into the bin.
+    private(set) var binFlights: [BinFlight] = []
+    /// Bumped as each one lands, for the bin's bounce.
+    private(set) var binLandings = 0
     /// The last finished task, while its Undo slip shows.
     var receipt: FileReceipt? {
         didSet { if receipt != nil { removed = nil } }
@@ -27,6 +33,8 @@ final class Finisher {
     var removed: TaskItem? {
         didSet { if removed != nil { receipt = nil } }
     }
+    /// Where the removed task went in the trash, so Undo can take it out again.
+    @ObservationIgnored private var removedTrashID: UUID?
     private(set) var celebration = FinitoCompletion()
 
     /// Today's count, leaving out tiles still in the air.
@@ -91,22 +99,40 @@ final class Finisher {
 
     // MARK: Removing
 
-    /// Takes the task off the list, with an Undo slip to bring it back.
-    func remove(_ task: TaskItem, in store: FinitoStore, animation: Animation? = .snappy) {
+    /// Takes the task off the list, with an Undo slip to bring it back. With `flies`, the task
+    /// falls into the bin on its way out (when the bin is on screen to catch it).
+    func remove(_ task: TaskItem, in store: FinitoStore, animation: Animation? = .snappy, flies: Bool = false) {
         guard let current = store.task(task.id) else { return }
-        frameBook.frames[task.id] = nil
+        let from = frameBook.frames.removeValue(forKey: task.id)
+        let large = store.tasks.first?.id == task.id
         withAnimation(animation) {
-            store.delete(task.id)
+            removedTrashID = store.delete(task.id)
             removed = current
         }
+        if flies, let from, !trashFrame.frame.isEmpty {
+            binFlights.append(BinFlight(id: UUID(), title: current.title, large: large,
+                                        from: from, to: trashFrame.frame))
+        }
         gazza.respond(to: .removed, open: store.tasks.count, done: store.filedToday.count)
+    }
+
+    /// A deleted task is in the bin: it fills, and bounces.
+    func binLanded(_ id: UUID) {
+        binFlights.removeAll { $0.id == id }
+        binLandings += 1
+    }
+
+    /// How many deleted tasks the bin shows, leaving out those still falling.
+    func trashShown(in store: FinitoStore) -> Int {
+        max(0, store.trashed.count - binFlights.count)
     }
 
     func undoRemoval(in store: FinitoStore) {
         guard let task = removed else { return }
         withAnimation(.snappy) {
-            store.restore(task)
+            store.restore(task, trashID: removedTrashID)
             removed = nil
+            removedTrashID = nil
         }
         gazza.respond(to: .undone, open: store.tasks.count, done: store.filedToday.count)
     }
@@ -158,7 +184,7 @@ extension View {
     }
 }
 
-/// Checks in flight to Completed, drawn over the whole screen.
+/// Checks in flight to Completed, and deleted tasks falling into the bin, drawn over the whole screen.
 struct FlightLayer: View {
     let finisher: Finisher
     let store: FinitoStore
@@ -170,6 +196,11 @@ struct FlightLayer: View {
                 FlyingCheckView(flight: flight.offsetBy(dx: -origin.x, dy: -origin.y)) {
                     guard finisher.flights.contains(where: { $0.id == flight.id }) else { return }
                     finisher.landed(flight.id, in: store)
+                }
+            }
+            ForEach(finisher.binFlights) { flight in
+                FallingSlipView(flight: flight.offsetBy(dx: -origin.x, dy: -origin.y)) {
+                    finisher.binLanded(flight.id)
                 }
             }
         }

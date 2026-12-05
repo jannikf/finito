@@ -179,7 +179,7 @@ private struct AllDaysPage: View {
                     model.dayFromAllDays = true
                     model.route = .day(day.day)
                 }
-                ReferenceGazza(asset: "GazzaArchive").frame(height: 110)
+                ReferenceGazza(asset: "GazzaLounging").frame(height: 110)
             }
             .padding(.horizontal, MacPage.inset)
             .padding(.top, 24)

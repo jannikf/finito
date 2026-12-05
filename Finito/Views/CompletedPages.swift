@@ -123,7 +123,7 @@ struct AllDaysView: View {
             ScrollView {
                 VStack(spacing: 28) {
                     HistoryList(days: store.earlierDays, calendar: store.calendar) { openDay = $0 }
-                    ReferenceGazza(asset: "GazzaArchive").frame(height: 110)
+                    ReferenceGazza(asset: "GazzaLounging").frame(height: 110)
                 }
                 .padding(.horizontal, sketchInset)
                 .padding(.top, 24)
