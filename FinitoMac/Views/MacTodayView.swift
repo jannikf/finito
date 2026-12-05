@@ -33,8 +33,7 @@ struct MacTodayView: View {
 
     /// A live local reaction, or a quiet pose for the current workload.
     private var reaction: GazzaReaction {
-        finisher.gazza.reaction ?? finisher.gazza.resting(open: store.tasks.count, completed: store.filedToday.count,
-                                                            drafting: drafting)
+        finisher.reaction(in: store, drafting: drafting)
     }
 
     var body: some View {
@@ -56,11 +55,7 @@ struct MacTodayView: View {
                 }
             }
         }
-        .task(id: finisher.gazza.revision) {
-            try? await Task.sleep(for: .seconds(8))
-            guard !Task.isCancelled else { return }
-            finisher.gazza.settle()
-        }
+        .gazzaSettles(finisher.gazza)
         .overlay { FlightLayer(finisher: finisher, store: store) }
         .finishing(finisher, store: store, showingToday: showingToday)
         .background {
@@ -191,12 +186,7 @@ struct MacTodayView: View {
 
     /// Where the typing row goes among the tasks: under the one Return was pressed in,
     /// or at the end.
-    private var draftSplit: Int {
-        guard let draftAfter, let i = displayedTasks.firstIndex(where: { $0.id == draftAfter }) else {
-            return displayedTasks.count
-        }
-        return i + 1
-    }
+    private var draftSplit: Int { TodayOrder.draftSplit(in: displayedTasks, after: draftAfter) }
 
     private func listedTask(_ task: TaskItem, index: Int) -> some View {
         let isDragged = drag?.id == task.id
@@ -260,16 +250,11 @@ struct MacTodayView: View {
             editingID: $editingID,
             onComplete: { complete(task) },
             onRename: { title in
-                let before = store.task(task.id)?.title
-                store.rename(task.id, to: title)
-                if store.task(task.id)?.title != before {
-                    finisher.gazza.respond(to: .edited, open: store.tasks.count, done: store.filedToday.count)
-                }
+                if store.renameReportingChange(task.id, to: title) { finisher.react(.edited, in: store) }
             },
             onDelete: { remove(task) },
             onMoveToTop: index == 0 ? nil : {
-                withAnimation(.snappy) { store.move(fromOffsets: IndexSet(integer: index), toOffset: 0) }
-                finisher.gazza.respond(to: .reordered, open: store.tasks.count, done: store.filedToday.count)
+                if withAnimation(.snappy, { store.moveToTop(task.id) }) { finisher.react(.reordered, in: store) }
             },
             showsDivider: showsDivider,
             tapeHeld: drag != nil,
@@ -336,7 +321,7 @@ struct MacTodayView: View {
         withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8)) {
             drafting = true
         }
-        finisher.gazza.respond(to: .drafting, open: store.tasks.count, done: store.filedToday.count)
+        finisher.react(.drafting, in: store)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { addFocused = true }
     }
 
@@ -387,7 +372,7 @@ struct MacTodayView: View {
                 // Mid-list, the next row opens under the task just added.
                 if draftAfter != nil { draftAfter = task.id }
                 lastAddedID = task.id
-                finisher.gazza.respond(to: .added, open: store.tasks.count, done: store.filedToday.count)
+                finisher.react(.added, in: store)
             }
         }
         return true
@@ -434,9 +419,8 @@ struct MacTodayView: View {
     /// Backspace on a task whose title has been cleared: it goes, and the task above (or,
     /// for the first, the one below) is edited, as an empty line goes in a note.
     private func removeCleared(_ task: TaskItem) {
-        guard let i = store.tasks.firstIndex(where: { $0.id == task.id }) else { return }
-        let target = i > 0 ? store.tasks[i - 1].id : (i + 1 < store.tasks.count ? store.tasks[i + 1].id : nil)
-        editingID = target
+        guard store.task(task.id) != nil else { return }
+        editingID = store.neighbour(ofRemoved: task.id)
         remove(task)
     }
 
@@ -450,13 +434,7 @@ struct MacTodayView: View {
     private static let stackSpace = "taskStack"
 
     /// The tasks in the order shown: during a drag, the dragged task sits at its drop position.
-    private var displayedTasks: [TaskItem] {
-        guard let drag, let i = store.tasks.firstIndex(where: { $0.id == drag.id }) else { return store.tasks }
-        var tasks = store.tasks
-        let moving = tasks.remove(at: i)
-        tasks.insert(moving, at: min(drag.to, tasks.count))
-        return tasks
-    }
+    private var displayedTasks: [TaskItem] { TodayOrder.displayed(store.tasks, during: drag) }
 
     private func startInStack(_ point: CGPoint) -> CGPoint {
         CGPoint(x: point.x - stackOrigin.x, y: point.y - stackOrigin.y)
@@ -502,12 +480,7 @@ struct MacTodayView: View {
             var noAnimation = Transaction()
             noAnimation.disablesAnimations = true
             withTransaction(noAnimation) {
-                // Where the task is now: a sync may have moved it while it was held.
-                if let from = store.tasks.firstIndex(where: { $0.id == current.id }),
-                   let move = RowDrag.move(from: from, to: current.to, count: store.tasks.count) {
-                    store.move(fromOffsets: move.offsets, toOffset: move.destination)
-                    finisher.gazza.respond(to: .reordered, open: store.tasks.count, done: store.filedToday.count)
-                }
+                if store.commitDrop(current) { finisher.react(.reordered, in: store) }
                 drag = nil
             }
         }

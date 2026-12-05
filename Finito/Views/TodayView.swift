@@ -88,8 +88,7 @@ struct TodayView: View {
 
     /// A live local reaction, or a quiet pose for the current workload.
     private var reaction: GazzaReaction {
-        finisher.gazza.reaction ?? finisher.gazza.resting(open: store.tasks.count, completed: store.filedToday.count,
-                                                            drafting: drafting)
+        finisher.reaction(in: store, drafting: drafting)
     }
 
     var body: some View {
@@ -134,11 +133,7 @@ struct TodayView: View {
             .navigationDestination(isPresented: $showAllDays) { AllDaysView() }
             .navigationDestination(isPresented: $showTrash) { TrashView() }
         }
-        .task(id: finisher.gazza.revision) {
-            try? await Task.sleep(for: .seconds(8))
-            guard !Task.isCancelled else { return }
-            finisher.gazza.settle()
-        }
+        .gazzaSettles(finisher.gazza)
         .overlay { FlightLayer(finisher: finisher, store: store).ignoresSafeArea() }
         .finishing(finisher, store: store, showingToday: showingToday)
         .fullScreenCover(isPresented: $showSettings) { SettingsView() }
@@ -543,15 +538,13 @@ struct TodayView: View {
 
     private func moveTasks(_ from: IndexSet, _ to: Int) {
         store.move(fromOffsets: from, toOffset: to)
-        finisher.gazza.respond(to: .reordered, open: store.tasks.count, done: store.filedToday.count)
+        finisher.react(.reordered, in: store)
     }
 
     /// How many tasks stand above the typing row: all of them, unless Return on a task
     /// opened the row right under it.
     private var draftSplit: Int {
-        let tasks = displayedTasks
-        guard drafting, let draftAfter, let i = tasks.firstIndex(where: { $0.id == draftAfter }) else { return tasks.count }
-        return i + 1
+        TodayOrder.draftSplit(in: displayedTasks, after: drafting ? draftAfter : nil)
     }
 
     private func taskRow(_ task: TaskItem, index: Int) -> some View {
@@ -563,11 +556,7 @@ struct TodayView: View {
             editingID: $editingID,
             onComplete: { complete(task) },
             onRename: { title in
-                let before = store.task(task.id)?.title
-                store.rename(task.id, to: title)
-                if store.task(task.id)?.title != before {
-                    finisher.gazza.respond(to: .edited, open: store.tasks.count, done: store.filedToday.count)
-                }
+                if store.renameReportingChange(task.id, to: title) { finisher.react(.edited, in: store) }
             },
             onRemove: { remove(task) },
             focus: $focusedTask,
@@ -577,22 +566,14 @@ struct TodayView: View {
             onBackspaceEmpty: { removeCleared(task) }
         )
         .accessibilityAction(named: "Move to Up Next") {
-            guard let from = store.tasks.firstIndex(where: { $0.id == task.id }), from > 0 else { return }
-            withAnimation(.snappy) { store.move(fromOffsets: IndexSet(integer: from), toOffset: 0) }
-            finisher.gazza.respond(to: .reordered, open: store.tasks.count, done: store.filedToday.count)
+            if withAnimation(.snappy, { store.moveToTop(task.id) }) { finisher.react(.reordered, in: store) }
         }
     }
 
     // MARK: Reordering
 
     /// The tasks in the order shown: during a drag, the dragged task sits at its drop position.
-    private var displayedTasks: [TaskItem] {
-        guard let drag, let i = store.tasks.firstIndex(where: { $0.id == drag.id }) else { return store.tasks }
-        var tasks = store.tasks
-        let moving = tasks.remove(at: i)
-        tasks.insert(moving, at: min(drag.to, tasks.count))
-        return tasks
-    }
+    private var displayedTasks: [TaskItem] { TodayOrder.displayed(store.tasks, during: drag) }
 
     /// Hold a task, then drag it. A quick swipe still scrolls the list or turns the page.
     private func reorderPress(_ phase: TaskReorderPress.Phase, _ carry: TaskReorderPress.Carry) {
@@ -679,12 +660,7 @@ struct TodayView: View {
             var noAnimation = Transaction()
             noAnimation.disablesAnimations = true
             withTransaction(noAnimation) {
-                // Where the task is now: a sync may have moved it while it was held.
-                if let from = store.tasks.firstIndex(where: { $0.id == current.id }),
-                   let move = RowDrag.move(from: from, to: current.to, count: store.tasks.count) {
-                    store.move(fromOffsets: move.offsets, toOffset: move.destination)
-                    finisher.gazza.respond(to: .reordered, open: store.tasks.count, done: store.filedToday.count)
-                }
+                if store.commitDrop(current) { finisher.react(.reordered, in: store) }
                 drag = nil
             }
         }
@@ -773,7 +749,7 @@ struct TodayView: View {
                     // Added under a task: the next one goes under this one.
                     if draftAfter != nil { draftAfter = task.id }
                     lastAddedID = task.id
-                    finisher.gazza.respond(to: .added, open: store.tasks.count, done: store.filedToday.count)
+                    finisher.react(.added, in: store)
                 }
             }
         }
@@ -804,7 +780,7 @@ struct TodayView: View {
         withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8)) {
             drafting = true
         }
-        finisher.gazza.respond(to: .drafting, open: store.tasks.count, done: store.filedToday.count)
+        finisher.react(.drafting, in: store)
     }
 
     /// Takes the typing row away. When its text has just become a task, it goes at once:
@@ -843,9 +819,8 @@ struct TodayView: View {
     /// Backspace on a task whose title has been cleared: it goes, and the task above (or,
     /// for the first, the one below) takes the keyboard, as an empty line does in a note.
     private func removeCleared(_ task: TaskItem) {
-        guard let i = store.tasks.firstIndex(where: { $0.id == task.id }) else { return }
-        let target = i > 0 ? store.tasks[i - 1].id : (i + 1 < store.tasks.count ? store.tasks[i + 1].id : nil)
-        if let target {
+        guard store.task(task.id) != nil else { return }
+        if let target = store.neighbour(ofRemoved: task.id) {
             // The emptied field stays until the other one has the keyboard, so it never drops.
             handingOver = task.id
             editingID = target

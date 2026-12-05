@@ -38,6 +38,16 @@ final class Finisher {
     private(set) var celebration = FinitoCompletion()
 
     /// Today's count, leaving out tiles still in the air.
+    /// Gazza's reaction to something done on Today, given how the day stands now.
+    func react(_ event: GazzaDirector.Event, in store: FinitoStore) {
+        gazza.respond(to: event, open: store.tasks.count, done: store.filedToday.count)
+    }
+
+    /// A live reaction, or a quiet pose for the current workload.
+    func reaction(in store: FinitoStore, drafting: Bool) -> GazzaReaction {
+        gazza.reaction ?? gazza.resting(open: store.tasks.count, completed: store.filedToday.count, drafting: drafting)
+    }
+
     func doneShown(in store: FinitoStore) -> Int {
         let today = store.filedToday
         guard !flights.isEmpty else { return today.count }
@@ -72,7 +82,7 @@ final class Finisher {
         striking.remove(task.id)
         guard let receipt = store.file(task.id) else { return }
         self.receipt = receipt
-        if isShowingToday { gazza.respond(to: .completed, open: store.tasks.count, done: store.filedToday.count) }
+        if isShowingToday { react(.completed, in: store) }
         if isShowingToday {
             celebration.filed(receipt.filedID, cleared: store.tasks.isEmpty)
         }
@@ -113,7 +123,7 @@ final class Finisher {
             binFlights.append(BinFlight(id: UUID(), title: current.title, large: large,
                                         from: from, to: trashFrame.frame))
         }
-        gazza.respond(to: .removed, open: store.tasks.count, done: store.filedToday.count)
+        react(.removed, in: store)
     }
 
     /// A deleted task is in the bin: it fills, and bounces.
@@ -134,7 +144,7 @@ final class Finisher {
             removed = nil
             removedTrashID = nil
         }
-        gazza.respond(to: .undone, open: store.tasks.count, done: store.filedToday.count)
+        react(.undone, in: store)
     }
 
     /// ⌘Z, or the slip's Undo: whichever slip is showing.
@@ -146,7 +156,7 @@ final class Finisher {
         withAnimation(.snappy) {
             flights.removeAll { $0.id == receipt.filedID }
             store.undo(receipt)
-            gazza.respond(to: .undone, open: store.tasks.count, done: store.filedToday.count)
+            react(.undone, in: store)
             celebration.reopened()
             self.receipt = nil
         }
@@ -159,6 +169,15 @@ final class Finisher {
 }
 
 extension View {
+    /// Gazza goes back to a quiet pose 8 seconds after his last reaction.
+    func gazzaSettles(_ gazza: GazzaDirector) -> some View {
+        task(id: gazza.revision) {
+            try? await Task.sleep(for: .seconds(8))
+            guard !Task.isCancelled else { return }
+            gazza.settle()
+        }
+    }
+
     /// Keeps a `Finisher` in step with Today: whether it's on screen, a new day, and tasks
     /// coming back onto an empty list.
     func finishing(_ finisher: Finisher, store: FinitoStore, showingToday: Bool) -> some View {
