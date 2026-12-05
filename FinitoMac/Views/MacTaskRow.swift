@@ -24,6 +24,10 @@ struct MacTaskRow: View {
     var onReturn: (() -> Void)? = nil
     /// Backspace on the emptied title: this task goes, and the one above is edited.
     var onBackspaceEmpty: (() -> Void)? = nil
+    /// The task comes back on a schedule: a small repeat mark follows its title.
+    var repeats = false
+    /// The task whose repeat popover is open, if any.
+    var repeatingID: Binding<UUID?> = .constant(nil)
     @State private var draft = ""
     /// The field has this task's title to start from. Editing can start from the list
     /// (Return, Backspace), and the field mustn't open on a stale draft.
@@ -31,6 +35,10 @@ struct MacTaskRow: View {
     @State private var hovering = false
 
     private var isEditing: Bool { editingID == task.id }
+    private var choosingRepeat: Binding<Bool> {
+        Binding(get: { repeatingID.wrappedValue == task.id },
+                set: { if !$0, repeatingID.wrappedValue == task.id { repeatingID.wrappedValue = nil } })
+    }
     /// The title's font for the native rename field, so the text doesn't change when editing starts.
     private var titleNSFont: NSFont {
         let size = TaskTitleStyle.size(isFirst: isFirst)
@@ -49,9 +57,13 @@ struct MacTaskRow: View {
         .contextMenu {
             Button("Edit") { beginEditing() }
             if let onMoveToTop { Button("Move to Top", action: onMoveToTop) }
+            if !lifted { Button("Repeat…") { repeatingID.wrappedValue = task.id } }
             Button("Mark as Done", action: onComplete)
             Divider()
             Button("Delete", role: .destructive, action: onDelete)
+        }
+        .popover(isPresented: choosingRepeat, arrowEdge: .trailing) {
+            MacRepeatPopover(taskID: task.id)
         }
         .onChange(of: isEditing, initial: true) { _, editing in
             if editing, !draftLoaded { draft = task.title }
@@ -140,7 +152,7 @@ struct MacTaskRow: View {
     }
 
     private var titleText: some View {
-        TaskTitleText(title: task.title, isFirst: isFirst, isStruck: isStruck, strikeWidth: 1.6)
+        TaskTitleText(title: task.title, isFirst: isFirst, isStruck: isStruck, strikeWidth: 1.6, repeats: repeats)
             .contentShape(Rectangle())
             .onTapGesture { beginEditing() }
             .textPointer(!isStruck && !isEditing)

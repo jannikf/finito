@@ -155,6 +155,7 @@ extension MacTodayView {
 
     /// Off the list, with an Undo slip (and ⌘Z) to bring it back.
     func remove(_ task: TaskItem) {
+        if let r = task.recurrenceID, let recurrence = store.recurrence(r) { stopRepeatAsk = recurrence }
         finisher.remove(task, in: store, animation: reduceMotion ? nil : .easeOut(duration: 0.18))
     }
 }

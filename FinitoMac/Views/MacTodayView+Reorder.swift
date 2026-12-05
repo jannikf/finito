@@ -70,7 +70,7 @@ extension MacTodayView {
             LiftedSlip(upNext: drag.to == 0, width: start.width) { upNext in
                 MacTaskRow(task: task, isFirst: upNext, isStruck: false, frameBook: FrameBook(),
                            editingID: .constant(nil), onComplete: {}, onRename: { _ in }, onDelete: {},
-                           lifted: true)
+                           lifted: true, repeats: store.repeatRule(for: task.id) != nil)
             }
                 // Centred on the pointer's track, so it grows and shrinks about the middle.
                 // Stays inside the list.

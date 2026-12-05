@@ -10,6 +10,10 @@ struct MacTodayView: View {
 
     @State var finisher = Finisher()
     @State var editingID: UUID?
+    /// The task whose repeat popover is open.
+    @State var repeatingID: UUID?
+    /// A repeating task was just deleted: ask whether its repeat stops too.
+    @State var stopRepeatAsk: Recurrence?
     @State var lastAddedID: UUID?
     @State var rowFrames: [UUID: CGRect] = [:]
     @State var drag: RowDrag?
@@ -83,10 +87,14 @@ struct MacTodayView: View {
         }
         .onChange(of: draft) { _, _ in updateHold() }
         .onChange(of: editingID) { _, _ in updateHold() }
+        .onChange(of: repeatingID) { _, _ in updateHold() }
+        .onChange(of: stopRepeatAsk) { _, _ in updateHold() }
+        .askStopRepeating($stopRepeatAsk, store: store)
     }
 
     func updateHold() {
         model.holdOpen = !draft.trimmingCharacters(in: .whitespaces).isEmpty || editingID != nil
+            || repeatingID != nil || stopRepeatAsk != nil
     }
 
     // MARK: Header
@@ -259,7 +267,9 @@ struct MacTodayView: View {
             showsDivider: showsDivider,
             tapeHeld: drag != nil,
             onReturn: { openDraft(after: task.id) },
-            onBackspaceEmpty: { removeCleared(task) }
+            onBackspaceEmpty: { removeCleared(task) },
+            repeats: store.repeatRule(for: task.id) != nil,
+            repeatingID: $repeatingID
         )
     }
 
