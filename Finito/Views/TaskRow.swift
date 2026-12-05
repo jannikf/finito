@@ -106,10 +106,16 @@ struct TaskRow: View {
 
     private var titleText: some View {
         TaskTitleText(title: task.title, isFirst: isFirst, isStruck: isStruck, repeats: repeats)
+            .padding(.trailing, Self.repeatSlot)
             .contentShape(Rectangle())
             .onTapGesture {
                 guard !isStruck else { return }
-                if let current = editingID, current != task.id { handingOver.wrappedValue = current }
+                // The old field stays only while it holds the keyboard; it goes once it loses
+                // it. One tapped too quickly to have taken the keyboard never loses it, and
+                // would stay open beside this one, so it simply closes.
+                if let current = editingID, current != task.id, focus?.wrappedValue == current {
+                    handingOver.wrappedValue = current
+                }
                 draft = task.title
                 editingID = task.id
                 takeFocus()
@@ -121,28 +127,43 @@ struct TaskRow: View {
     }
 
     /// The rename field, and after it the repeat icon.
+    /// The row must keep the title's height while editing: the icon's slot is only as tall as
+    /// a hairline, and its 40pt tap area hangs over it without taking part in the layout.
     private var editorRow: some View {
-        HStack(alignment: .center, spacing: 6) {
+        HStack(alignment: .center, spacing: 0) {
             editor
-            if let onRepeat {
-                Button(action: onRepeat) {
-                    SketchGlyph(kind: .repeats, size: isFirst ? 22 : 19, color: repeats ? Theme.accent : Theme.ink)
-                        .frame(width: 40, height: 40)
-                        .contentShape(Rectangle())
+            Color.clear
+                // Less the 7 the field keeps for its outline, so its text is as wide as the title.
+                .frame(width: Self.repeatSlot - 7, height: 1)
+                .overlay {
+                    if let onRepeat, isEditing {
+                        Button(action: onRepeat) {
+                            SketchGlyph(kind: .repeats, size: isFirst ? 22 : 19, color: repeats ? Theme.accent : Theme.ink)
+                                .frame(width: 40, height: 40)
+                                .contentShape(Rectangle())
+                                .offset(x: 3)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(repeats ? "Change how it repeats" : "Repeat")
+                        .accessibilityIdentifier("repeatButton")
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(repeats ? "Change how it repeats" : "Repeat")
-                .accessibilityIdentifier("repeatButton")
-            }
         }
     }
+
+    /// Room kept after the title for the repeat icon, editing or not, so the title wraps at the
+    /// same width in both and starting a rename never changes the row's height.
+    static let repeatSlot: CGFloat = 46
 
     /// The title in a field with a red pencil outline, as in the sketch.
     private var editor: some View {
         TextField("Task", text: $draft, axis: .vertical)
             .font(editorFont)
             .foregroundStyle(Theme.ink)
-            .tint(Theme.accent)
+            // Only the task being edited looks active. A field still holding the keyboard on its
+            // way to another task is drawn as the plain title: no cursor, box or repeat icon,
+            // so two fields never look open at once, however long the hand-over takes.
+            .tint(isEditing ? Theme.accent : .clear)
             .modifier(EditorFocus(focus: focus, local: $focused, id: task.id))
             // Return opens a new task under this one, as a new line does in a note. Then
             // there's no submit: submitting ends the editing, and the keyboard would dip
@@ -152,7 +173,7 @@ struct TaskRow: View {
             // text, so starting or ending a rename doesn't move or resize anything. On the
             // right it stays inside the row, which clips.
             .padding(.trailing, 7)
-            .renameOutline(trailing: false)
+            .renameOutline(trailing: false, shown: isEditing)
             .onChange(of: draft) { old, new in
                 if let handedOn { if new != handedOn { draft = handedOn }; return }
                 // Vertical-axis fields insert newlines on Return; treat that as submit, or as

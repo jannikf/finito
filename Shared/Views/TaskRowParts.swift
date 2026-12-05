@@ -75,14 +75,17 @@ extension View {
     /// The red pencil box around a title being renamed, drawn out into the row's own spacing
     /// so starting or ending a rename doesn't move anything. With `trailing` false it stays
     /// inside the row on the right, for rows that clip.
-    func renameOutline(trailing: Bool = true) -> some View {
+    /// `shown` false leaves the field looking like the plain title: no box, nothing moves.
+    func renameOutline(trailing: Bool = true, shown: Bool = true) -> some View {
         background {
-            let shape = SketchShape(radius: 7, wobble: 0.4)
-            shape.fill(Theme.paper)
-                .overlay { PencilStroke(shape: shape, color: Theme.accent, opacity: 1, width: 1.3) }
-                .padding(.leading, -7)
-                .padding(.trailing, trailing ? -7 : 0)
-                .padding(.vertical, -6)
+            if shown {
+                let shape = SketchShape(radius: 7, wobble: 0.4)
+                shape.fill(Theme.paper)
+                    .overlay { PencilStroke(shape: shape, color: Theme.accent, opacity: 1, width: 1.3) }
+                    .padding(.leading, -7)
+                    .padding(.trailing, trailing ? -7 : 0)
+                    .padding(.vertical, -6)
+            }
         }
     }
 }

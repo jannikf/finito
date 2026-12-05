@@ -143,6 +143,7 @@ struct TodayView: View {
         .fullScreenCover(isPresented: $showSettings) { SettingsView() }
         .sheet(item: $repeatTarget) { RepeatSheet(taskID: $0.id) }
         .askStopRepeating($stopRepeatAsk, store: store)
+        .onChange(of: handingOver) { _, leaving in settleHandOver(of: leaving) }
         .onChange(of: scenePhase) { _, phase in if phase == .active { store.refreshDay() } }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             store.refreshDay()
@@ -198,6 +199,21 @@ struct TodayView: View {
             }
         }
         .background { SketchPaper().ignoresSafeArea() }
+    }
+
+    /// The old field stays while the keyboard moves to the new one, and goes when it loses
+    /// the keyboard. If the new field didn't get the keyboard (it can miss while its row is
+    /// still being drawn), both would stay open: shortly after, the new one is given the
+    /// keyboard, and the old one closes either way, so only one field is ever left open.
+    func settleHandOver(of old: UUID?) {
+        guard let old else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            guard handingOver == old else { return }
+            if let current = editingID, focusedTask != current { focusedTask = current }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                if handingOver == old { handingOver = nil }
+            }
+        }
     }
 
     // MARK: Header
