@@ -10,7 +10,33 @@ struct FinitoPersistence: Sendable {
     /// Waits for writes still in flight, e.g. before the app is suspended.
     static func flush() { writer.sync {} }
 
+    /// Where the tasks live: the folder the app shares with its widget, or, in a build
+    /// without one, the app's own folder.
     static var directory: URL {
+        guard let shared = SharedContainer.url else { return appDirectory }
+        try? FileManager.default.createDirectory(at: shared, withIntermediateDirectories: true)
+        return shared
+    }
+
+    /// Before 1.4 the tasks lived in the app's own folder, out of the widget's reach. Moves the
+    /// task file and the sync bookkeeping into the shared folder, once. Only the app calls it.
+    static func moveIntoSharedContainer() {
+        guard let shared = SharedContainer.url else { return }
+        let fm = FileManager.default
+        let old = appDirectory
+        guard old.standardizedFileURL != shared.standardizedFileURL,
+              !fm.fileExists(atPath: shared.appendingPathComponent(fileName).path),
+              fm.fileExists(atPath: old.appendingPathComponent(fileName).path) else { return }
+        try? fm.createDirectory(at: shared, withIntermediateDirectories: true)
+        let names = (try? fm.contentsOfDirectory(atPath: old.path)) ?? []
+        for name in names where name == fileName || (name.hasPrefix("sync-state") && name.hasSuffix(".json")) {
+            try? fm.moveItem(at: old.appendingPathComponent(name), to: shared.appendingPathComponent(name))
+        }
+    }
+
+    private static let fileName = "finito.json"
+
+    private static var appDirectory: URL {
         var dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         #if os(macOS)
         // Outside the App Sandbox (the direct-download Mac build) Application Support is
@@ -24,7 +50,7 @@ struct FinitoPersistence: Sendable {
     }
 
     static var standard: FinitoPersistence {
-        FinitoPersistence(url: directory.appendingPathComponent("finito.json"))
+        FinitoPersistence(url: directory.appendingPathComponent(fileName))
     }
 
     func load() -> FinitoSnapshot? {

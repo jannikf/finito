@@ -83,11 +83,28 @@ struct ArchivedTaskRow: View {
     var size: CGFloat = 17
     var showsRule = true
     var verticalPadding: CGFloat = 10
+    /// Tapping the check puts the task back on today's list.
+    var onReopen: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 16) {
-                SketchCheck(size: 20, done: true)
+                if let onReopen {
+                    Button(action: onReopen) {
+                        SketchCheck(size: 20, done: true)
+                            // A bigger target than the circle, without making the row taller.
+                            .padding(12)
+                            .contentShape(Rectangle())
+                            .padding(-12)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Reopen \(title)")
+                    #if os(macOS)
+                    .help("Put back on today’s list")
+                    #endif
+                } else {
+                    SketchCheck(size: 20, done: true)
+                }
                 Text(title)
                     .font(Theme.text(size, .medium))
                     .foregroundStyle(Theme.ink)
@@ -104,5 +121,6 @@ struct ArchivedTaskRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title), done")
         .accessibilityValue(time.formatted(.dateTime.hour().minute()))
+        .accessibilityAction(named: "Reopen") { onReopen?() }
     }
 }

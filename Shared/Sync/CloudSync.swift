@@ -16,7 +16,7 @@ final class CloudSync {
         case problem(String)
     }
 
-    static let containerID = "iCloud.app.finito.Finito"
+    static let containerID = SharedContainer.cloudContainerID
 
     private(set) var status: Status = .starting
 

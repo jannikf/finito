@@ -45,7 +45,10 @@ extension FinitoStore {
     /// The store the app starts with: the saved one, or for demo and test launches, sample
     /// tasks (or an empty list) that are never written to disk.
     static func forLaunch() -> FinitoStore {
-        guard Launch.isEphemeral else { return FinitoStore(persistence: .standard) }
+        guard Launch.isEphemeral else {
+            FinitoPersistence.moveIntoSharedContainer()
+            return FinitoStore(persistence: .standard)
+        }
         return Launch.isDemo && !Launch.has(.empty) ? .demo() : FinitoStore(persistence: nil)
     }
 }

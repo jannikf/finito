@@ -116,12 +116,14 @@ struct AllDaysContent: View {
 struct DayContent: View {
     let day: ArchiveDay
     let metrics: CompletedMetrics
+    @Environment(FinitoStore.self) private var store
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 ArchiveSpot(compact: metrics.compact)
-                FinishedList(items: day.items, metrics: metrics)
+                // Looked up afresh, so a task reopened here leaves the list.
+                FinishedList(items: store.archiveDay(day.day)?.items ?? [], metrics: metrics)
                     .padding(.horizontal, metrics.compact ? 10 : 14)
                     .padding(.vertical, 6)
                     .notebookCard(tilted: false)
@@ -140,19 +142,25 @@ private struct FinishedList: View {
     let metrics: CompletedMetrics
     /// Today's card, where the iPhone's rows sit closer together.
     var tight = false
+    @Environment(FinitoStore.self) private var store
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(items.reversed()) { item in
                 if metrics.compact {
-                    ArchivedTaskRow(title: item.title, time: item.filedAt)
+                    ArchivedTaskRow(title: item.title, time: item.filedAt, onReopen: { reopen(item) })
                         .padding(.leading, 5)
                         .padding(.bottom, 2)
                 } else {
-                    ArchivedTaskRow(title: item.title, time: item.filedAt, verticalPadding: tight ? 7 : 10)
+                    ArchivedTaskRow(title: item.title, time: item.filedAt, verticalPadding: tight ? 7 : 10,
+                                    onReopen: { reopen(item) })
                 }
             }
         }
+    }
+
+    private func reopen(_ item: FiledItem) {
+        withAnimation(.snappy(duration: 0.3)) { _ = store.reopen(item.id) }
     }
 }
 

@@ -58,6 +58,7 @@ final class FinitoStore {
     /// Moves to a new day if one has started, and empties the trash of anything left there
     /// too long. Run as the app comes forward, once sync is listening, so purges reach iCloud.
     func refreshDay() {
+        applyWidgetTicks()
         let start = calendar.startOfDay(for: now())
         if start != today { today = start }
         purgeExpiredTrash()
@@ -166,6 +167,18 @@ final class FinitoStore {
         return task
     }
 
+    /// Un-completes a finished task: takes it off the Completed list and adds it to the end
+    /// of today's. A new task, so its record never shares an id with the finished one.
+    @discardableResult
+    func reopen(_ filedID: UUID) -> TaskItem? {
+        guard let i = filed.firstIndex(where: { $0.id == filedID }) else { return nil }
+        let item = filed.remove(at: i)
+        let task = TaskItem(title: item.title, createdAt: item.createdAt, sortKey: (tasks.last?.sortKey ?? -1) + 1)
+        tasks.append(task)
+        commit([.delete(item.id), .save(task.id)])
+        return task
+    }
+
     func move(fromOffsets source: IndexSet, toOffset destination: Int) {
         let movedIDs = Set(source.map { tasks[$0].id })
         var reordered = tasks
@@ -196,13 +209,16 @@ final class FinitoStore {
 
     // MARK: Filing
 
+    /// `filedID` and `date` let a tick from the widget file under the id and time it chose;
+    /// `syncs` false when iCloud already has the change.
     @discardableResult
-    func file(_ id: UUID) -> FileReceipt? {
+    func file(_ id: UUID, filedID: UUID = UUID(), at date: Date? = nil, syncs: Bool = true) -> FileReceipt? {
         guard let index = tasks.firstIndex(where: { $0.id == id }) else { return nil }
         let task = tasks.remove(at: index)
-        let item = FiledItem(id: UUID(), title: task.title, createdAt: task.createdAt, filedAt: now())
+        let item = FiledItem(id: filedID, title: task.title, createdAt: task.createdAt, filedAt: date ?? now())
         filed.append(item)
-        commit([.delete(task.id), .save(item.id)])
+        filed.sort { $0.filedAt < $1.filedAt }
+        commit(syncs ? [.delete(task.id), .save(item.id)] : [])
         return FileReceipt(task: task, index: index, filedID: item.id)
     }
 
@@ -324,6 +340,11 @@ final class FinitoStore {
     }
 
     private func save() {
-        persistence?.save(FinitoSnapshot(tasks: tasks, filed: filed, trashed: trashed, recurrences: recurrences))
+        guard let persistence else { return }
+        persistence.save(FinitoSnapshot(tasks: tasks, filed: filed, trashed: trashed, recurrences: recurrences))
+        WidgetRefresh.soon()
     }
+
+    /// The store's file, if it has one (demo and test stores don't).
+    var hasPersistence: Bool { persistence != nil }
 }

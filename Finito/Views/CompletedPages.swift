@@ -29,10 +29,15 @@ struct AllDaysView: View {
 }
 
 struct ArchiveDayView: View {
-    let day: ArchiveDay
+    let opened: ArchiveDay
     @Environment(\.dismiss) private var dismiss
+    @Environment(FinitoStore.self) private var store
+
+    init(day: ArchiveDay) { opened = day }
 
     var body: some View {
+        // Looked up afresh, so the count drops when a task is reopened from here.
+        let day = store.archiveDay(opened.day) ?? ArchiveDay(day: opened.day, items: [])
         SketchPage(title: day.day.formatted(.dateTime.weekday(.wide)), subtitle: day.subtitle,
                    back: { dismiss() }, headerID: "pastDayHeader") {
             DayContent(day: day, metrics: .iPhone(inset: sketchInset))

@@ -35,6 +35,9 @@ targets:
         com.apple.developer.icloud-container-identifiers: [iCloud.app.finito.Finito]
         com.apple.developer.icloud-services: [CloudKit]
         aps-environment: development
+        com.apple.security.application-groups: [group.app.finito.Finito]
+    dependencies:
+      - target: FinitoWidget
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.finito.Finito
@@ -67,6 +70,9 @@ targets:
         com.apple.developer.icloud-container-identifiers: [iCloud.app.finito.Finito]
         com.apple.developer.icloud-services: [CloudKit]
         com.apple.developer.aps-environment: development
+        com.apple.security.application-groups: [37GC6X887W.app.finito.Finito]
+    dependencies:
+      - target: FinitoMacWidget
     settings:
       base:
         PRODUCT_NAME: Finito
@@ -86,6 +92,92 @@ targets:
         Release-Direct:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DIRECT_DISTRIBUTION
           CODE_SIGN_ENTITLEMENTS: FinitoMac/FinitoMacDirect.entitlements
+
+  # The Today widget: open tasks, each tickable. It reads the task file the app shares with it
+  # (App Group) and leaves ticks for the app to file, sending them to iCloud itself too.
+  FinitoWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: FinitoWidget
+        excludes: ["*.entitlements", "*.plist"]
+      - path: Shared/App/SharedContainer.swift
+      - path: Shared/Model/Models.swift
+      - path: Shared/Model/Recurrence.swift
+      - path: Shared/Model/FinitoPersistence.swift
+      - path: Shared/Model/WidgetTicks.swift
+      - path: Shared/Sync/SyncedRecord.swift
+      - path: Shared/Sync/RecordMapper.swift
+      - path: Shared/Views/Theme.swift
+      - path: Shared/Views/SketchShapes.swift
+      - path: Shared/Views/SketchGlyph.swift
+      - path: Shared/Views/SketchControls.swift
+      - path: Shared/Fonts/Caveat.ttf
+        buildPhase: resources
+    info:
+      path: FinitoWidget/Info-iOS.plist
+      properties:
+        CFBundleDisplayName: Finito
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: FinitoWidget/FinitoWidget.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers: [iCloud.app.finito.Finito]
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.security.application-groups: [group.app.finito.Finito]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.finito.Finito.widget
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+
+  FinitoMacWidget:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: FinitoWidget
+        excludes: ["*.entitlements", "*.plist"]
+      - path: Shared/App/SharedContainer.swift
+      - path: Shared/Model/Models.swift
+      - path: Shared/Model/Recurrence.swift
+      - path: Shared/Model/FinitoPersistence.swift
+      - path: Shared/Model/WidgetTicks.swift
+      - path: Shared/Sync/SyncedRecord.swift
+      - path: Shared/Sync/RecordMapper.swift
+      - path: Shared/Views/Theme.swift
+      - path: Shared/Views/SketchShapes.swift
+      - path: Shared/Views/SketchGlyph.swift
+      - path: Shared/Views/SketchControls.swift
+      - path: Shared/Fonts/Caveat.ttf
+        buildPhase: resources
+    info:
+      path: FinitoWidget/Info-macOS.plist
+      properties:
+        CFBundleDisplayName: Finito
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: FinitoWidget/FinitoMacWidget.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.developer.icloud-container-identifiers: [iCloud.app.finito.Finito]
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.security.application-groups: [37GC6X887W.app.finito.Finito]
+    settings:
+      base:
+        PRODUCT_NAME: FinitoWidget
+        PRODUCT_BUNDLE_IDENTIFIER: app.finito.Finito.mac.widget
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+      configs:
+        Release-Direct:
+          CODE_SIGN_ENTITLEMENTS: FinitoWidget/FinitoMacWidgetDirect.entitlements
 
   FinitoTests:
     type: bundle.unit-test
