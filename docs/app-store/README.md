@@ -4,7 +4,7 @@ Everything to paste into App Store Connect for the iPhone app, and the steps to 
 
 ## Before the first upload
 
-1. **Deploy the CloudKit schema to Production.** In the [CloudKit Console](https://icloud.developer.apple.com), open `iCloud.app.finito.Finito`, then **Schema → Deploy Schema Changes…** to Production. The `Task` and `Filed` record types only exist in Development until then. The App Store build uses Production, so without this step sync fails for everyone.
+1. **Deploy the CloudKit schema to Production.** In the [CloudKit Console](https://icloud.developer.apple.com), open `iCloud.app.finito.Finito`, then **Schema → Deploy Schema Changes…** to Production. The `Task`, `Filed` and `Trashed` record types only exist in Development until then (`Trashed` is new in 1.3.0, so deploy again before shipping it). The App Store build uses Production, so without this step sync fails for everyone.
    Run the app from Xcode once and finish, edit and reorder a few tasks first, so every field has been created in Development.
 2. **Create the app** in [App Store Connect](https://appstoreconnect.apple.com) → Apps → **+** → New App:
    - Platform: iOS
@@ -104,14 +104,14 @@ To retake them, build Release for a 6.3" iPhone Pro simulator and launch with `-
 
 Paste this into **App Review Information → Notes**. It answers everything App Review asked for under Guideline 2.1 (Information Needed) on the first submission, so keep it there for later versions too.
 
-> **1. Screen recording.** Attached: a recording on a physical iPhone running the latest iOS. It starts at the Home Screen, launches Finito and shows the whole flow: the welcome guide, adding tasks, finishing one, undo, editing, reordering, removing, the Completed page with previous days, and Settings. Finito has no account registration, login or account deletion, no user-generated content shared with other people, and no paid content or In-App Purchases.
+> **1. Screen recording.** Attached: a recording on a physical iPhone running the latest iOS. It starts at the Home Screen, launches Finito and shows the whole flow: the welcome guide, adding tasks, finishing one, undo, editing, reordering, removing a task and restoring it from the Trash, the Completed page with previous days, and Settings. Finito has no account registration, login or account deletion, no user-generated content shared with other people, and no paid content or In-App Purchases.
 >
 > **2. Purpose and audience.** Finito is a simple daily to-do list for anyone who feels overwhelmed by long task lists. It shows one task at a time as "Up Next", with the rest of today's list below. Finishing a task is quick and satisfying (a pencilled tick, a soft click and a reaction from Gazza, the app's magpie), and a Completed page shows what has been done today and on earlier days. Unfinished tasks carry over to the next day. The value is focus and a small sense of progress, without accounts, ads or tracking.
 >
 > **3. Setup and main features.** No login, account, credentials or sample files are needed; every feature is available right after launch. On first launch a short welcome guide appears (it can be skipped, and shown again from Settings).
 > • Add tasks: tap + at the bottom right, type a task and press Return; the row stays open for the next one. Tap Done to put the keyboard away.
 > • Finish a task: tap its circle. It's struck through and a check flies to the sunset icon at the top right. Tap Undo on the slip that appears to bring it back.
-> • Edit a task: tap its text. Remove a task: swipe it left.
+> • Edit a task: tap its text. Remove a task: swipe it left; it's crumpled into the bin at the bottom left. Tap the bin to open the Trash, where Restore puts a task back on today's list.
 > • Reorder: touch and hold a task, then drag it. Dropping it on the top card makes it Up Next.
 > • Completed: swipe left, or tap the sunset icon, to see today's finished tasks, what's still open, and previous days; "All days" opens the full history.
 > • Settings (top right): sound, haptics, iCloud sync status, appearance (light, dark or system), the app icon (two choices), and the welcome guide.
@@ -126,22 +126,22 @@ Contact information and a phone number for App Review go in the same section in 
 
 ### The screen recording
 
-App Review wants it from a **physical iPhone on the latest iOS**, starting from the Home Screen. Use Control Center's **Screen Recording**, then attach the video in App Review Information (or reply in the Resolution Center with it). To show the welcome guide, record on a fresh install (delete Finito first). Keep it to about two minutes:
+App Review wants it from a **physical iPhone on the latest iOS**, starting from the Home Screen. Use Control Center's **Screen Recording**, then attach the video in App Review Information (or reply in the Resolution Center with it). The welcome guide is shown from Settings at the end, so there's no need to delete the app first (that would remove the tasks on the phone). Keep it to about two minutes:
 
-1. From the Home Screen, open Finito. Step through the welcome guide.
+1. From the Home Screen, open Finito.
 2. Tap +, add three or four tasks (Return after each), then tap Done.
 3. Tap a task's text to edit it, and change a word.
 4. Touch and hold a lower task and drag it onto the Up Next card.
 5. Finish two tasks by tapping their circles; tap Undo once.
-6. Swipe left on a task to remove it.
+6. Swipe left on a task to remove it: it's crumpled into the bin. Tap the bin at the bottom left, then Restore on that task, and go Back to see it on Today again.
 7. Swipe to Completed: today's finished tasks and what's still open. Tap "‹ Today" to go back.
-8. Open Settings and show sound, haptics, appearance (switch to dark and back) and the app icon picker.
+8. Open Settings and show sound, haptics, appearance (switch to dark and back) and the app icon picker. Finish with **Show welcome guide** and step through it.
 
 ### Resubmitting
 
 The first submission (version 1.0) was held under Guideline 2.1 for this information. To resubmit with the redesigned app:
 
-1. Upload build **1.1.0 (2)** from Xcode.
-2. On the version page, change the version number from 1.0 to **1.1.0** (it can still be edited, since nothing has been approved yet), and select the new build.
+1. Upload the latest build from Xcode (currently **1.3.0 (3)**).
+2. On the version page, change the version number from 1.0 to the build's version (**1.3.0**) (it can still be edited, since nothing has been approved yet), and select the new build.
 3. Replace the screenshots with the ones in [`screenshots/iphone-6.3`](screenshots/iphone-6.3), and update the description and promotional text from this page.
 4. Paste the notes above, attach the screen recording, and choose **Resubmit to App Review** (or reply in the Resolution Center).
