@@ -20,6 +20,10 @@ struct CompletedButton: View {
     let done: Int
     var landings = 0
     var size: CGFloat = 21
+    /// The square the button can be pressed in, where it's wider than the icon's own.
+    var hitSize: CGFloat? = nil
+    /// The count's height. Bigger, it sits further out, over the rim of a button's paper circle.
+    var badge: CGFloat = 16
     /// Where the icon is on screen, for tiles flying in. Not state: writing it mustn't
     /// redraw the screen, which would move the icon and report again, round and round.
     let frame: FrameBox
@@ -41,19 +45,19 @@ struct CompletedButton: View {
                 .overlay(alignment: .topTrailing) {
                     if done > 0 {
                         Text("\(done)")
-                            .font(Theme.text(10.5, .bold))
+                            .font(Theme.text(10.5 * badge / 16, .bold))
                             .foregroundStyle(Color(red: 0.165, green: 0.114, blue: 0.09))
                             .monospacedDigit()
-                            .padding(.horizontal, 4)
-                            .frame(minWidth: 16, minHeight: 16)
+                            .padding(.horizontal, 4 * badge / 16)
+                            .frame(minWidth: badge, minHeight: badge)
                             .background { Pigment(shape: Capsule(), color: Theme.butter) }
                             .overlay { PencilStroke(shape: Capsule(), width: 0.9) }
-                            .offset(x: 9, y: -7)
+                            .offset(x: 9 + (badge - 16) * 1.3, y: -7 - (badge - 16) * 1.3)
                             .contentTransition(.numericText(value: Double(done)))
                     }
                 }
                 .scaleEffect(bounce ? 1.25 : 1)
-                .frame(width: 38, height: 44)
+                .frame(width: hitSize ?? 38, height: hitSize ?? 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

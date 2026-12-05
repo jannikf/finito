@@ -88,6 +88,7 @@ enum TapeRoll {
 private struct NotebookCard: ViewModifier {
     var tilted: Bool
     var shown: Bool
+    var taped: Bool
     var tapeRoll: AnyHashable?
 
     func body(content: Content) -> some View {
@@ -104,15 +105,16 @@ private struct NotebookCard: ViewModifier {
             }
         }
         .overlay(alignment: .topLeading) {
-            if shown { NotebookTape(roll: tapeRoll).offset(x: 27, y: -8) }
+            if shown && taped { NotebookTape(roll: tapeRoll).offset(x: 27, y: -8) }
         }
     }
 }
 
 extension View {
     /// `tapeRoll`: what the card holds, for the tape to be pressed on again when it changes.
-    func notebookCard(tilted: Bool = true, shown: Bool = true, tapeRoll: AnyHashable? = nil) -> some View {
-        modifier(NotebookCard(tilted: tilted, shown: shown, tapeRoll: tapeRoll))
+    /// `taped`: the red tape that marks Up Next; off for a card that isn't it.
+    func notebookCard(tilted: Bool = true, shown: Bool = true, taped: Bool = true, tapeRoll: AnyHashable? = nil) -> some View {
+        modifier(NotebookCard(tilted: tilted, shown: shown, taped: taped, tapeRoll: tapeRoll))
     }
 }
 

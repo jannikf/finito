@@ -19,24 +19,15 @@ struct SettingsView: View {
 
     private static let alternateIcon = "FinitoAlternate"
 
+    /// The fold, on the Duo opened up: the sections spread over both pages, none across it.
+    var foldX: CGFloat? = nil
+    /// Settings is a page of the book (the Duo) rather than laid over the list: there's
+    /// nothing to be done with, the column turns to another page.
+    var inBook = false
+
     var body: some View {
-        SketchPage(title: "Settings", trailing: ("Done", { dismiss() }), headerID: "settingsHeader") {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    completing
-                    tileLands
-                    syncSection
-                    appearanceSection
-                    finito
-                    ReferenceGazza(asset: "GazzaRevealConfident")
-                        .frame(width: 120, height: 160)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .padding(.top, 20)
-                }
-                .padding(.horizontal, sketchInset)
-                .padding(.bottom, 30)
-            }
-            .scrollIndicators(.hidden)
+        SketchPage(title: "Settings", trailing: inBook ? nil : ("Done", { dismiss() }), headerID: "settingsHeader") {
+            if let foldX { spread(foldX: foldX) } else { column }
         }
         .overlay { overlays }
         .fullScreenCover(isPresented: $showOnboarding) {
@@ -50,6 +41,51 @@ struct SettingsView: View {
             }
         }
         #endif
+    }
+
+    /// Finishing a task on the left page; where it's kept and how it looks on the right.
+    private func spread(foldX: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            page {
+                completing
+                tileLands
+            }
+            .frame(width: foldX)
+            page {
+                syncSection
+                appearanceSection
+                finito
+            }
+        }
+    }
+
+    private func page<Sections: View>(@ViewBuilder _ sections: () -> Sections) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) { sections() }
+                .padding(.horizontal, sketchInset)
+                .padding(.bottom, 30)
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private var column: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                completing
+                tileLands
+                syncSection
+                appearanceSection
+                finito
+                ReferenceGazza(asset: "GazzaRevealConfident")
+                    .frame(width: 120, height: 160)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.top, 20)
+            }
+            .padding(.horizontal, sketchInset)
+            .padding(.bottom, 30)
+        }
+        .scrollIndicators(.hidden)
     }
 
     // MARK: Sections

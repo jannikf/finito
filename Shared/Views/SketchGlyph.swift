@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The hand-drawn icons of the sketches, drawn in a unit square.
 enum SketchGlyphKind {
-    case plus, close, back, right, check, settings, pin, pinFilled, grip, sunset, repeats
+    case plus, close, back, right, check, settings, pin, pinFilled, grip, sunset, repeats, home
 }
 
 struct SketchGlyph: View {
@@ -57,6 +57,11 @@ struct SketchGlyph: View {
                 line([(0.83, 0.27), (0.73, 0.37)], 1.4)
                 line([(0.04, 0.52), (0.16, 0.54)], 1.3)
                 line([(0.96, 0.52), (0.84, 0.54)], 1.3)
+            case .home:
+                // A little house: the first page, Today.
+                line([(0.10, 0.50), (0.50, 0.15), (0.90, 0.50)], 1.6)
+                line([(0.22, 0.41), (0.22, 0.86), (0.78, 0.86), (0.78, 0.41)], 1.5)
+                line([(0.42, 0.86), (0.42, 0.63), (0.58, 0.63), (0.58, 0.86)], 1.3)
             case .grip:
                 for y in [0.28, 0.5, 0.72] as [CGFloat] { dot(0.38, y); dot(0.63, y) }
             case .repeats:

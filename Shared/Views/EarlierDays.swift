@@ -4,6 +4,9 @@ import SwiftUI
 struct CompletedOverview: View {
     let count: Int
     var compact = false
+    /// Gazza and his review beside the summary. Off on the Duo's spread, where he stands on
+    /// the right page and the left page's summary sits right under the title.
+    var withGazza = true
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -21,23 +24,57 @@ struct CompletedOverview: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(spacing: 0) {
-                GazzaSpeech(text: count == 0 ? "The reviews are not in yet." : "A respectable performance.", size: 21,
-                            pointer: SpeechPointer(to: CGSize(width: -10, height: 26), bow: 6))
-                    // The line reaches a little way into the portrait, toward his beak.
-                    .padding(.bottom, -10)
-                    .zIndex(1)
-                if count > 0 {
-                    ReferenceGazza(asset: "GazzaTodayConfident").frame(height: 85)
-                } else {
-                    ReferenceGazza(asset: "GazzaConductor").frame(height: 85)
-                }
-            }
-            .frame(width: compact ? 140 : 155)
+            if withGazza { CompletedGazza(count: count, compact: compact) }
         }
         .padding(.top, 0)
-        .padding(.bottom, count > 0 ? -6 : 0)
+        .padding(.bottom, withGazza && count > 0 ? -6 : 0)
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// Gazza's review of the day, over his portrait.
+struct CompletedGazza: View {
+    let count: Int
+    var compact = false
+    /// The review to his left instead of above him, for less height.
+    var beside = false
+
+    var body: some View {
+        if beside {
+            HStack(alignment: .top, spacing: 2) {
+                GazzaSpeech(text: count == 0 ? "The reviews are not in yet." : "A respectable performance.", size: 21,
+                            pointer: SpeechPointer(to: CGSize(width: 22, height: 14), bow: 6))
+                    .frame(width: 130)
+                    .zIndex(1)
+                portrait
+            }
+        } else {
+            stacked
+        }
+    }
+
+    @ViewBuilder private var portrait: some View {
+        if count > 0 {
+            ReferenceGazza(asset: "GazzaTodayConfident").frame(height: 85)
+        } else {
+            ReferenceGazza(asset: "GazzaConductor").frame(height: 85)
+        }
+    }
+
+    private var stacked: some View {
+        VStack(spacing: 0) {
+            GazzaSpeech(text: count == 0 ? "The reviews are not in yet." : "A respectable performance.", size: 21,
+                        pointer: SpeechPointer(to: CGSize(width: -10, height: 26), bow: 6))
+                // The line reaches a little way into the portrait, toward his beak.
+                .padding(.bottom, -10)
+                .zIndex(1)
+            if count > 0 {
+                ReferenceGazza(asset: "GazzaTodayConfident").frame(height: 85)
+            } else {
+                ReferenceGazza(asset: "GazzaConductor").frame(height: 85)
+            }
+        }
+        .frame(width: compact ? 140 : 155)
     }
 }
 

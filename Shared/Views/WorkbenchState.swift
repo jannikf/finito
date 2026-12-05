@@ -5,6 +5,8 @@ struct WorkbenchState: View {
     let completedCount: Int
     let reaction: GazzaReaction
     var compact = false
+    /// False where Gazza has a page of his own (the Duo opened up).
+    var withGazza = true
     let openCompleted: () -> Void
 
     private var completedSummary: String {
@@ -20,19 +22,23 @@ struct WorkbenchState: View {
                         // Exactly where TodayOverture puts it (14 + 43, or 14 + 34 compact), so
                         // "Today" stays put when the first task arrives or the last one goes.
                         .padding(.top, compact ? 24 : 23)
-                    GazzaSpeech(text: reaction.line, size: compact ? 22 : 26,
-                                pointer: SpeechPointer(at: 0.35, to: CGSize(width: -14, height: 30), bow: 7))
-                        .frame(width: compact ? 140 : 160)
-                        // Down beside "Today", nearer Gazza, so the line can reach his beak
-                        // without the words moving the title.
-                        .offset(y: 44)
-                        .swapVeiled()
+                    if withGazza {
+                        GazzaSpeech(text: reaction.line, size: compact ? 22 : 26,
+                                    pointer: SpeechPointer(at: 0.35, to: CGSize(width: -14, height: 30), bow: 7))
+                            .frame(width: compact ? 140 : 160)
+                            // Down beside "Today", nearer Gazza, so the line can reach his beak
+                            // without the words moving the title.
+                            .offset(y: 44)
+                            .swapVeiled()
+                    }
                 }
                 .padding(.top, compact ? 24 : 34)
                 VStack(spacing: 0) {
-                    ReferenceGazza(asset: cleared ? "GazzaCleared" : "GazzaEmptyTrousers")
-                        .frame(height: compact ? 210 : 260)
-                        .padding(.top, 14)
+                    if withGazza {
+                        ReferenceGazza(asset: cleared ? "GazzaCleared" : "GazzaEmptyTrousers")
+                            .frame(height: compact ? 210 : 260)
+                            .padding(.top, 14)
+                    }
                     Text(cleared ? "All done!" : "A clear workbench.")
                         .font(Theme.text(cleared ? (compact ? 34 : 40) : (compact ? 25 : 28), .bold))
                         .foregroundStyle(Theme.ink)

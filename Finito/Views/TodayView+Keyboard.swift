@@ -46,10 +46,10 @@ extension TodayView {
         if up { liftTypingRow(above: end.minY) }
         // Done as the keyboard settles, not once it has stopped: "did show" came a
         // beat after the keyboard looked still, and the morph felt late.
-        if up && !doneShown && (drafting || editingID != nil) {
+        if up && !doneShown && typing {
             let rise = (note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0.25
             DispatchQueue.main.asyncAfter(deadline: .now() + rise * 0.7) {
-                if drafting || editingID != nil { doneShown = true }
+                if typing { doneShown = true }
             }
         }
     }

@@ -28,12 +28,79 @@ struct CompletedContent: View {
     let metrics: CompletedMetrics
     let onOpenDay: (ArchiveDay) -> Void
     let onOpenAllDays: () -> Void
+    /// Where the fold is, on the Duo opened up: today on the left page, every previous day on
+    /// the right, rather than one column stretched across both.
+    var foldX: CGFloat? = nil
     @Environment(FinitoStore.self) private var store
 
+    private var isEmpty: Bool {
+        store.filedToday.isEmpty && store.tasks.isEmpty && store.earlierDays.isEmpty
+    }
+
     var body: some View {
+        if let foldX, !isEmpty {
+            spread(foldX: foldX)
+        } else {
+            column
+        }
+    }
+
+    private func spread(foldX: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            ScrollView {
+                todayPart(withGazza: false)
+                    .padding(.horizontal, metrics.inset)
+                    .padding(.bottom, 28)
+            }
+            .frame(width: foldX)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("Previous days")
+                        .font(Theme.text(21, .bold))
+                        .foregroundStyle(Theme.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    if store.earlierDays.isEmpty {
+                        Text("Days you've finished tasks on will be listed here.")
+                            .font(Theme.text(16, .medium))
+                            .foregroundStyle(Theme.faded)
+                    } else {
+                        HistoryList(days: store.earlierDays, calendar: store.calendar, rowHeight: 50, open: onOpenDay)
+                    }
+                }
+                .padding(.horizontal, metrics.inset)
+                .padding(.top, 10)
+                .padding(.bottom, 28)
+            }
+        }
+        .scrollIndicators(metrics.scrollIndicators)
+    }
+
+    /// The day so far: the overview, what's finished and what's still open.
+    private func todayPart(withGazza: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            CompletedOverview(count: store.filedToday.count, compact: metrics.compact, withGazza: withGazza)
+            // Opened up, Gazza perches on the card, his review beside him rather than above, so
+            // the page keeps close under its title. The card hides his bottom, as he's drawn for.
+            if !withGazza {
+                if store.filedToday.isEmpty {
+                    Spacer().frame(height: 22)
+                } else {
+                    CompletedGazza(count: store.filedToday.count, compact: metrics.compact, beside: true)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.trailing, 12)
+                        .padding(.top, 4)
+                        .padding(.bottom, -GazzaTaskPortrait.cardOverlap)
+                }
+            }
+            if !store.filedToday.isEmpty { finished }
+            if !store.tasks.isEmpty { stillOpen }
+        }
+    }
+
+    private var column: some View {
         let compact = metrics.compact
-        ScrollView {
-            if store.filedToday.isEmpty && store.tasks.isEmpty && store.earlierDays.isEmpty {
+        return ScrollView {
+            if isEmpty {
                 CompletedEmptyState(compact: compact)
                     .padding(.horizontal, metrics.inset)
                     // Centred on the page as a whole, not just the room under the title.
@@ -136,6 +203,26 @@ struct DayContent: View {
     }
 }
 
+/// Today's finished tasks on a card, newest first, each reopened with a tap on its check: the
+/// left page of the Duo opened up. Before anything is finished, a line saying where they'll go.
+struct DoneTodayList: View {
+    @Environment(FinitoStore.self) private var store
+
+    var body: some View {
+        if store.filedToday.isEmpty {
+            Text("Tick a task off and it lands here.")
+                .font(Theme.text(16, .medium))
+                .foregroundStyle(Theme.faded)
+                .padding(.top, 4)
+        } else {
+            FinishedList(items: store.filedToday, metrics: .iPhone(inset: 0), tight: true)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .notebookCard(tilted: false)
+        }
+    }
+}
+
 /// Finished tasks, newest first, ruled like the sketch's archive rows. `items` are oldest first.
 private struct FinishedList: View {
     let items: [FiledItem]
@@ -146,14 +233,16 @@ private struct FinishedList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            // Ruled between tasks only: the card's own edge closes the last one.
             ForEach(items.reversed()) { item in
+                let ruled = item.id != items.first?.id
                 if metrics.compact {
-                    ArchivedTaskRow(title: item.title, time: item.filedAt, onReopen: { reopen(item) })
+                    ArchivedTaskRow(title: item.title, time: item.filedAt, showsRule: ruled, onReopen: { reopen(item) })
                         .padding(.leading, 5)
                         .padding(.bottom, 2)
                 } else {
-                    ArchivedTaskRow(title: item.title, time: item.filedAt, verticalPadding: tight ? 7 : 10,
-                                    onReopen: { reopen(item) })
+                    ArchivedTaskRow(title: item.title, time: item.filedAt, showsRule: ruled,
+                                    verticalPadding: tight ? 7 : 10, onReopen: { reopen(item) })
                 }
             }
         }

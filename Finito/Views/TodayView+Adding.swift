@@ -6,14 +6,14 @@ import UIKit
 
 extension TodayView {
     func emptyWorkbench() -> some View {
-        WorkbenchState(cleared: false, completedCount: 0, reaction: reaction) {
-            withAnimation(.snappy) { page = .completed }
+        WorkbenchState(cleared: false, completedCount: 0, reaction: reaction, withGazza: !isSpread) {
+            turn(to: .completed)
         }
     }
 
     func cleared() -> some View {
-        WorkbenchState(cleared: true, completedCount: store.filedToday.count, reaction: reaction) {
-            withAnimation(.snappy) { page = .completed }
+        WorkbenchState(cleared: true, completedCount: store.filedToday.count, reaction: reaction, withGazza: !isSpread) {
+            turn(to: .completed)
         }
     }
 
@@ -77,7 +77,7 @@ extension TodayView {
         guard typing else { doneShown = false; return }
         if keyboardHeight > 0 { doneShown = true; return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
-            if (drafting || editingID != nil) && keyboardHeight == 0 { doneShown = true }
+            if typing && keyboardHeight == 0 { doneShown = true }
         }
     }
 

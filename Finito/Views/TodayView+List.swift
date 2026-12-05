@@ -8,7 +8,7 @@ extension TodayView {
     func taskList() -> some View {
         ScrollViewReader { proxy in
             List {
-                TodayOverture(reaction: reaction, openCount: store.tasks.count)
+                TodayOverture(reaction: reaction, openCount: store.tasks.count, withGazza: !isSpread)
                     .padding(.horizontal, rowInset)
                     .padding(.bottom, -6)
                     .zIndex(0)
@@ -134,7 +134,7 @@ extension TodayView {
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
                 revealDraft(proxy)
                 // The + rode up with the keyboard; now it turns into Done.
-                if drafting || editingID != nil { doneShown = true }
+                if typing { doneShown = true }
             }
         }
     }
@@ -185,7 +185,7 @@ extension TodayView {
 
     @ViewBuilder
     func taskRowBackground(index: Int) -> some View {
-        if index == 0 && !dynamicTypeSize.isAccessibilitySize {
+        if index == 0 && !dynamicTypeSize.isAccessibilitySize && !isSpread {
             GazzaTaskPortrait(pose: reaction.pose, lowerBody: true)
                 .frame(width: 180)
                 .frame(maxWidth: .infinity, alignment: .trailing)

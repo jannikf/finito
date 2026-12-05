@@ -9,6 +9,8 @@ import AppKit
 enum Theme {
     static let paper = dynamic(light: 0xFFF8EC, dark: 0x251A17)
     static let slip = dynamic(light: 0xFFFAF1, dark: 0x3D2B26)
+    /// The book's sage linen cover, showing past the pages where the Duo's controls stand.
+    static let cover = dynamic(light: 0xC5CBB4, dark: 0x26291F)
     static let ink = dynamic(light: 0x2A1D17, dark: 0xFFF1DD)
     static let faded = dynamic(light: 0x705345, dark: 0xCFB5A5)
     /// Pencil rules between rows (the sketch's "fine" line).

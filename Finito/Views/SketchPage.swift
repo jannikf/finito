@@ -2,6 +2,13 @@ import SwiftUI
 import UIKit
 
 let sketchInset: CGFloat = 23
+/// The least room over a page's wordmark, where the status bar runs down the side instead.
+let pageTopRoom: CGFloat = 34
+
+extension EnvironmentValues {
+    /// Set where the page is already placed under `pageTopRoom`: Today's pager does that itself.
+    @Entry var pageTopIsSet = false
+}
 
 struct SketchPage<Content: View>: View {
     let title: String
@@ -13,11 +20,15 @@ struct SketchPage<Content: View>: View {
     var showsWordmark = true
     @ViewBuilder var content: () -> Content
 
+    @Environment(\.pageTopIsSet) private var pageTopIsSet
+    @State private var safeTop: CGFloat = 0
+
     var body: some View {
         VStack(spacing: 0) {
             SketchNavHeader(title: title, subtitle: subtitle, back: back, backTitle: backTitle, trailing: trailing,
-                            showsWordmark: showsWordmark)
-                .padding(.top, 7)
+                            showsWordmark: showsWordmark, wordmarkSize: CGSize(width: 129, height: 52))
+                // As on Today: at least `pageTopRoom` above, where the status bar isn't up top.
+                .padding(.top, 7 + (pageTopIsSet ? 0 : max(0, pageTopRoom - safeTop)))
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(headerID ?? "")
             content()
@@ -25,6 +36,7 @@ struct SketchPage<Content: View>: View {
                 .fadesUnderHeader()
         }
         .background { SketchPaper().ignoresSafeArea() }
+        .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.top }) { safeTop = $0 }
         .toolbar(.hidden, for: .navigationBar)
     }
 }

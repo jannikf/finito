@@ -20,16 +20,20 @@ struct TodayOverture: View {
     let reaction: GazzaReaction
     var openCount: Int
     var compact = false
+    /// False where Gazza has a page of his own (the Duo opened up): then it's only the title.
+    var withGazza = true
     @Environment(\.dynamicTypeSize) private var textSize
     /// Theme.text follows Dynamic Type, so the stage that holds Gazza's line grows with it.
     /// Within one text size it stays fixed, so a new quip never moves the task controls.
     @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 1
 
     var body: some View {
-        if textSize.isAccessibilitySize {
+        if textSize.isAccessibilitySize || !withGazza {
             NotebookTitle(title: "Today", size: 32)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 16)
+                // Room under the pencil line for the Up Next card's tape.
+                .padding(.bottom, withGazza ? 0 : 14)
         } else {
             HStack(alignment: .bottom, spacing: 8) {
                 VStack(alignment: .leading, spacing: 0) {

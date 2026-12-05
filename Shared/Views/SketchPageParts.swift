@@ -12,6 +12,8 @@ struct SketchNavHeader: View {
     var inset: CGFloat = 23
     var inlineTitle = false
     var showsWordmark = true
+    /// The iPhone's pages give it Today's size, so the wordmark doesn't jump between pages.
+    var wordmarkSize = CGSize(width: 91, height: 38)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 17) {
@@ -31,7 +33,7 @@ struct SketchNavHeader: View {
                 if showsWordmark && back == nil {
                     Image(decorative: "FinitoWordmark")
                         .resizable().scaledToFit()
-                        .frame(width: 91, height: 38)
+                        .frame(width: wordmarkSize.width, height: wordmarkSize.height, alignment: .leading)
                         .accessibilityHidden(true)
                 }
                 if inlineTitle {
@@ -47,6 +49,8 @@ struct SketchNavHeader: View {
                         .frame(minHeight: 44)
                 }
             }
+            // The same height with or without the wordmark: titles sit on one line page to page.
+            .frame(minHeight: wordmarkSize.height)
             if !inlineTitle { VStack(alignment: .leading, spacing: 7) {
                 NotebookTitle(title: title, size: 34)
                 if let subtitle {

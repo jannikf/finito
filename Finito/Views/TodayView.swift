@@ -36,6 +36,19 @@ struct TodayView: View {
     @State var openDay: ArchiveDay?
     @State var showAllDays = false
     @State var showTrash = false
+    /// The book the pages turn in, where the column turns pages.
+    @State var turner = PageTurner()
+    /// A task being added with the + away from Today, in a field over the keyboard.
+    @State var quickAdding = false
+    /// The spine and page edges, away while the pages are pictured for a turn.
+    @State var edgesHidden = false
+    /// The page the edges still show while a page turns away from it.
+    @State var edgesFrom: Int? = nil
+    /// The page the column's circle is on. It follows the page with its own animation: the
+    /// page itself changes at once, under the curl.
+    @State var ringPlace: ColumnPlace = Launch.has(.showCompleted) ? .completed : .today
+    /// Where each of the column's controls is, for the circle to go round.
+    @State var ringSlots: [ColumnPlace: CGRect] = [:]
     /// The task whose repeat is being chosen.
     @State var repeatTarget: RepeatTarget?
     /// A repeating task was just deleted: ask whether its repeat stops too.
@@ -85,6 +98,11 @@ struct TodayView: View {
     /// The screen's safe area (status bar, home indicator; not the keyboard), measured
     /// outside the pager, which doesn't pass it on to its pages reliably.
     @State var screenInsets = EdgeInsets()
+    /// The screen's width, which decides whether the controls get a column of their own.
+    @State var screenWidth: CGFloat = 0
+    /// Room above the header. Where the status bar runs down the side instead (the Duo),
+    /// the top inset is nil and the wordmark would sit against the screen's edge.
+    var topRoom: CGFloat { max(screenInsets.top, pageTopRoom) }
 
     var showingToday: Bool {
         scenePhase == .active && page == .today && !showSettings && openDay == nil && !showAllDays && !showTrash
@@ -97,35 +115,47 @@ struct TodayView: View {
 
     var body: some View {
         NavigationStack {
-            TabView(selection: $page) {
-                // Each page fills the screen and places itself with the measured insets; the
-                // pager's own safe area is ignored, as it isn't passed on reliably.
-                todayPage
-                    .padding(.top, screenInsets.top)
-                    .background { PagerEdgesStayPut() }
-                    // The keyboard too: shrinking the page for it at once cut the list off
-                    // above the keyboard while it was still rising. Done and the list make
-                    // room for it themselves, in step with it.
-                    .ignoresSafeArea([.container, .keyboard])
-                    .tag(Page.today)
-                CompletedTasksView(onToday: { withAnimation(.snappy) { page = .today } },
-                                   onOpenDay: { openDay = $0 },
-                                   onOpenAllDays: { showAllDays = true })
-                    .safeAreaPadding(.bottom, screenInsets.bottom)
-                    .padding(.top, screenInsets.top)
-                    .ignoresSafeArea(.container)
-                    .tag(Page.completed)
+            HStack(spacing: 0) {
+                if hasSidebar {
+                    // With the controls in a column of their own (the Duo, open or shut) the column
+                    // turns the pages, Trash and Settings among them, like a book's, or a finger
+                    // does from a page's outer edge. (The pager, its side under the status column,
+                    // stayed on Today when the page was set in code.)
+                    ZStack {
+                        switch columnPlace {
+                        case .settings: framed(SettingsView(foldX: isSpread ? pageFold : nil, inBook: true))
+                        case .trash: framed(TrashView(foldX: isSpread ? pageFold : nil, binTurnsBack: true))
+                        case .completed, .history: framedCompletedPage
+                        case .today: framedTodayPage
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // Opened up, the pages start past the cover down the left edge.
+                    .padding(.leading, leftCover)
+                    .clipped()
+                    .ignoresSafeArea(.container, edges: .vertical).ignoresSafeArea(.keyboard)
+                } else {
+                    TabView(selection: $page) {
+                        framedTodayPage.tag(Page.today)
+                        framedCompletedPage.tag(Page.completed)
+                    }
+                    .tabViewStyle(.page(indexDisplayMode: .never))
+                    // The pages can only reach the screen's bottom edge if the pager does. It fills the
+                    // screen top to bottom (extended at the bottom alone, it centres its pages and lifts
+                    // them), and each page gets the safe area back above. Sideways it keeps the safe
+                    // area: some screens hold a bar down one edge (the Duo's outer screen), and a pager
+                    // reaching under it lays its pages out of step with the swipe. Nor does it shrink
+                    // for the keyboard: the Today page makes room for that itself.
+                    .ignoresSafeArea(.container, edges: .vertical).ignoresSafeArea(.keyboard)
+                }
+                if hasSidebar && !sidebarInStatusColumn { sidebar() }
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            // The pages can only reach the screen's bottom edge if the pager does. It fills the
-            // whole screen (extended at the bottom alone, it centres its pages and lifts them),
-            // and each page gets the safe area back above. Nor does it shrink for the keyboard:
-            // the Today page makes room for that itself.
-            .ignoresSafeArea([.container, .keyboard])
             .background {
                 GeometryReader { screen in
-                    Color.clear.onAppear { screenInsets = screen.safeAreaInsets }
+                    Color.clear
+                        .onAppear { screenInsets = screen.safeAreaInsets; screenWidth = screen.size.width }
                         .onChange(of: screen.safeAreaInsets) { _, insets in screenInsets = insets }
+                        .onChange(of: screen.size.width) { _, width in screenWidth = width }
                 }
                 .ignoresSafeArea(.keyboard)
             }
@@ -135,16 +165,38 @@ struct TodayView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $openDay) { ArchiveDayView(day: $0) }
             .navigationDestination(isPresented: $showAllDays) { AllDaysView() }
-            .navigationDestination(isPresented: $showTrash) { TrashView() }
+            // Where the column turns pages, Trash and Settings are pages of the book instead.
+            .navigationDestination(isPresented: pushesTrash) { TrashView() }
+        }
+        // The page curl lies over the pages, under the column.
+        .overlay { if hasSidebar { paperGrain } }
+        .overlay { if hasSidebar { bookSpine } }
+        .overlay { if hasSidebar { pageCurl } }
+        .overlay { if hasSidebar && !edgesHidden { bookMarks } }
+        .overlay { if hasSidebar && quickAdding { quickAddCard } }
+        .overlay(alignment: .trailing) { if hasSidebar && sidebarInStatusColumn { columnCover() } }
+        .overlay(alignment: .leading) { if leftCover > 0 { leadingCover() } }
+        // Over the whole stack, so the column stays on Trash and the earlier days too.
+        .overlay(alignment: .trailing) {
+            if hasSidebar && sidebarInStatusColumn { statusColumnControls() }
         }
         .gazzaSettles(finisher.gazza)
         .overlay { FlightLayer(finisher: finisher, store: store).ignoresSafeArea() }
         .finishing(finisher, store: store, showingToday: showingToday)
-        .fullScreenCover(isPresented: $showSettings) { SettingsView() }
+        .fullScreenCover(isPresented: coversWithSettings) { SettingsView() }
         .sheet(item: $repeatTarget) { RepeatSheet(taskID: $0.id) }
         .askStopRepeating($stopRepeatAsk, store: store)
+        .onChange(of: columnPlace) { _, place in moveRing(to: place) }
         .onChange(of: handingOver) { _, leaving in settleHandOver(of: leaving) }
         .onChange(of: scenePhase) { _, phase in if phase == .active { store.refreshDay() } }
+        // Away from Today the list isn't there to hear the keyboard: Done and the field from
+        // the + ride on it all the same.
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) {
+            if hasSidebar && columnPlace != .today { keyboardWillChange($0) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            if hasSidebar && columnPlace != .today { keyboardWillHide() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             store.refreshDay()
         }
@@ -166,36 +218,84 @@ struct TodayView: View {
         }
     }
 
+    // Each page fills the screen and places itself with the measured insets; the pager's own
+    // safe area is ignored, as it isn't passed on reliably.
+    var framedTodayPage: some View {
+        todayPage
+            .padding(.top, topRoom)
+            .background { PagerEdgesStayPut() }
+            // The keyboard too: shrinking the page for it at once cut the list off above the
+            // keyboard while it was still rising. Done and the list make room for it themselves,
+            // in step with it.
+            .ignoresSafeArea(.container, edges: .vertical).ignoresSafeArea(.keyboard)
+    }
+
+    var framedCompletedPage: some View {
+        CompletedTasksView(onToday: { turn(to: .today) },
+                           onOpenDay: { openDay = $0 },
+                           onOpenAllDays: { showAllDays = true },
+                           foldX: isSpread ? pageFold : nil, sunTurnsBack: hasSidebar)
+            .environment(\.pageTopIsSet, true)
+            .safeAreaPadding(.bottom, screenInsets.bottom)
+            .padding(.top, topRoom)
+            .ignoresSafeArea(.container, edges: .vertical)
+    }
+
+    /// Trash and Settings as pages of the book, placed as Completed is.
+    func framed(_ page: some View) -> some View {
+        page
+            .environment(\.pageTopIsSet, true)
+            .safeAreaPadding(.bottom, screenInsets.bottom)
+            .padding(.top, topRoom)
+            .ignoresSafeArea(.container, edges: .vertical)
+    }
+
+    var pushesTrash: Binding<Bool> {
+        Binding(get: { showTrash && !hasSidebar }, set: { showTrash = $0 })
+    }
+
+    var coversWithSettings: Binding<Bool> {
+        Binding(get: { showSettings && !hasSidebar }, set: { showSettings = $0 })
+    }
+
     var todayPage: some View {
         VStack(spacing: 0) {
             header
-            GeometryReader { _ in
-                content()
-                    .overlay(alignment: .bottomLeading) {
-                        // The trash, across from the +, centred on its line. Away while typing:
-                        // the keyboard has the bottom of the page then.
-                        TrashButton(count: finisher.trashShown(in: store), bounce: finisher.binLandings) { showTrash = true }
-                            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { finisher.trashFrame.frame = $0 }
-                            // Mirrors the + across the page, centred on its line.
-                            .padding(.leading, 22)
-                            .padding(.bottom, screenInsets.bottom + 5)
-                            .opacity(drafting || editingID != nil ? 0 : 1)
-                            .allowsHitTesting(!(drafting || editingID != nil))
-                            .animation(.easeOut(duration: 0.15), value: drafting || editingID != nil)
-                    }
-                    .overlay(alignment: .bottomTrailing) {
-                        // + while browsing; Done while typing, just above the keyboard. The page
-                        // runs under the home indicator, so the button stands clear of it.
-                        PlusDoneButton(isTyping: drafting || editingID != nil, isDone: doneShown,
-                                       onAdd: startDraft, onDone: endTyping)
-                            .onChange(of: drafting || editingID != nil) { _, typing in showDone(typing) }
-                            .padding(.trailing, 22)
-                            // Resting on the home indicator's line, or 14 above the keyboard.
-                            .padding(.bottom, keyboardUp ? keyboardRise + 14 : screenInsets.bottom)
-                    }
-            }
-            .overlay(alignment: .top) {
-                UndoSlip(finisher: finisher, store: store, inset: inset, hidden: drafting || editingID != nil)
+            HStack(spacing: 0) {
+                if isSpread {
+                    GazzaPage(reaction: reaction, scene: gazzaScene, inset: inset)
+                        .frame(width: pageFold)
+                }
+                GeometryReader { _ in
+                    content()
+                        .overlay(alignment: .bottomLeading) {
+                            if !hasSidebar {
+                                // The trash, across from the +, centred on its line. Away while typing:
+                                // the keyboard has the bottom of the page then.
+                                TrashButton(count: finisher.trashShown(in: store), bounce: finisher.binLandings) { showTrash = true }
+                                    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { finisher.trashFrame.frame = $0 }
+                                    // Mirrors the + across the page, centred on its line.
+                                    .padding(.leading, 22)
+                                    .padding(.bottom, screenInsets.bottom + 5)
+                                    .opacity(drafting || editingID != nil ? 0 : 1)
+                                    .allowsHitTesting(!(drafting || editingID != nil))
+                                    .animation(.easeOut(duration: 0.15), value: drafting || editingID != nil)
+                            }
+                        }
+                        .overlay(alignment: .bottomTrailing) {
+                            if !hasSidebar {
+                                // + while browsing; Done while typing, just above the keyboard. The page
+                                // runs under the home indicator, so the button stands clear of it.
+                                plusDone()
+                                    .padding(.trailing, 22)
+                                    // Resting on the home indicator's line, or 14 above the keyboard.
+                                    .padding(.bottom, keyboardUp ? keyboardRise + 14 : screenInsets.bottom)
+                            }
+                        }
+                }
+                .overlay(alignment: .top) {
+                    UndoSlip(finisher: finisher, store: store, inset: inset, hidden: drafting || editingID != nil)
+                }
             }
         }
         .background { SketchPaper().ignoresSafeArea() }
@@ -229,17 +329,18 @@ struct TodayView: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("finitoWordmark")
             Spacer()
-            CompletedButton(done: finisher.doneShown(in: store), landings: finisher.landings, frame: finisher.completedFrame) {
-                withAnimation(.snappy) { page = .completed }
+            // With a sidebar these sit at its foot instead.
+            if !hasSidebar {
+                    CompletedButton(done: finisher.doneShown(in: store), landings: finisher.landings, frame: finisher.completedFrame) {
+                        turn(to: .completed)
+                    }
+                    .frame(width: 44, height: 44)
+                    .padding(.trailing, 14)
+                    settingsButton()
+                        .padding(.trailing, -11)
             }
-            .frame(width: 44, height: 44)
-            .padding(.trailing, 14)
-            Button { showSettings = true } label: {
-                SketchGlyph(kind: .settings, size: 22).frame(width: 44, height: 44)
-            }
-            .accessibilityLabel("Settings")
-            .padding(.trailing, -11)
         }
+        .frame(height: 52)
         .buttonStyle(.plain)
         .padding(.horizontal, inset)
         .padding(.top, 7)
