@@ -220,8 +220,8 @@ struct SketchGlyph: View {
 
 // MARK: - Tick-off circle
 
-/// Gazza's sun flourish: a pencilled gold centre and three tapered brush rays
-/// at the upper right. `rays` draws the brush marks in a quick stagger, base to tip.
+/// A pencilled gold centre with eight tapered brush rays around the full circle.
+/// `rays` draws each mark base to tip in a quick clockwise stagger.
 struct SketchSun: View, Animatable {
     var size: CGFloat
     var rays: CGFloat = 1
@@ -239,57 +239,42 @@ struct SketchSun: View, Animatable {
             PencilStroke(shape: Circle(), color: Theme.ink, opacity: 1, width: size > 24 ? 1.6 : 1.4)
                 .frame(width: size, height: size)
             Canvas { context, box in
-                // A 64-unit artboard with a 32-unit centre matches the approved #9 study.
-                let transform = CGAffineTransform(scaleX: box.width / 64, y: box.height / 64)
-                let outlines: [Path] = [
-                    Path { p in
-                        p.move(to: CGPoint(x: 43, y: 14))
-                        p.addCurve(to: CGPoint(x: 48.1, y: 4), control1: CGPoint(x: 41.4, y: 6), control2: CGPoint(x: 46.5, y: 1.9))
-                        p.addCurve(to: CGPoint(x: 43, y: 14), control1: CGPoint(x: 50, y: 7), control2: CGPoint(x: 46, y: 12))
-                        p.closeSubpath()
-                    },
-                    Path { p in
-                        p.move(to: CGPoint(x: 48, y: 19))
-                        p.addCurve(to: CGPoint(x: 58.2, y: 12.2), control1: CGPoint(x: 51.3, y: 11.1), control2: CGPoint(x: 57.6, y: 9.5))
-                        p.addCurve(to: CGPoint(x: 48, y: 19), control1: CGPoint(x: 58.2, y: 15.1), control2: CGPoint(x: 52, y: 18.9))
-                        p.closeSubpath()
-                    },
-                    Path { p in
-                        p.move(to: CGPoint(x: 50.1, y: 24.7))
-                        p.addCurve(to: CGPoint(x: 62.2, y: 24), control1: CGPoint(x: 57, y: 20.5), control2: CGPoint(x: 63, y: 21.3))
-                        p.addCurve(to: CGPoint(x: 50.1, y: 24.7), control1: CGPoint(x: 61.2, y: 26.4), control2: CGPoint(x: 54.3, y: 26.8))
-                        p.closeSubpath()
-                    }
-                ]
-                let strokes: [Path] = [
-                    Path { p in
-                        p.move(to: CGPoint(x: 43.2, y: 13.2))
-                        p.addCurve(to: CGPoint(x: 47.4, y: 4), control1: CGPoint(x: 43.3, y: 10.5), control2: CGPoint(x: 47.1, y: 6))
-                    },
-                    Path { p in
-                        p.move(to: CGPoint(x: 48.5, y: 18.5))
-                        p.addCurve(to: CGPoint(x: 57.4, y: 12.2), control1: CGPoint(x: 52, y: 16.9), control2: CGPoint(x: 55.8, y: 13))
-                    },
-                    Path { p in
-                        p.move(to: CGPoint(x: 50.5, y: 25))
-                        p.addCurve(to: CGPoint(x: 61.2, y: 23.5), control1: CGPoint(x: 54, y: 24), control2: CGPoint(x: 58, y: 23))
-                    }
-                ]
-                for index in outlines.indices {
-                    // Each mark takes 84 ms; starts are staggered by 33 ms. All finish at 150 ms.
-                    let progress = min(1, max(0, (rays - CGFloat(index) * 0.22) / 0.56))
+                // Preserve the painted shape of the flourish, distributed around the sun.
+                let unit = box.width / 64
+                let lengths: [CGFloat] = [1, 0.94, 1.03, 0.96, 1, 0.95, 1.02, 0.97]
+                for index in lengths.indices {
+                    // 66 ms strokes, starting 12 ms apart: the full ring finishes in 150 ms.
+                    let progress = min(1, max(0, (rays - CGFloat(index) * 0.08) / 0.44))
                     guard progress > 0 else { continue }
+                    let angle = CGFloat(index) * .pi / 4
+                    func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+                        let dx = x - 32
+                        let dy = (y - 32) * lengths[index]
+                        return CGPoint(x: box.width / 2 + (dx * cos(angle) - dy * sin(angle)) * unit,
+                                       y: box.height / 2 + (dx * sin(angle) + dy * cos(angle)) * unit)
+                    }
+                    var outline = Path()
+                    outline.move(to: point(31.3, 11))
+                    outline.addCurve(to: point(33.3, 3.1),
+                                     control1: point(28.8, 7.2), control2: point(30.9, 1.9))
+                    outline.addCurve(to: point(31.3, 11),
+                                     control1: point(36.1, 4.7), control2: point(34, 9))
+                    outline.closeSubpath()
                     var brush = context
                     if progress < 1 {
-                        let mask = strokes[index].trimmedPath(from: 0, to: progress)
-                            .strokedPath(StrokeStyle(lineWidth: 8, lineCap: .round))
-                            .applying(transform)
+                        var stroke = Path()
+                        stroke.move(to: point(31.9, 10.8))
+                        stroke.addCurve(to: point(33, 3.4),
+                                        control1: point(32.4, 8.5), control2: point(33, 6))
+                        let mask = stroke.trimmedPath(from: 0, to: progress)
+                            .strokedPath(StrokeStyle(lineWidth: 8 * unit, lineCap: .round))
                         brush.clip(to: mask)
                     }
-                    brush.fill(outlines[index].applying(transform), with: .color(Self.rayColor))
+                    brush.fill(outline, with: .color(Self.rayColor))
                 }
             }
-            .frame(width: size * 2, height: size * 2)
+            // Keep the full ring inside the row's left edge even during the 1.12× pop.
+            .frame(width: size * 1.7, height: size * 1.7)
             .allowsHitTesting(false)
         }
         .frame(width: size, height: size)
