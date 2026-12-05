@@ -20,9 +20,11 @@ final class FinitoStore {
     private(set) var earlierDays: [ArchiveDay] = []
     /// Deleted tasks, newest first, until they are restored.
     private(set) var trashed: [TrashedItem]
+    /// Tasks that come back on a schedule.
+    private(set) var recurrences: [Recurrence]
 
     @ObservationIgnored private let persistence: FinitoPersistence?
-    @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored let now: () -> Date
     @ObservationIgnored let calendar: Calendar
     /// Called after every local edit so iCloud sync can upload it.
     @ObservationIgnored var onLocalChange: (([RecordChange]) -> Void)?
@@ -39,6 +41,7 @@ final class FinitoStore {
         self.tasks = snapshot.tasks
         self.filed = snapshot.filed
         self.trashed = snapshot.trashed.sorted { $0.trashedAt > $1.trashedAt }
+        self.recurrences = snapshot.recurrences
         self.today = calendar.startOfDay(for: now())
         if tasks.contains(where: { $0.sortKey.isNaN }) {
             // Older file without sort keys: keep the saved order.
@@ -58,6 +61,7 @@ final class FinitoStore {
         let start = calendar.startOfDay(for: now())
         if start != today { today = start }
         purgeExpiredTrash()
+        addDueCopies()
     }
 
     // MARK: Editing
@@ -94,7 +98,13 @@ final class FinitoStore {
         guard !title.isEmpty, let i = tasks.firstIndex(where: { $0.id == id }),
               tasks[i].title != title else { return }
         tasks[i].title = title
-        commit([.save(id)])
+        var changes: [RecordChange] = [.save(id)]
+        // The copies to come take the new title too.
+        if let r = tasks[i].recurrenceID, let j = recurrences.firstIndex(where: { $0.id == r }) {
+            recurrences[j].title = title
+            changes.append(.save(r))
+        }
+        commit(changes)
     }
 
     /// Puts a removed task back; its sortKey returns it to where it was. `trashID`, from
@@ -207,16 +217,45 @@ final class FinitoStore {
         commit([.delete(receipt.filedID), .save(receipt.task.id)])
     }
 
+    // MARK: Repeats
+    // The rules are in FinitoStore+Repeats.swift; these write the stored lists.
+
+    func updateRecurrence(_ id: UUID, _ change: (inout Recurrence) -> Void) {
+        guard let i = recurrences.firstIndex(where: { $0.id == id }) else { return }
+        change(&recurrences[i])
+        commit([.save(id)])
+    }
+
+    func setRecurrences(_ updated: [Recurrence], linking taskID: UUID, to recurrenceID: UUID,
+                        changes: [RecordChange]) {
+        recurrences = updated
+        if let i = tasks.firstIndex(where: { $0.id == taskID }) { tasks[i].recurrenceID = recurrenceID }
+        commit(changes)
+    }
+
+    func unlinkRecurrence(_ recurrenceID: UUID, changes: [RecordChange]) {
+        recurrences.removeAll { $0.id == recurrenceID }
+        for i in tasks.indices where tasks[i].recurrenceID == recurrenceID { tasks[i].recurrenceID = nil }
+        commit(changes)
+    }
+
+    func appendCopies(_ copies: [TaskItem], recurrences updated: [Recurrence], changes: [RecordChange]) {
+        recurrences = updated
+        tasks.append(contentsOf: copies)
+        commit(changes)
+    }
+
     // MARK: Sync
 
     func task(_ id: UUID) -> TaskItem? { tasks.first { $0.id == id } }
     func filedItem(_ id: UUID) -> FiledItem? { filed.first { $0.id == id } }
     func trashedItem(_ id: UUID) -> TrashedItem? { trashed.first { $0.id == id } }
+    func recurrence(_ id: UUID) -> Recurrence? { recurrences.first { $0.id == id } }
     /// The item with this record id, whichever kind it is.
     func syncedItem(_ id: UUID) -> (any SyncedRecord)? {
-        task(id) ?? filedItem(id) ?? trashedItem(id)
+        task(id) ?? filedItem(id) ?? trashedItem(id) ?? recurrence(id)
     }
-    var allRecordIDs: [UUID] { tasks.map(\.id) + filed.map(\.id) + trashed.map(\.id) }
+    var allRecordIDs: [UUID] { tasks.map(\.id) + filed.map(\.id) + trashed.map(\.id) + recurrences.map(\.id) }
 
     /// Applies changes from iCloud. Does not echo them back to sync.
     func applyRemote(saved: [RemoteRecord], deleted: [UUID]) {
@@ -226,6 +265,7 @@ final class FinitoStore {
         var tasks = self.tasks.filter { !gone.contains($0.id) }
         var filed = self.filed.filter { !gone.contains($0.id) }
         var trashed = self.trashed.filter { !gone.contains($0.id) }
+        var recurrences = self.recurrences.filter { !gone.contains($0.id) }
         func upsert<Item: Identifiable>(_ item: Item, into items: inout [Item]) {
             if let i = items.firstIndex(where: { $0.id == item.id }) { items[i] = item } else { items.append(item) }
         }
@@ -235,6 +275,7 @@ final class FinitoStore {
             // A task that was completed elsewhere: its Filed record replaces it.
             case .filed(let f): upsert(f, into: &filed)
             case .trashed(let t): upsert(t, into: &trashed)
+            case .recurrence(let r): upsert(r, into: &recurrences)
             }
         }
         filed.sort { $0.filedAt < $1.filedAt }
@@ -242,6 +283,7 @@ final class FinitoStore {
         self.tasks = tasks
         self.filed = filed
         self.trashed = trashed
+        self.recurrences = recurrences
         sortTasks()
         save()
     }
@@ -282,6 +324,6 @@ final class FinitoStore {
     }
 
     private func save() {
-        persistence?.save(FinitoSnapshot(tasks: tasks, filed: filed, trashed: trashed))
+        persistence?.save(FinitoSnapshot(tasks: tasks, filed: filed, trashed: trashed, recurrences: recurrences))
     }
 }

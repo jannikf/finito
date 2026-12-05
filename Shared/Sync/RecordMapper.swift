@@ -5,7 +5,7 @@ import Foundation
 enum RecordMapper {
     static let zoneID = CKRecordZone.ID(zoneName: "Finito", ownerName: CKCurrentUserDefaultName)
     /// Every kind of item that syncs (`SyncedRecord`).
-    static let types: [any SyncedRecord.Type] = [TaskItem.self, FiledItem.self, TrashedItem.self]
+    static let types: [any SyncedRecord.Type] = [TaskItem.self, FiledItem.self, TrashedItem.self, Recurrence.self]
     static let taskType = TaskItem.recordType
     static let filedType = FiledItem.recordType
     static let trashedType = TrashedItem.recordType

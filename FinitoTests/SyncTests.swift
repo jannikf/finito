@@ -91,6 +91,8 @@ final class SyncTests: XCTestCase {
             TaskItem(title: "Task", createdAt: at, sortKey: 4),
             FiledItem(id: UUID(), title: "Filed", createdAt: at, filedAt: at),
             TrashedItem(id: UUID(), title: "Trashed", createdAt: at, trashedAt: at),
+            Recurrence(id: UUID(), title: "Water the plants", rule: .weekly(weekday: 2), createdAt: at, lastDay: at),
+            TaskItem(title: "Copy", createdAt: at, sortKey: 1, recurrenceID: UUID()),
         ]
         XCTAssertEqual(Set(RecordMapper.types.map { $0.recordType }), Set(items.map { type(of: $0).recordType }))
         for item in items {

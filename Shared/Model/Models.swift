@@ -8,15 +8,18 @@ struct TaskItem: Codable, Identifiable, Equatable, Sendable {
     /// Position in the list. Tasks are shown in ascending order. A number rather
     /// than an array index so reorders on two devices merge cleanly through iCloud.
     var sortKey: Double
+    /// The `Recurrence` this task is a copy of, if it repeats.
+    var recurrenceID: UUID?
 
-    init(id: UUID = UUID(), title: String, createdAt: Date, sortKey: Double = 0) {
+    init(id: UUID = UUID(), title: String, createdAt: Date, sortKey: Double = 0, recurrenceID: UUID? = nil) {
         self.id = id
         self.title = title
         self.createdAt = createdAt
         self.sortKey = sortKey
+        self.recurrenceID = recurrenceID
     }
 
-    private enum CodingKeys: String, CodingKey { case id, title, createdAt, sortKey }
+    private enum CodingKeys: String, CodingKey { case id, title, createdAt, sortKey, recurrenceID }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -25,6 +28,7 @@ struct TaskItem: Codable, Identifiable, Equatable, Sendable {
         createdAt = try c.decode(Date.self, forKey: .createdAt)
         // Files written before sync existed have no sortKey; the store renumbers them.
         sortKey = try c.decodeIfPresent(Double.self, forKey: .sortKey) ?? .nan
+        recurrenceID = try c.decodeIfPresent(UUID.self, forKey: .recurrenceID)
     }
 }
 
@@ -67,14 +71,16 @@ struct FinitoSnapshot: Codable, Sendable {
     var tasks: [TaskItem]
     var filed: [FiledItem]
     var trashed: [TrashedItem] = []
+    var recurrences: [Recurrence] = []
 
-    init(tasks: [TaskItem], filed: [FiledItem], trashed: [TrashedItem] = []) {
+    init(tasks: [TaskItem], filed: [FiledItem], trashed: [TrashedItem] = [], recurrences: [Recurrence] = []) {
         self.tasks = tasks
         self.filed = filed
         self.trashed = trashed
+        self.recurrences = recurrences
     }
 
-    private enum CodingKeys: String, CodingKey { case tasks, filed, trashed }
+    private enum CodingKeys: String, CodingKey { case tasks, filed, trashed, recurrences }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -82,6 +88,8 @@ struct FinitoSnapshot: Codable, Sendable {
         filed = try c.decode([FiledItem].self, forKey: .filed)
         // Files written before the trash existed have none.
         trashed = try c.decodeIfPresent([TrashedItem].self, forKey: .trashed) ?? []
+        // Nor repeats, before 1.4.
+        recurrences = try c.decodeIfPresent([Recurrence].self, forKey: .recurrences) ?? []
     }
 }
 
@@ -96,4 +104,5 @@ enum RemoteRecord: Equatable, Sendable {
     case task(TaskItem)
     case filed(FiledItem)
     case trashed(TrashedItem)
+    case recurrence(Recurrence)
 }

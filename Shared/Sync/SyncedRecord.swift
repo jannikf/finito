@@ -24,12 +24,14 @@ extension TaskItem: SyncedRecord {
         record["title"] = title as NSString
         record["createdAt"] = createdAt as NSDate
         record["sortKey"] = sortKey as NSNumber
+        record["recurrenceID"] = recurrenceID?.uuidString as NSString?
     }
 
     init?(record: CKRecord, id: UUID) {
         guard let title = record["title"] as? String, let createdAt = record["createdAt"] as? Date else { return nil }
         let sortKey = (record["sortKey"] as? NSNumber)?.doubleValue ?? createdAt.timeIntervalSince1970
-        self.init(id: id, title: title, createdAt: createdAt, sortKey: sortKey)
+        let recurrenceID = (record["recurrenceID"] as? String).flatMap(UUID.init(uuidString:))
+        self.init(id: id, title: title, createdAt: createdAt, sortKey: sortKey, recurrenceID: recurrenceID)
     }
 
     var remote: RemoteRecord { .task(self) }
@@ -69,4 +71,24 @@ extension TrashedItem: SyncedRecord {
     }
 
     var remote: RemoteRecord { .trashed(self) }
+}
+
+extension Recurrence: SyncedRecord {
+    static let recordType = "Recurrence"
+
+    func fill(_ record: CKRecord) {
+        record["title"] = title as NSString
+        record["rule"] = rule.storedValue as NSString
+        record["createdAt"] = createdAt as NSDate
+        record["lastDay"] = lastDay as NSDate
+    }
+
+    init?(record: CKRecord, id: UUID) {
+        guard let title = record["title"] as? String, let createdAt = record["createdAt"] as? Date,
+              let rule = (record["rule"] as? String).flatMap(RepeatRule.init(storedValue:)),
+              let lastDay = record["lastDay"] as? Date else { return nil }
+        self.init(id: id, title: title, rule: rule, createdAt: createdAt, lastDay: lastDay)
+    }
+
+    var remote: RemoteRecord { .recurrence(self) }
 }
