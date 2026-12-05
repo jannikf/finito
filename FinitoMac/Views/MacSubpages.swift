@@ -232,8 +232,17 @@ private struct MacSettingsPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 SettingsSection("Panel") {
-                    ChoiceRow(title: "Side", options: PanelSide.allCases.map { ($0.rawValue, $0.title) },
-                              selection: $panelSide)
+                    HStack(spacing: 12) {
+                        Text("Side")
+                            .font(Theme.text(16, .medium))
+                            .foregroundStyle(Theme.ink)
+                        Spacer(minLength: 8)
+                        PencilChoice(options: PanelSide.allCases.map { .init(value: $0.rawValue, title: Text(verbatim: $0.title)) },
+                                     selection: $panelSide, height: 30, optionWidth: 64)
+                    }
+                    .frame(minHeight: 45)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Side")
                     SettingsRule()
                     SliderRow(title: "Reveal delay", value: $edgeDelay, range: 0.1...1.5, step: 0.05,
                               detail: edgeDelay.formatted(.number.precision(.fractionLength(2))) + " s")
@@ -252,7 +261,9 @@ private struct MacSettingsPage: View {
                 }
 
                 SettingsSection("Appearance") {
-                    AppearancePicker(selection: $appearance)
+                    PencilChoice.appearance($appearance, height: 32, outline: 0.6)
+                        .padding(.vertical, 10)
+                        .padding(.horizontal, -6)
                         .onChange(of: appearance) { _, _ in AppAppearance.current.apply() }
                 }
 
@@ -272,7 +283,7 @@ private struct MacSettingsPage: View {
                                 .font(Theme.text(16.5, .medium))
                                 .foregroundStyle(Theme.ink)
                             Spacer(minLength: 12)
-                            Text(sync?.statusText ?? "Off in demo mode")
+                            Text(CloudSync.statusText(of: sync))
                                 .font(Theme.text(13.5))
                                 .foregroundStyle(Theme.faded)
                                 .multilineTextAlignment(.trailing)
@@ -394,77 +405,5 @@ private struct SliderRow: View {
         }
         .padding(.top, top)
         .padding(.bottom, bottom)
-    }
-}
-
-/// A title with a few pencilled choices beside it, the chosen one highlighted.
-private struct ChoiceRow: View {
-    let title: String
-    let options: [(value: String, title: String)]
-    @Binding var selection: String
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Text(title)
-                .font(Theme.text(16, .medium))
-                .foregroundStyle(Theme.ink)
-            Spacer(minLength: 8)
-            HStack(spacing: 4) {
-                ForEach(options, id: \.value) { option in
-                    let chosen = selection == option.value
-                    Button { selection = option.value } label: {
-                        Text(option.title)
-                            .font(Theme.text(15, chosen ? .semibold : .medium))
-                            .foregroundStyle(chosen ? Theme.ink : Theme.faded)
-                            .frame(width: 64, height: 30)
-                            .background {
-                                if chosen {
-                                    SketchShape(radius: 9).fill(Theme.highlight)
-                                        .overlay { PencilStroke(shape: SketchShape(radius: 9), opacity: 0.6) }
-                                }
-                            }
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(chosen ? .isSelected : [])
-                }
-            }
-        }
-        .frame(minHeight: 45)
-        .animation(.snappy(duration: 0.2), value: selection)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(title)
-    }
-}
-
-/// System, Light or Dark: three pencilled choices, the chosen one highlighted.
-private struct AppearancePicker: View {
-    @Binding var selection: String
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(AppAppearance.allCases) { option in
-                let chosen = selection == option.rawValue
-                Button { selection = option.rawValue } label: {
-                    Text(option.title)
-                        .font(Theme.text(15, chosen ? .semibold : .medium))
-                        .foregroundStyle(chosen ? Theme.ink : Theme.faded)
-                        .frame(maxWidth: .infinity, minHeight: 32)
-                        .background {
-                            if chosen {
-                                SketchShape(radius: 9).fill(Theme.highlight)
-                                    .overlay { PencilStroke(shape: SketchShape(radius: 9), opacity: 0.6) }
-                            }
-                        }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(chosen ? .isSelected : [])
-            }
-        }
-        .padding(.vertical, 10)
-        .padding(.horizontal, -6)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Appearance")
     }
 }

@@ -22,13 +22,18 @@ final class CloudSync {
 
     var statusText: String {
         switch status {
-        case .starting: "Connecting…"
-        case .syncing: "Syncing…"
+        case .starting: String(localized: "Connecting…")
+        case .syncing: String(localized: "Syncing…")
         case .upToDate(let date):
-            "Up to date · " + date.formatted(.relative(presentation: .named))
-        case .noAccount: "Sign in to iCloud to sync"
+            String(localized: "Up to date · \(date.formatted(.relative(presentation: .named)))")
+        case .noAccount: String(localized: "Sign in to iCloud to sync")
         case .problem(let message): message
         }
+    }
+
+    /// Settings' iCloud row: the sync's state, or that demo and test launches don't sync.
+    static func statusText(of sync: CloudSync?) -> String {
+        sync?.statusText ?? String(localized: "Off in demo mode")
     }
 
     @ObservationIgnored private let store: FinitoStore

@@ -88,7 +88,7 @@ struct SettingsView: View {
             HStack {
                 rowTitle("iCloud", icon: "icloud")
                 Spacer(minLength: 8)
-                Text(sync?.statusText ?? String(localized: "Off in demo mode"))
+                Text(CloudSync.statusText(of: sync))
                     .font(Theme.text(13.5))
                     .foregroundStyle(Theme.faded)
                     .lineLimit(1)
@@ -108,7 +108,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 0) {
             SketchSectionLabel(title: "Appearance")
                 .padding(.top, 25)
-            PencilSegments(selection: $appearance)
+            PencilChoice.appearance($appearance, height: 37, outline: 0.8)
                 .padding(9)
                 .sketchCard()
                 .padding(.top, 8)
@@ -233,38 +233,6 @@ struct SettingsView: View {
                 iconError = error.localizedDescription
             }
         }
-    }
-}
-
-/// A pencil segmented control for System, Light and Dark.
-private struct PencilSegments: View {
-    @Binding var selection: String
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(AppAppearance.allCases) { option in
-                let selected = option.rawValue == selection
-                Button { selection = option.rawValue } label: {
-                    Text(option.title)
-                        .font(Theme.text(15, selected ? .semibold : .medium))
-                        .foregroundStyle(selected ? Theme.ink : Theme.faded)
-                        .frame(maxWidth: .infinity, minHeight: 37)
-                        .background {
-                            if selected {
-                                SketchShape(radius: 9).fill(Theme.highlight)
-                                    .overlay { PencilStroke(shape: SketchShape(radius: 9), opacity: 0.8) }
-                            }
-                        }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
-                .accessibilityIdentifier("appearance-\(option.rawValue)")
-            }
-        }
-        .animation(.snappy(duration: 0.2), value: selection)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("appearancePicker")
     }
 }
 
