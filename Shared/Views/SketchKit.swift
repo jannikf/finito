@@ -220,8 +220,8 @@ struct SketchGlyph: View {
 
 // MARK: - Tick-off circle
 
-/// A finished task's circle as a little sun: the pencilled ring, and short rays around it
-/// that grow out with `rays` (0 to 1). Filled or not is up to whoever draws it.
+/// Gazza's sun flourish: a pencilled gold centre and three tapered brush rays
+/// at the upper right. `rays` draws the brush marks in a quick stagger, base to tip.
 struct SketchSun: View, Animatable {
     var size: CGFloat
     var rays: CGFloat = 1
@@ -231,29 +231,66 @@ struct SketchSun: View, Animatable {
         set { rays = newValue }
     }
 
-    static let rayColor = Color(red: 0.91, green: 0.6, blue: 0.13)
+    static let rayColor = Color(red: 0.894, green: 0.631, blue: 0.149)
+    static let drawDuration = 0.15
 
     var body: some View {
         ZStack {
             PencilStroke(shape: Circle(), color: Theme.ink, opacity: 1, width: size > 24 ? 1.6 : 1.4)
                 .frame(width: size, height: size)
-            if rays > 0 {
-                Canvas { ctx, box in
-                    let c = CGPoint(x: box.width / 2, y: box.height / 2)
-                    let inner = size * 0.62
-                    let outer = inner + size * 0.28 * rays
-                    for i in 0..<8 {
-                        let a = Double(i) * .pi / 4 - .pi / 2
-                        var p = Path()
-                        p.move(to: CGPoint(x: c.x + cos(a) * inner, y: c.y + sin(a) * inner))
-                        p.addLine(to: CGPoint(x: c.x + cos(a) * outer, y: c.y + sin(a) * outer))
-                        ctx.stroke(p, with: .color(Self.rayColor.opacity(Double(min(1, rays * 1.5)))),
-                                   style: StrokeStyle(lineWidth: max(1.3, size * 0.075), lineCap: .round))
+            Canvas { context, box in
+                // A 64-unit artboard with a 32-unit centre matches the approved #9 study.
+                let transform = CGAffineTransform(scaleX: box.width / 64, y: box.height / 64)
+                let outlines: [Path] = [
+                    Path { p in
+                        p.move(to: CGPoint(x: 43, y: 14))
+                        p.addCurve(to: CGPoint(x: 48.1, y: 4), control1: CGPoint(x: 41.4, y: 6), control2: CGPoint(x: 46.5, y: 1.9))
+                        p.addCurve(to: CGPoint(x: 43, y: 14), control1: CGPoint(x: 50, y: 7), control2: CGPoint(x: 46, y: 12))
+                        p.closeSubpath()
+                    },
+                    Path { p in
+                        p.move(to: CGPoint(x: 48, y: 19))
+                        p.addCurve(to: CGPoint(x: 58.2, y: 12.2), control1: CGPoint(x: 51.3, y: 11.1), control2: CGPoint(x: 57.6, y: 9.5))
+                        p.addCurve(to: CGPoint(x: 48, y: 19), control1: CGPoint(x: 58.2, y: 15.1), control2: CGPoint(x: 52, y: 18.9))
+                        p.closeSubpath()
+                    },
+                    Path { p in
+                        p.move(to: CGPoint(x: 50.1, y: 24.7))
+                        p.addCurve(to: CGPoint(x: 62.2, y: 24), control1: CGPoint(x: 57, y: 20.5), control2: CGPoint(x: 63, y: 21.3))
+                        p.addCurve(to: CGPoint(x: 50.1, y: 24.7), control1: CGPoint(x: 61.2, y: 26.4), control2: CGPoint(x: 54.3, y: 26.8))
+                        p.closeSubpath()
                     }
+                ]
+                let strokes: [Path] = [
+                    Path { p in
+                        p.move(to: CGPoint(x: 43.2, y: 13.2))
+                        p.addCurve(to: CGPoint(x: 47.4, y: 4), control1: CGPoint(x: 43.3, y: 10.5), control2: CGPoint(x: 47.1, y: 6))
+                    },
+                    Path { p in
+                        p.move(to: CGPoint(x: 48.5, y: 18.5))
+                        p.addCurve(to: CGPoint(x: 57.4, y: 12.2), control1: CGPoint(x: 52, y: 16.9), control2: CGPoint(x: 55.8, y: 13))
+                    },
+                    Path { p in
+                        p.move(to: CGPoint(x: 50.5, y: 25))
+                        p.addCurve(to: CGPoint(x: 61.2, y: 23.5), control1: CGPoint(x: 54, y: 24), control2: CGPoint(x: 58, y: 23))
+                    }
+                ]
+                for index in outlines.indices {
+                    // Each mark takes 84 ms; starts are staggered by 33 ms. All finish at 150 ms.
+                    let progress = min(1, max(0, (rays - CGFloat(index) * 0.22) / 0.56))
+                    guard progress > 0 else { continue }
+                    var brush = context
+                    if progress < 1 {
+                        let mask = strokes[index].trimmedPath(from: 0, to: progress)
+                            .strokedPath(StrokeStyle(lineWidth: 8, lineCap: .round))
+                            .applying(transform)
+                        brush.clip(to: mask)
+                    }
+                    brush.fill(outlines[index].applying(transform), with: .color(Self.rayColor))
                 }
-                .frame(width: size * 2, height: size * 2)
-                .allowsHitTesting(false)
             }
+            .frame(width: size * 2, height: size * 2)
+            .allowsHitTesting(false)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
