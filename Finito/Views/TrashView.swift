@@ -8,9 +8,12 @@ struct TrashView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
+    @State private var confirmingEmpty = false
 
     var body: some View {
-        SketchPage(title: "Trash", subtitle: subtitle, back: { dismiss() }, headerID: "trashHeader") {
+        SketchPage(title: "Trash", subtitle: subtitle, back: { dismiss() },
+                   trailing: store.trashed.isEmpty ? nil : (title: "Empty Trash", action: { confirmingEmpty = true }),
+                   headerID: "trashHeader") {
             ScrollView {
                 if store.trashed.isEmpty {
                     empty
@@ -21,7 +24,7 @@ struct TrashView: View {
                 } else {
                     VStack(alignment: .leading, spacing: 14) {
                         HStack(alignment: .center, spacing: 0) {
-                            Text("Restored tasks go back on today’s list.")
+                            Text("Restored tasks go back on today’s list. The rest go after \(FinitoStore.trashKeepsDays) days.")
                                 .font(Theme.hand(25))
                                 .foregroundStyle(Theme.ink)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -47,6 +50,23 @@ struct TrashView: View {
             }
             .scrollIndicators(.hidden)
         }
+        .alert(emptyTitle, isPresented: $confirmingEmpty) {
+            Button("Empty Trash", role: .destructive, action: emptyTrash)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("You can’t undo this.")
+        }
+    }
+
+    private var emptyTitle: String {
+        let count = store.trashed.count
+        return count == 1 ? "Delete 1 task for good?" : "Delete \(count) tasks for good?"
+    }
+
+    private func emptyTrash() {
+        if hapticsOn { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+        withAnimation(reduceMotion ? nil : .snappy) { store.emptyTrash() }
+        UIAccessibility.post(notification: .announcement, argument: "Trash emptied")
     }
 
     private var subtitle: String? {
@@ -61,7 +81,7 @@ struct TrashView: View {
                 .font(Theme.text(25, .bold))
                 .foregroundStyle(Theme.ink)
                 .accessibilityIdentifier("trashEmpty")
-            Text("Tasks you delete will wait here, in case you want them back.")
+            Text("Tasks you delete wait here for \(FinitoStore.trashKeepsDays) days, in case you want them back.")
                 .font(Theme.text(16))
                 .foregroundStyle(Theme.faded)
                 .multilineTextAlignment(.center)

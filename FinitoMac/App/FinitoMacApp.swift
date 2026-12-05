@@ -64,6 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !isDemo {
             NSApp.registerForRemoteNotifications()
             sync?.start()
+            store.refreshDay()
         }
 
         let edge = EdgeWatcher { [weak self] screen in self?.panel.show(on: screen) }

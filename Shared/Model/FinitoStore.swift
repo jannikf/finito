@@ -97,9 +97,12 @@ final class FinitoStore {
 
     // MARK: Today
 
+    /// Moves to a new day if one has started, and empties the trash of anything left there
+    /// too long. Run as the app comes forward, once sync is listening, so purges reach iCloud.
     func refreshDay() {
         let start = calendar.startOfDay(for: now())
         if start != today { today = start }
+        purgeExpiredTrash()
     }
 
     // MARK: Editing
@@ -165,6 +168,27 @@ final class FinitoStore {
     }
 
     // MARK: Trash
+
+    /// How long a deleted task waits in the trash before it's gone for good.
+    static let trashKeepsDays = 30
+
+    /// Permanently deletes tasks that have been in the trash for `trashKeepsDays` days.
+    func purgeExpiredTrash() {
+        guard let cutoff = calendar.date(byAdding: .day, value: -Self.trashKeepsDays, to: now()) else { return }
+        let expired = trashed.filter { $0.trashedAt <= cutoff }.map(\.id)
+        guard !expired.isEmpty else { return }
+        let gone = Set(expired)
+        trashed.removeAll { gone.contains($0.id) }
+        commit(expired.map { .delete($0) })
+    }
+
+    /// Permanently deletes everything in the trash.
+    func emptyTrash() {
+        guard !trashed.isEmpty else { return }
+        let ids = trashed.map(\.id)
+        trashed.removeAll()
+        commit(ids.map { .delete($0) })
+    }
 
     /// Takes a task out of the trash and adds it to the end of today's list.
     @discardableResult

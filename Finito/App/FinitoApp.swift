@@ -48,6 +48,7 @@ struct FinitoApp: App {
             let store = FinitoStore(persistence: .standard)
             let sync = CloudSync(store: store)
             sync.start()
+            store.refreshDay()
             FinitoAppDelegate.onRemoteNotification = { await sync.fetchNow() }
             _store = State(initialValue: store)
             _sync = State(initialValue: sync)
