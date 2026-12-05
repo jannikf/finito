@@ -8,7 +8,10 @@ import UIKit
 /// middle; full, it turns into a little sun, which then flies to today's sun in the header.
 /// Let go too soon and the fill drains away again. On the Mac the press is the pointer's.
 struct HoldCheck: View {
-    static let holdDuration: Double = 0.6
+    /// Seconds a task's circle is held to finish it, unless changed in Settings.
+    static let defaultHold: Double = 0.35
+    /// The longest Settings offers.
+    static let longestHold: Double = 1.0
 
     let size: CGFloat
     /// Struck through and on its way: shown as the sun.
@@ -22,6 +25,8 @@ struct HoldCheck: View {
     var highlighted = false
 
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
+    /// 0 is instant: a tap finishes the task.
+    @AppStorage(SettingsKey.holdDuration) private var holdDuration = HoldCheck.defaultHold
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var fill: CGFloat = 0
     @State private var sunny = false
@@ -40,14 +45,10 @@ struct HoldCheck: View {
         .scaleEffect(sunny || isStruck ? 1.12 : 1 + 0.08 * fill)
         .frame(width: box, height: box)
         .contentShape(Rectangle())
-        .onLongPressGesture(minimumDuration: Self.holdDuration, maximumDistance: 14) {
-            finish()
-        } onPressingChanged: { pressing in
-            if pressing { beginHold() } else {
-                // When the hold completes, this comes along with it; leave the sun be.
-                DispatchQueue.main.async { if !sunny { drain() } }
-            }
-        }
+        .modifier(CompleteGesture(hold: holdDuration, finish: finish, begin: beginHold, release: {
+            // When the hold completes, this comes along with it; leave the sun be.
+            DispatchQueue.main.async { if !sunny { drain() } }
+        }))
         .onChange(of: isStruck) { _, struck in
             // Undo brings the task back: its circle starts empty again.
             if !struck { sunny = false; fill = 0 }
@@ -55,7 +56,7 @@ struct HoldCheck: View {
         .accessibilityElement()
         .accessibilityLabel("Complete \(title)")
         .accessibilityValue(isUpNext ? "Up next" : "")
-        .accessibilityHint("Hold to complete")
+        .accessibilityHint(holdDuration > 0 ? "Hold to complete" : "Tap to complete")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onComplete() }
         .accessibilityIdentifier("complete-\(title)")
@@ -66,7 +67,7 @@ struct HoldCheck: View {
         #if os(iOS)
         if hapticsOn { UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.6) }
         #endif
-        withAnimation(.linear(duration: Self.holdDuration)) { fill = 1 }
+        withAnimation(.linear(duration: holdDuration)) { fill = 1 }
     }
 
     private func drain() {
@@ -85,5 +86,34 @@ struct HoldCheck: View {
         }
         // A moment to see the sun come out before the task is struck through and it flies.
         DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0 : 0.22)) { onComplete() }
+    }
+}
+
+/// Finishes a task on a hold of `hold` seconds, or on a tap when it's 0.
+private struct CompleteGesture: ViewModifier {
+    let hold: Double
+    let finish: () -> Void
+    let begin: () -> Void
+    let release: () -> Void
+
+    func body(content: Content) -> some View {
+        if hold > 0 {
+            content.onLongPressGesture(minimumDuration: hold, maximumDistance: 14) {
+                finish()
+            } onPressingChanged: { pressing in
+                if pressing { begin() } else { release() }
+            }
+        } else {
+            content.onTapGesture { finish() }
+        }
+    }
+}
+
+// MARK: - Hold to complete
+
+extension HoldCheck {
+    /// "0.35 s", or "Instant" when a tap does it.
+    static func holdLabel(_ seconds: Double) -> String {
+        seconds > 0 ? seconds.formatted(.number.precision(.fractionLength(2))) + " s" : String(localized: "Instant")
     }
 }

@@ -6,6 +6,7 @@ import UIKit
 struct SettingsView: View {
     @AppStorage(SettingsKey.sound) private var soundOn = true
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
+    @AppStorage(SettingsKey.holdDuration) private var holdDuration = HoldCheck.defaultHold
     @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -22,6 +23,7 @@ struct SettingsView: View {
         SketchPage(title: "Settings", trailing: ("Done", { dismiss() }), headerID: "settingsHeader") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    completing
                     tileLands
                     syncSection
                     appearanceSection
@@ -51,6 +53,34 @@ struct SettingsView: View {
     }
 
     // MARK: Sections
+
+    private var completing: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SketchSectionLabel(title: "Completing a task")
+                .padding(.top, 23)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    rowTitle("Hold for", icon: "hand.tap")
+                    Spacer(minLength: 8)
+                    Text(HoldCheck.holdLabel(holdDuration))
+                        .font(Theme.text(14))
+                        .foregroundStyle(Theme.faded)
+                        .monospacedDigit()
+                }
+                SketchSlider(value: $holdDuration, range: 0...HoldCheck.longestHold, step: 0.05)
+                    .accessibilityLabel("Hold to complete")
+                    .accessibilityValue(HoldCheck.holdLabel(holdDuration))
+                    .accessibilityIdentifier("holdSlider")
+            }
+            .padding(.top, 15).padding(.bottom, 12)
+            .padding(.leading, 15)
+            .padding(.trailing, 13)
+            .sketchCard()
+            .padding(.top, 9)
+            footnote("How long you hold a task’s circle to finish it. All the way left, a tap does it.")
+                .padding(.top, 8)
+        }
+    }
 
     private var tileLands: some View {
         VStack(alignment: .leading, spacing: 0) {

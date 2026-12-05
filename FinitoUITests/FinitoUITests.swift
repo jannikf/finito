@@ -307,6 +307,8 @@ final class FinitoUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Try choosing an app icon again."].exists)
         app.buttons["alertOK"].tap()
         XCTAssertFalse(app.staticTexts["Couldn’t change the app icon"].waitForExistence(timeout: 1))
+        // The icon row sits below the fold; the page still scrolls to it once the alert is gone.
+        app.swipeUp()
         XCTAssertTrue(app.buttons["appIconRow"].isHittable)
     }
 }

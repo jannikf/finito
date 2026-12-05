@@ -107,6 +107,7 @@ private struct DayPage: View {
 private struct MacSettingsPage: View {
     @AppStorage(SettingsKey.sound) private var soundOn = true
     @AppStorage(SettingsKey.edgeDelay) private var edgeDelay = 0.35
+    @AppStorage(SettingsKey.holdDuration) private var holdDuration = HoldCheck.defaultHold
     @AppStorage(SettingsKey.autoUpdate) private var autoUpdate = true
     @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
     @AppStorage(SettingsKey.panelSide) private var panelSide = PanelSide.right.rawValue
@@ -146,6 +147,18 @@ private struct MacSettingsPage: View {
                                 launchAtLogin = SMAppService.mainApp.status == .enabled
                             }
                         }
+                }
+
+                SettingsSection("Completing a task") {
+                    SliderRow(title: "Hold for", value: $holdDuration, range: 0...HoldCheck.longestHold, step: 0.05,
+                              detail: HoldCheck.holdLabel(holdDuration), top: 14, bottom: 4)
+                        .accessibilityLabel("Hold to complete")
+                    Text("How long you press a task’s circle to finish it. All the way left, a click does it.")
+                        .font(Theme.text(12.5))
+                        .italic()
+                        .foregroundStyle(Theme.faded)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, 10)
                 }
 
                 SettingsSection("Appearance") {
