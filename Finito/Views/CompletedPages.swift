@@ -15,9 +15,9 @@ struct CompletedTasksView: View {
         // stays on Today: after "‹ Today" it would read as part of the link.
         // With the sun in a column to turn back, the page wears the wordmark like every other.
         SketchPage(title: "Completed", back: sunTurnsBack ? nil : onToday, backTitle: "Today",
-                   headerID: "completedTasksHeader", showsWordmark: sunTurnsBack) {
+                   headerID: "completedTasksHeader", showsWordmark: sunTurnsBack, titleScrolls: true) {
             CompletedContent(metrics: .iPhone(inset: sketchInset), onOpenDay: onOpenDay, onOpenAllDays: onOpenAllDays,
-                             foldX: foldX)
+                             foldX: foldX, scrollingTitle: "Completed")
         }
     }
 }

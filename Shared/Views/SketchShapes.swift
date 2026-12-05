@@ -54,25 +54,47 @@ struct PencilStroke<S: Shape>: View {
 }
 
 extension View {
-    /// What scrolls up under a page's header fades into the paper instead of stopping at a
-    /// hard line, as on Today. The scroll area reaches up into the foot of the header by the
-    /// fade's height and its content starts that much lower, so at rest the page sits where
-    /// it always did and nothing is in the fade.
-    func fadesUnderHeader() -> some View {
-        contentMargins(.top, HeaderFade.height, for: .scrollContent)
+    /// What scrolls up under a page's header, or down past its foot, fades into the paper
+    /// instead of stopping at a hard line, as on Today. The scroll area reaches up into the
+    /// foot of the header by the fade's height and its content starts that much lower, so at
+    /// rest the page sits where it always did and nothing is in the top fade. At the foot the
+    /// content keeps some room below it, so scrolled to the end its last line clears the fade.
+    /// - Parameter overlap: how far up into the header the scroll area reaches, the fade's
+    ///   height unless the header has something drawn low in it, such as its title's rule,
+    ///   that scrolled content mustn't pass over half faded.
+    func fadesUnderHeader(height: CGFloat = HeaderFade.height, overlap: CGFloat? = nil) -> some View {
+        let overlap = overlap ?? height
+        return contentMargins(.top, overlap, for: .scrollContent)
+            .contentMargins(.bottom, HeaderFade.footRoom, for: .scrollContent)
             .mask {
                 VStack(spacing: 0) {
                     LinearGradient(colors: [.black.opacity(0), .black], startPoint: .top, endPoint: .bottom)
-                        .frame(height: HeaderFade.height)
+                        .frame(height: height)
                     Color.black
+                    LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: HeaderFade.footHeight)
                 }
             }
-            .padding(.top, -HeaderFade.height)
+            .padding(.top, -overlap)
     }
 }
 
 enum HeaderFade {
     static let height: CGFloat = 28
+    /// The header's own room under its title's rule: as far up as content may scroll, so it
+    /// has faded away before it reaches the rule.
+    static let underRule: CGFloat = 6
+    /// The fade under a title's rule: done 14 under the header, where a page's content may
+    /// begin (a past day's review), so nothing at rest is in it.
+    static let belowRule: CGFloat = 20
+    /// Under a header that's only the wordmark, where the title scrolls: the room between
+    /// the wordmark and the title, so the fade starts at the wordmark's foot and nothing
+    /// scrolls over it.
+    static let underWordmark: CGFloat = 17
+    /// The fade at a page's foot: Today's.
+    static let footHeight: CGFloat = 56
+    /// Added under the content, on top of its own bottom padding, to clear the foot's fade.
+    static let footRoom: CGFloat = 28
 }
 
 extension View {

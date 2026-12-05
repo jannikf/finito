@@ -18,6 +18,9 @@ struct SketchPage<Content: View>: View {
     var trailing: (title: String, action: () -> Void)? = nil
     var headerID: String? = nil
     var showsWordmark = true
+    /// The title scrolls with the content, which sets it itself, so only the wordmark row
+    /// stays put over the fade.
+    var titleScrolls = false
     @ViewBuilder var content: () -> Content
 
     @Environment(\.pageTopIsSet) private var pageTopIsSet
@@ -26,14 +29,20 @@ struct SketchPage<Content: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             SketchNavHeader(title: title, subtitle: subtitle, back: back, backTitle: backTitle, trailing: trailing,
-                            showsWordmark: showsWordmark, wordmarkSize: CGSize(width: 129, height: 52))
+                            showsWordmark: showsWordmark, wordmarkSize: CGSize(width: 129, height: 52), showsTitle: !titleScrolls,
+                            titleGap: 17 + SketchNavHeader.titleDrop)
                 // As on Today: at least `pageTopRoom` above, where the status bar isn't up top.
                 .padding(.top, 7 + (pageTopIsSet ? 0 : max(0, pageTopRoom - safeTop)))
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(headerID ?? "")
+                // With the title scrolling, the header ends a fade's height under the wordmark.
+                .padding(.bottom, titleScrolls ? HeaderFade.underWordmark - 6 : 0)
             content()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .fadesUnderHeader()
+                .fadesUnderHeader(height: titleScrolls ? HeaderFade.underWordmark : HeaderFade.belowRule,
+                                  overlap: titleScrolls ? nil : HeaderFade.underRule)
+                // As on Today, the content scrolls on to the screen's foot, fading on the way.
+                .ignoresSafeArea(.container, edges: .bottom)
         }
         .background { SketchPaper().ignoresSafeArea() }
         .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.top }) { safeTop = $0 }

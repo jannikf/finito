@@ -3,6 +3,11 @@ import SwiftUI
 /// A page title in bold notebook type, an optional back chevron and a red trailing action,
 /// over a pencil rule.
 struct SketchNavHeader: View {
+    /// A page's title: Completed, Settings, Trash and the rest.
+    static let titleSize: CGFloat = 31
+    /// How much lower than the header's own gap the iPhone's page titles sit, Today's among
+    /// them, so every title lands on one line, the Duo shut or open.
+    static let titleDrop: CGFloat = 12
     let title: String
     var subtitle: String? = nil
     var back: (() -> Void)? = nil
@@ -14,9 +19,13 @@ struct SketchNavHeader: View {
     var showsWordmark = true
     /// The iPhone's pages give it Today's size, so the wordmark doesn't jump between pages.
     var wordmarkSize = CGSize(width: 91, height: 38)
+    /// Off where the page sets its title at the top of its own scrolling content instead.
+    var showsTitle = true
+    /// Room between the wordmark row and the title.
+    var titleGap: CGFloat = 17
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 17) {
+        VStack(alignment: .leading, spacing: titleGap) {
             HStack(spacing: 10) {
                 if let back {
                     Button(action: back) {
@@ -51,8 +60,8 @@ struct SketchNavHeader: View {
             }
             // The same height with or without the wordmark: titles sit on one line page to page.
             .frame(minHeight: wordmarkSize.height)
-            if !inlineTitle { VStack(alignment: .leading, spacing: 7) {
-                NotebookTitle(title: title, size: 34)
+            if !inlineTitle && showsTitle { VStack(alignment: .leading, spacing: 7) {
+                NotebookTitle(title: title, size: Self.titleSize)
                 if let subtitle {
                     Text(subtitle)
                         .font(Theme.text(14, .medium))

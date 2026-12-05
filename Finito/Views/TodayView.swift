@@ -36,6 +36,10 @@ struct TodayView: View {
     @State var openDay: ArchiveDay?
     @State var showAllDays = false
     @State var showTrash = false
+    /// `hasSidebar`, held through a blip: as the Duo opens or shuts, the screen can report
+    /// its new size before its new insets, and for a moment there's no column. Trash and
+    /// Settings would be pushed or covered over the book then, and stay so once it's back.
+    @State var columnSettled = false
     /// The book the pages turn in, where the column turns pages.
     @State var turner = PageTurner()
     /// A task being added with the + away from Today, in a field over the keyboard.
@@ -44,6 +48,11 @@ struct TodayView: View {
     @State var edgesHidden = false
     /// The page the edges still show while a page turns away from it.
     @State var edgesFrom: Int? = nil
+    /// The page whose edges show while a turn is being pictured: the new page is already in
+    /// place underneath, but nothing has moved yet, so the edges stay as they were.
+    @State var edgesPinned: Int? = nil
+    /// Counts the pages nudging the column, which swells a little at each.
+    @State var columnKnocks = 0
     /// The page the column's circle is on. It follows the page with its own animation: the
     /// page itself changes at once, under the curl.
     @State var ringPlace: ColumnPlace = Launch.has(.showCompleted) ? .completed : .today
@@ -172,9 +181,9 @@ struct TodayView: View {
         .overlay { if hasSidebar { paperGrain } }
         .overlay { if hasSidebar { bookSpine } }
         .overlay { if hasSidebar { pageCurl } }
-        .overlay { if hasSidebar && !edgesHidden { bookMarks } }
+        .overlay { if hasSidebar { bookMarks } }
         .overlay { if hasSidebar && quickAdding { quickAddCard } }
-        .overlay(alignment: .trailing) { if hasSidebar && sidebarInStatusColumn { columnCover() } }
+        .overlay(alignment: .trailing) { if hasSidebar && sidebarInStatusColumn && !columnOnGlass { columnCover() } }
         .overlay(alignment: .leading) { if leftCover > 0 { leadingCover() } }
         // Over the whole stack, so the column stays on Trash and the earlier days too.
         .overlay(alignment: .trailing) {
@@ -187,6 +196,13 @@ struct TodayView: View {
         .sheet(item: $repeatTarget) { RepeatSheet(taskID: $0.id) }
         .askStopRepeating($stopRepeatAsk, store: store)
         .onChange(of: columnPlace) { _, place in moveRing(to: place) }
+        .onChange(of: hasSidebar, initial: true) { _, column in
+            guard !column else { columnSettled = true; return }
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(400))
+                if !hasSidebar { columnSettled = false }
+            }
+        }
         .onChange(of: handingOver) { _, leaving in settleHandOver(of: leaving) }
         .onChange(of: scenePhase) { _, phase in if phase == .active { store.refreshDay() } }
         // Away from Today the list isn't there to hear the keyboard: Done and the field from
@@ -251,11 +267,11 @@ struct TodayView: View {
     }
 
     var pushesTrash: Binding<Bool> {
-        Binding(get: { showTrash && !hasSidebar }, set: { showTrash = $0 })
+        Binding(get: { showTrash && !columnSettled }, set: { showTrash = $0 })
     }
 
     var coversWithSettings: Binding<Bool> {
-        Binding(get: { showSettings && !hasSidebar }, set: { showSettings = $0 })
+        Binding(get: { showSettings && !columnSettled }, set: { showSettings = $0 })
     }
 
     var todayPage: some View {

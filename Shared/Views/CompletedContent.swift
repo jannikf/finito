@@ -31,6 +31,9 @@ struct CompletedContent: View {
     /// Where the fold is, on the Duo opened up: today on the left page, every previous day on
     /// the right, rather than one column stretched across both.
     var foldX: CGFloat? = nil
+    /// The page's title, set at the top of the content so it scrolls away with it; nil where
+    /// the page keeps its title in a header.
+    var scrollingTitle: String? = nil
     @Environment(FinitoStore.self) private var store
 
     private var isEmpty: Bool {
@@ -48,7 +51,10 @@ struct CompletedContent: View {
     private func spread(foldX: CGFloat) -> some View {
         HStack(alignment: .top, spacing: 0) {
             ScrollView {
-                todayPart(withGazza: false)
+                VStack(alignment: .leading, spacing: 0) {
+                    pageTitle
+                    todayPart(withGazza: false)
+                }
                     .padding(.horizontal, metrics.inset)
                     .padding(.bottom, 28)
             }
@@ -68,7 +74,7 @@ struct CompletedContent: View {
                     }
                 }
                 .padding(.horizontal, metrics.inset)
-                .padding(.top, 10)
+                .padding(.top, 22)
                 .padding(.bottom, 28)
             }
         }
@@ -78,21 +84,13 @@ struct CompletedContent: View {
     /// The day so far: the overview, what's finished and what's still open.
     private func todayPart(withGazza: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            CompletedOverview(count: store.filedToday.count, compact: metrics.compact, withGazza: withGazza)
-            // Opened up, Gazza perches on the card, his review beside him rather than above, so
-            // the page keeps close under its title. The card hides his bottom, as he's drawn for.
-            if !withGazza {
-                if store.filedToday.isEmpty {
-                    Spacer().frame(height: 22)
-                } else {
-                    CompletedGazza(count: store.filedToday.count, compact: metrics.compact, beside: true)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .padding(.trailing, 12)
-                        .padding(.top, 4)
-                        .padding(.bottom, -GazzaTaskPortrait.cardOverlap)
-                }
+            if !withGazza && !store.filedToday.isEmpty {
+                perchedOverview()
+            } else {
+                CompletedOverview(count: store.filedToday.count, compact: metrics.compact, withGazza: withGazza)
+                if !withGazza { Spacer().frame(height: 22) }
             }
-            if !store.filedToday.isEmpty { finished }
+            if !store.filedToday.isEmpty { finished(counted: !withGazza) }
             if !store.tasks.isEmpty { stillOpen }
         }
     }
@@ -106,10 +104,18 @@ struct CompletedContent: View {
                     // Centred on the page as a whole, not just the room under the title.
                     .padding(.bottom, compact ? 90 : 160)
                     .containerRelativeFrame(.vertical)
+                    .overlay(alignment: .topLeading) { pageTitle.padding(.horizontal, metrics.inset) }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
-                    CompletedOverview(count: store.filedToday.count, compact: compact)
-                    if !store.filedToday.isEmpty { finished }
+                    pageTitle
+                    // Under a scrolling title Gazza perches on the card just as on the open
+                    // spread's left page, so opening the Duo keeps the page as it was.
+                    if scrollingTitle != nil && !store.filedToday.isEmpty {
+                        perchedOverview()
+                    } else {
+                        CompletedOverview(count: store.filedToday.count, compact: compact)
+                    }
+                    if !store.filedToday.isEmpty { finished(counted: scrollingTitle != nil) }
                     if !store.tasks.isEmpty { stillOpen }
                     if !store.earlierDays.isEmpty {
                         EarlierSection(days: store.earlierDays, today: store.today, calendar: store.calendar,
@@ -124,11 +130,73 @@ struct CompletedContent: View {
         .scrollIndicators(metrics.scrollIndicators)
     }
 
-    private var finished: some View {
-        VStack(alignment: .leading, spacing: metrics.compact ? 5 : 3) {
-            Text("Finished")
-                .font(Theme.text(19, .bold))
+    /// Gazza perched on the Finished card, his review under the title to his left, so the
+    /// card keeps close under the title; the day's count moves into the card. Under a
+    /// scrolling title he rises up beside it, which brings the card up. The card hides his
+    /// bottom, as he's drawn for. He's the same shut and opened up: the spread's left page
+    /// is the shut screen, widened.
+    private func perchedOverview() -> some View {
+        let scale: CGFloat = scrollingTitle == nil ? 1 : 1.55
+        let words = min(scale, 1.15)
+        let height = 94 * scale
+        // Where he stands: his right edge this far in from the card's, his top this far from
+        // under the title (above it, under a scrolling title, rising up beside it).
+        let trailing: CGFloat = scrollingTitle == nil ? 56 : 29
+        let gazzaTop: CGFloat = scrollingTitle == nil ? 6 : -20
+        let wordsTop: CGFloat = scrollingTitle == nil ? 40 : 20
+        // The line runs from just past the review's words to just short of his beak (aimed a
+        // little under it, at his chin), which
+        // the picture has a sixteenth of the way down and a fifth of the way in.
+        let lines = 2 * 21 * words * 28 / 26
+        let start = wordsTop + lines * 0.45
+        let beak = gazzaTop + height * 0.06
+        let reach = 6 + height * 0.703 * 0.2 + 18
+        return ZStack(alignment: .topLeading) {
+            HStack(alignment: .top, spacing: 6) {
+                GazzaSpeech(text: CompletedGazza.review(store.filedToday.count), size: 21 * words,
+                            pointer: SpeechPointer(at: 1, to: CGSize(width: reach, height: beak + 25 - start),
+                                                   bow: -3, beside: 0.45))
+                    .frame(width: (metrics.compact ? 140 : 155) * words)
+                    .padding(.top, wordsTop)
+                ReferenceGazza(asset: "GazzaBouquet")
+                    .frame(height: height)
+                    .padding(.top, gazzaTop)
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.trailing, trailing)
+        }
+        .padding(.bottom, -GazzaTaskPortrait.cardOverlap)
+    }
+
+    /// Where the header would have put it: 17 under the wordmark (the page's header ends
+    /// there, past the fade), 6 over the content.
+    @ViewBuilder private var pageTitle: some View {
+        if let scrollingTitle {
+            NotebookTitle(title: scrollingTitle, size: SketchNavHeader.titleSize)
+                .padding(.top, SketchNavHeader.titleDrop)
+                .foregroundStyle(Theme.ink)
+                .padding(.bottom, 6)
                 .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    /// The Finished card; `counted` puts the day's count in its top right, small, where
+    /// Gazza's review has taken its place under the title.
+    private func finished(counted: Bool) -> some View {
+        VStack(alignment: .leading, spacing: metrics.compact ? 5 : 3) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Finished")
+                    .font(Theme.text(19, .bold))
+                    .accessibilityAddTraits(.isHeader)
+                if counted {
+                    Spacer(minLength: 8)
+                    Text("Today · \(store.filedToday.count) completed")
+                        .font(Theme.text(13, .medium))
+                        .foregroundStyle(Theme.faded)
+                        .accessibilityLabel("\(store.filedToday.count) completed today")
+                        .accessibilityIdentifier("completedTasksSummary")
+                }
+            }
             FinishedList(items: store.filedToday, metrics: metrics, tight: true)
         }
         .foregroundStyle(Theme.ink)

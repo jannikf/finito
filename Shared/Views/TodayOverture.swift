@@ -29,15 +29,23 @@ struct TodayOverture: View {
 
     var body: some View {
         if textSize.isAccessibilitySize || !withGazza {
-            NotebookTitle(title: "Today", size: 32)
+            NotebookTitle(title: "Today", size: SketchNavHeader.titleSize)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 16)
+                .padding(.top, compact ? 0 : SketchNavHeader.titleDrop)
                 // Room under the pencil line for the Up Next card's tape.
                 .padding(.bottom, withGazza ? 0 : 14)
         } else {
             HStack(alignment: .bottom, spacing: 8) {
                 VStack(alignment: .leading, spacing: 0) {
-                    NotebookTitle(title: "Today", size: compact ? 36 : 42, weight: .bold, brush: true)
+                    // On the iPhone, every page's title alike; the Mac keeps its big brushed one.
+                    Group {
+                        if compact {
+                            NotebookTitle(title: "Today", size: 36, weight: .bold, brush: true)
+                        } else {
+                            NotebookTitle(title: "Today", size: SketchNavHeader.titleSize)
+                        }
+                    }
                         // In the room above the title, so the title never moves when it appears.
                         .overlay(alignment: .topLeading) {
                             if openCount >= 10 {
@@ -55,7 +63,7 @@ struct TodayOverture: View {
                     Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, compact ? 34 : 43)
+                .padding(.top, compact ? 34 : 16 + SketchNavHeader.titleDrop - 14)
                 VStack(spacing: 0) {
                     let column: CGFloat = compact ? 168 : 180
                     let width: CGFloat = compact ? 136 : 160

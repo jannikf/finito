@@ -17,11 +17,17 @@ struct WorkbenchState: View {
         ScrollView {
             VStack(spacing: 0) {
                 HStack(alignment: .top, spacing: 8) {
-                    NotebookTitle(title: "Today", size: compact ? 36 : 42, weight: .bold, brush: true)
+                    Group {
+                        if compact {
+                            NotebookTitle(title: "Today", size: 36, weight: .bold, brush: true)
+                        } else {
+                            NotebookTitle(title: "Today", size: SketchNavHeader.titleSize)
+                        }
+                    }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        // Exactly where TodayOverture puts it (14 + 43, or 14 + 34 compact), so
-                        // "Today" stays put when the first task arrives or the last one goes.
-                        .padding(.top, compact ? 24 : 23)
+                        // Exactly where TodayOverture puts it (14 + 34 compact, else 16 plus the
+                        // drop), so "Today" stays put when the first task arrives or the last goes.
+                        .padding(.top, compact ? 24 : 16 + SketchNavHeader.titleDrop - 34)
                     if withGazza {
                         GazzaSpeech(text: reaction.line, size: compact ? 22 : 26,
                                     pointer: SpeechPointer(at: 0.35, to: CGSize(width: -14, height: 30), bow: 7))

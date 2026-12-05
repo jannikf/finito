@@ -38,6 +38,15 @@ struct CompletedGazza: View {
     var compact = false
     /// The review to his left instead of above him, for less height.
     var beside = false
+    /// Larger where there's room, as on the Duo's spread. His review grows less than he does.
+    var scale: CGFloat = 1
+    /// Off where his review is set apart from him, as under the Duo's title.
+    var speaks = true
+
+    /// What he says of the day.
+    static func review(_ count: Int) -> String {
+        count == 0 ? "The reviews are not in yet." : "A respectable performance."
+    }
 
     var body: some View {
         if beside {
@@ -55,7 +64,7 @@ struct CompletedGazza: View {
 
     @ViewBuilder private var portrait: some View {
         if count > 0 {
-            ReferenceGazza(asset: "GazzaTodayConfident").frame(height: 85)
+            ReferenceGazza(asset: "GazzaBouquet").frame(height: 94)
         } else {
             ReferenceGazza(asset: "GazzaConductor").frame(height: 85)
         }
@@ -63,18 +72,22 @@ struct CompletedGazza: View {
 
     private var stacked: some View {
         VStack(spacing: 0) {
-            GazzaSpeech(text: count == 0 ? "The reviews are not in yet." : "A respectable performance.", size: 21,
-                        pointer: SpeechPointer(to: CGSize(width: -10, height: 26), bow: 6))
-                // The line reaches a little way into the portrait, toward his beak.
-                .padding(.bottom, -10)
-                .zIndex(1)
+            if speaks {
+                GazzaSpeech(text: Self.review(count), size: 21 * min(scale, 1.15),
+                            pointer: SpeechPointer(to: CGSize(width: -10 * scale, height: 26), bow: 6))
+                    // Two lines however big he is: the review's room grows only as its type does.
+                    .frame(width: (compact ? 140 : 155) * min(scale, 1.15))
+                    // The line reaches a little way into the portrait, toward his beak.
+                    .padding(.bottom, -10 * scale)
+                    .zIndex(1)
+            }
             if count > 0 {
-                ReferenceGazza(asset: "GazzaTodayConfident").frame(height: 85)
+                ReferenceGazza(asset: "GazzaBouquet").frame(height: 94 * scale)
             } else {
-                ReferenceGazza(asset: "GazzaConductor").frame(height: 85)
+                ReferenceGazza(asset: "GazzaConductor").frame(height: 85 * scale)
             }
         }
-        .frame(width: compact ? 140 : 155)
+        .frame(width: (compact ? 140 : 155) * scale)
     }
 }
 

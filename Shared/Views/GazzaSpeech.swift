@@ -3,10 +3,14 @@ import SwiftUI
 /// Where the pencil line from Gazza's words lands: it starts under the words, `at` of the way
 /// across, and ends `to` away from there, at his beak. `bow` bends it sideways, as a hand
 /// would, rather than ruling it straight.
+///
+/// With `beside` set, the line starts past the words' right edge instead, `beside` of the way
+/// down them, for a Gazza standing level with his words rather than under them.
 struct SpeechPointer: Sendable {
     var at: CGFloat = 0.5
     var to: CGSize = CGSize(width: -8, height: 32)
     var bow: CGFloat = 9
+    var beside: CGFloat? = nil
 }
 
 /// Speech is live text, so it remains readable in dark mode and at larger text sizes.
@@ -31,14 +35,16 @@ struct GazzaSpeech: View {
             .rotationEffect(.degrees(-3))
             .overlay(alignment: .bottomLeading) {
                 GeometryReader { g in
-                    let start = CGPoint(x: g.size.width * pointer.at, y: g.size.height + gap)
+                    let start = pointer.beside.map { CGPoint(x: g.size.width * pointer.at + gap, y: g.size.height * $0) }
+                        ?? CGPoint(x: g.size.width * pointer.at, y: g.size.height + gap)
                     PencilFlick(from: start,
                                 to: CGPoint(x: start.x + pointer.to.width, y: start.y + pointer.to.height),
                                 bow: pointer.bow)
                         .fill(Theme.ink.opacity(0.9))
                 }
             }
-            .padding(.bottom, pointer.to.height + gap)
+            // A line beside the words, toward a Gazza standing level with them, takes no room below.
+            .padding(.bottom, pointer.beside == nil ? pointer.to.height + gap : 0)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(text)
             .accessibilityIdentifier("gazzaDialogue")

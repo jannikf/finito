@@ -9,7 +9,7 @@ struct TrashView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
     @State private var confirmingEmpty = false
-    /// The fold, on the Duo opened up: Gazza and the note on the left page, the bin's
+    /// The fold, on the Duo opened up: Gazza and his line on the left page, the bin's
     /// contents on the right.
     var foldX: CGFloat? = nil
     /// Where the bin has a column of its own, it closes the trash: no Back, and the page wears
@@ -19,7 +19,7 @@ struct TrashView: View {
     var body: some View {
         SketchPage(title: "Trash", subtitle: subtitle, back: binTurnsBack ? nil : { dismiss() },
                    trailing: store.trashed.isEmpty ? nil : (title: "Empty Trash", action: { confirmingEmpty = true }),
-                   headerID: "trashHeader", showsWordmark: binTurnsBack) {
+                   headerID: "trashHeader", showsWordmark: binTurnsBack, titleScrolls: titleBesideGazza) {
             if let foldX, !store.trashed.isEmpty {
                 spread(foldX: foldX)
             } else {
@@ -34,12 +34,19 @@ struct TrashView: View {
         }
     }
 
-    private var note: some View {
-        Text("Restored tasks go back on today’s list. The rest go after \(FinitoStore.trashKeepsDays) days.")
-            .font(Theme.hand(25))
-            .foregroundStyle(Theme.ink)
-            .fixedSize(horizontal: false, vertical: true)
-            .rotationEffect(.degrees(-3))
+    /// Gazza's word on the bin, over his head, the line reaching down to his beak.
+    private func gazzaSays(size: CGFloat, width: CGFloat, height: CGFloat,
+                           alignment: Alignment = .center) -> some View {
+        VStack(spacing: 0) {
+            GazzaSpeech(text: "Kept for \(FinitoStore.trashKeepsDays) days, darling.", size: size,
+                        pointer: SpeechPointer(at: 0.4, to: CGSize(width: 4, height: 22), bow: 5))
+                .frame(width: width)
+                // The line ends a little way into the portrait, just over his beak.
+                .padding(.bottom, -height * 0.1)
+                .zIndex(1)
+            ReferenceGazza(asset: "GazzaRescue").frame(width: height * 0.94, height: height)
+        }
+        .frame(maxWidth: .infinity, alignment: alignment)
     }
 
     private var rows: some View {
@@ -54,16 +61,31 @@ struct TrashView: View {
         .notebookCard(tilted: false)
     }
 
+    /// In a single column with something in the bin, the title scrolls with the list, so Gazza
+    /// can stand beside it rather than under it.
+    private var titleBesideGazza: Bool { foldX == nil && !store.trashed.isEmpty }
+
+    /// The title and count, where the header would put them.
+    private var pageTitle: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            NotebookTitle(title: "Trash", size: SketchNavHeader.titleSize)
+            if let subtitle {
+                Text(subtitle)
+                    .font(Theme.text(14, .medium))
+                    .foregroundStyle(Theme.faded)
+            }
+        }
+        .foregroundStyle(Theme.ink)
+        .padding(.top, SketchNavHeader.titleDrop)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
     private func spread(foldX: CGFloat) -> some View {
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                note
-                    .padding(.top, 20)
-                    .frame(maxWidth: 340, alignment: .leading)
                 Spacer(minLength: 12)
-                ReferenceGazza(asset: "GazzaRescue")
-                    .frame(width: 230, height: 245)
-                    .frame(maxWidth: .infinity)
+                gazzaSays(size: 26, width: 210, height: 245)
                     .padding(.bottom, 24)
             }
             .accessibilityElement(children: .combine)
@@ -89,16 +111,21 @@ struct TrashView: View {
                     .padding(.bottom, 160)
                     .containerRelativeFrame(.vertical)
             } else {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(alignment: .center, spacing: 0) {
-                        note.frame(maxWidth: .infinity, alignment: .leading)
-                        ReferenceGazza(asset: "GazzaRescue").frame(width: 170, height: 180)
+                VStack(alignment: .leading, spacing: 0) {
+                    // Off to the right beside the title, standing on the card, so the list
+                    // starts high up.
+                    ZStack(alignment: .topLeading) {
+                        gazzaSays(size: 24, width: 200, height: 180, alignment: .trailing)
+                            .accessibilityElement(children: .combine)
+                            // His line level with the count, below the title.
+                            .padding(.top, 50)
+                        pageTitle
                     }
-                    .accessibilityElement(children: .combine)
+                    .padding(.bottom, -GazzaTaskPortrait.cardOverlap)
+                    .zIndex(1)
                     rows
                 }
                 .padding(.horizontal, sketchInset)
-                .padding(.top, 20)
                 .padding(.bottom, 28)
             }
         }

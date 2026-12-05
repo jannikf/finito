@@ -9,6 +9,9 @@ extension TodayView {
     static let sidebarWidth: CGFloat = 92
     /// How far left of the status column's middle its clock and Wi-Fi sit.
     static let statusColumnNudge: CGFloat = 6
+    /// Trying out: the pages run on under the status column to the screen's edge, and the
+    /// column's controls sit on a pane of glass over them, rather than on the book's linen.
+    static let glassColumn = true
 
     /// A status column always takes the controls; otherwise a wide screen gets a column of its own.
     var hasSidebar: Bool { sidebarInStatusColumn || screenWidth >= Self.sidebarFromWidth }
@@ -27,7 +30,10 @@ extension TodayView {
 
     /// Opened up with the status column down the right, the cover shows as wide down the left,
     /// so the two pages are the same width either side of the fold.
-    var leftCover: CGFloat { isSpread && sidebarInStatusColumn ? screenInsets.trailing : 0 }
+    var leftCover: CGFloat { isSpread && sidebarInStatusColumn && !columnOnGlass ? screenInsets.trailing : 0 }
+
+    /// The column's controls on glass over pages that reach the screen's edge (`glassColumn`).
+    var columnOnGlass: Bool { Self.glassColumn && sidebarInStatusColumn }
 
     /// The fold from the left page's own leading edge: its width.
     var pageFold: CGFloat { foldX - leftCover }
@@ -168,6 +174,14 @@ extension TodayView {
                 .opacity(typing ? 0 : 1)
                 .animation(.easeOut(duration: 0.15), value: typing)
         }
+        // Over pages that run under the column, the controls get a pane of glass of their own.
+        .background {
+            if columnOnGlass {
+                glassPlace(sizes) { GlassPane() }
+                .opacity(typing ? 0 : 1)
+                .animation(.easeOut(duration: 0.15), value: typing)
+            }
+        }
         .buttonStyle(.plain)
         .frame(width: width)
         .frame(maxHeight: .infinity)
@@ -183,9 +197,23 @@ extension TodayView {
             plusDone(roundDone: true, size: sizes.plus)
                 .padding(.bottom, keyboardUp ? keyboardRise + 14 : screenInsets.bottom)
         }
+        .modifier(ColumnLift(knocks: columnKnocks, still: reduceMotion))
         .animation(.snappy, value: place)
         .ignoresSafeArea(.container, edges: .vertical)
         .ignoresSafeArea(.keyboard)
+    }
+
+    /// Where the glass pane lies: from a little above Today's control to a little below the +.
+    private func glassPlace(_ sizes: (glyph: CGFloat, button: CGFloat, plus: CGFloat, spacing: CGFloat),
+                            @ViewBuilder _ pane: @escaping () -> some View) -> some View {
+        GeometryReader { column in
+            let room: CGFloat = 11
+            let top = (ringSlots[.today]?.minY ?? column.size.height) - room
+            let bottom = column.size.height - screenInsets.bottom + room
+            pane()
+                .frame(width: sizes.button + room * 2, height: max(0, bottom - top))
+                .position(x: column.size.width / 2, y: (top + bottom) / 2)
+        }
     }
 
     /// One of the column's icons, pressable anywhere in its circle.
@@ -267,6 +295,55 @@ private struct QuickAddCard: View {
 
 /// The paper circle the trash used to sit in, behind the control whose page is open. It
 /// slides up or down the column to the next page's control as the page turns.
+/// The pane of glass the column's controls sit on, where the pages run on under them.
+/// The column, nudged by a page: it swells a little, as if the page pushed it up off the
+/// paper, and settles back.
+private struct ColumnLift: ViewModifier {
+    let knocks: Int
+    var still = false
+
+    func body(content: Content) -> some View {
+        if still {
+            content
+        } else {
+            content.keyframeAnimator(initialValue: CGFloat(1), trigger: knocks) { view, scale in
+                // From its foot, so it rises from where it stands.
+                view.scaleEffect(scale, anchor: .bottom)
+            } keyframes: { _ in
+                KeyframeTrack {
+                    CubicKeyframe(1.035, duration: 0.09)
+                    SpringKeyframe(1, duration: 0.35, spring: .init(duration: 0.35, bounce: 0.2))
+                }
+            }
+        }
+    }
+}
+
+private struct GlassPane: View {
+    var body: some View {
+        let shape = Capsule()
+        // On pale paper clear glass all but vanishes, so it's lifted off the page: an ink
+        // tint, a lit rim over a fine dark edge, and a soft shadow underneath.
+        Group {
+            if #available(iOS 26.0, *) {
+                Color.clear.glassEffect(.regular.tint(Theme.ink.opacity(0.08)), in: shape)
+            } else {
+                shape.fill(.regularMaterial)
+                    .overlay { shape.fill(Theme.ink.opacity(0.05)) }
+            }
+        }
+        .overlay {
+            shape.strokeBorder(
+                LinearGradient(colors: [.white.opacity(0.9), .white.opacity(0.25)], startPoint: .top, endPoint: .bottom),
+                lineWidth: 1.2)
+        }
+        .overlay { shape.inset(by: -0.5).stroke(Theme.ink.opacity(0.14), lineWidth: 0.5) }
+        // Not over a fill: the glass has to see the pages that turn under it.
+        .shadow(color: Theme.ink.opacity(0.22), radius: 14, y: 6)
+        .shadow(color: Theme.ink.opacity(0.10), radius: 2, y: 1)
+    }
+}
+
 /// The paper circle round the open page's control.
 private struct RingLook: View {
     let size: CGFloat
