@@ -62,6 +62,9 @@ targets:
     sources:
       - path: FinitoMac
       - path: Shared
+      # The widget's tick action is described in the app too: macOS looks it up in the app.
+      - path: FinitoWidget/TickTaskIntent.swift
+      - path: FinitoWidget/WidgetTasks.swift
     entitlements:
       path: FinitoMac/FinitoMac.entitlements
       properties:

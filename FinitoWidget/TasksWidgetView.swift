@@ -18,6 +18,19 @@ struct TasksWidgetView: View {
     private var hidden: Int { entry.tasks.count - shown.count }
 
     var body: some View {
+        GeometryReader { geo in list(height: geo.size.height) }
+        .animation(.easeInOut(duration: 0.5), value: entry.tasks.map(\.id))
+        // Over the list, not behind it: the rules run on under him and show through around
+        // his outline, and he's set out past the margins to sit in the widget's own corner.
+        .overlay(alignment: .bottomTrailing) {
+            gazza
+                .offset(x: margins.trailing, y: margins.bottom)
+                .allowsHitTesting(false)
+        }
+        .containerBackground(for: .widget) { Theme.paper }
+    }
+
+    private func list(height: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             heading
             if entry.tasks.isEmpty {
@@ -26,7 +39,7 @@ struct TasksWidgetView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(shown.enumerated()), id: \.element.id) { index, task in
                         row(task, isFirst: index == 0, ruled: index < shown.count - 1 || hidden > 0,
-                            textInset: besideGazza(index) ? gazzaWidth - 8 : 0)
+                            textInset: besideGazza(index, height: height) ? gazzaWidth - 8 : 0)
                             // A ticked row fades away; the rest close up.
                             .transition(.asymmetric(insertion: .opacity,
                                                     removal: .opacity.combined(with: .scale(scale: 0.96, anchor: .leading))))
@@ -43,16 +56,7 @@ struct TasksWidgetView: View {
             }
             Spacer(minLength: 0)
         }
-        .animation(.easeInOut(duration: 0.5), value: entry.tasks.map(\.id))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        // Over the list, not behind it: the rules run on under him and show through around
-        // his outline, and he's set out past the margins to sit in the widget's own corner.
-        .overlay(alignment: .bottomTrailing) {
-            gazza
-                .offset(x: margins.trailing, y: margins.bottom)
-                .allowsHitTesting(false)
-        }
-        .containerBackground(for: .widget) { Theme.paper }
     }
 
     // MARK: Gazza
@@ -95,15 +99,17 @@ struct TasksWidgetView: View {
         }
     }
 
-    /// Whether a row reaches down to Gazza, so its title stops short of him. In the medium
-    /// size he's as tall as the list; in the others he stands beside its last lines.
-    private func besideGazza(_ index: Int) -> Bool {
-        let lines = shown.count + (hidden > 0 ? 1 : 0)
-        switch family {
-        case .systemSmall: return index >= lines - 2
-        case .systemLarge: return index >= lines - 4
-        default: return true
-        }
+    private var rowHeight: CGFloat { family == .systemLarge ? 30 : 26 }
+    /// The heading's height with its pencil line, and the gap under it.
+    private var listTop: CGFloat { (isSmall ? 27 : 29.5) + 6 }
+
+    /// Whether a row reaches down as far as Gazza's head, so its title stops short of him.
+    /// Rows higher up keep the full width. `height` is the content's, inside the margins.
+    private func besideGazza(_ index: Int, height: CGFloat) -> Bool {
+        let gazzaHeight = gazzaWidth * 369 / 480 - 4          // the art's shape, less its offset
+        let gazzaTop = height + margins.bottom - gazzaHeight
+        let rowBottom = listTop + CGFloat(index + 1) * rowHeight
+        return rowBottom - 4 > gazzaTop
     }
 
     private var heading: some View {
@@ -148,7 +154,7 @@ struct TasksWidgetView: View {
                 .animation(.spring(duration: 0.4, bounce: 0.55), value: ticked)
                 .frame(width: checkWidth, height: checkWidth)
                     // A larger target than the circle itself.
-                    .frame(width: checkWidth + 8, height: family == .systemLarge ? 30 : 26)
+                    .frame(width: checkWidth + 8, height: rowHeight)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
