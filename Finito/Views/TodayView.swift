@@ -36,6 +36,10 @@ struct TodayView: View {
     @State var openDay: ArchiveDay?
     @State var showAllDays = false
     @State var showTrash = false
+    /// The task whose repeat is being chosen.
+    @State var repeatTarget: RepeatTarget?
+    /// A repeating task was just deleted: ask whether its repeat stops too.
+    @State var stopRepeatAsk: Recurrence?
     /// A new task being typed in the row the + adds at the end of the list.
     @State var drafting = false
     /// Counts the times the + opened a typing row. Each one is a new row, so a quick + after
@@ -137,6 +141,8 @@ struct TodayView: View {
         .overlay { FlightLayer(finisher: finisher, store: store).ignoresSafeArea() }
         .finishing(finisher, store: store, showingToday: showingToday)
         .fullScreenCover(isPresented: $showSettings) { SettingsView() }
+        .sheet(item: $repeatTarget) { RepeatSheet(taskID: $0.id) }
+        .askStopRepeating($stopRepeatAsk, store: store)
         .onChange(of: scenePhase) { _, phase in if phase == .active { store.refreshDay() } }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             store.refreshDay()

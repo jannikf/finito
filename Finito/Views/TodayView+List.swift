@@ -141,6 +141,7 @@ extension TodayView {
 
     /// Swiped away: it falls into the bin.
     func remove(_ task: TaskItem) {
+        askStopRepeatingIfNeeded(task)
         finisher.remove(task, in: store, animation: reduceMotion ? nil : .snappy, flies: !reduceMotion)
     }
 
@@ -222,10 +223,30 @@ extension TodayView {
             handingOver: $handingOver,
             tapeHeld: drag != nil,
             onReturn: { openDraft(after: task.id) },
-            onBackspaceEmpty: { removeCleared(task) }
+            onBackspaceEmpty: { removeCleared(task) },
+            repeats: store.repeatRule(for: task.id) != nil,
+            onRepeat: { openRepeat(for: task) }
         )
         .accessibilityAction(named: "Move to Up Next") {
             if withAnimation(.snappy, { store.moveToTop(task.id) }) { finisher.react(.reordered, in: store) }
         }
     }
+
+    /// The repeat icon while renaming: the rename is saved as the field closes, then the
+    /// picker opens.
+    func openRepeat(for task: TaskItem) {
+        endTyping()
+        repeatTarget = RepeatTarget(id: task.id)
+    }
+
+    /// Deleting a repeating task asks, once it's in the bin, whether its repeat stops too.
+    func askStopRepeatingIfNeeded(_ task: TaskItem) {
+        guard let r = task.recurrenceID, let recurrence = store.recurrence(r) else { return }
+        stopRepeatAsk = recurrence
+    }
+}
+
+/// A task whose repeat is being chosen, for `.sheet(item:)`.
+struct RepeatTarget: Identifiable {
+    let id: UUID
 }

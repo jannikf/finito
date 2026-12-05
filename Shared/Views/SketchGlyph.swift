@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The hand-drawn icons of the sketches, drawn in a unit square.
 enum SketchGlyphKind {
-    case plus, close, back, right, check, settings, pin, pinFilled, grip, sunset
+    case plus, close, back, right, check, settings, pin, pinFilled, grip, sunset, repeats
 }
 
 struct SketchGlyph: View {
@@ -59,6 +59,26 @@ struct SketchGlyph: View {
                 line([(0.96, 0.52), (0.84, 0.54)], 1.3)
             case .grip:
                 for y in [0.28, 0.5, 0.72] as [CGFloat] { dot(0.38, y); dot(0.63, y) }
+            case .repeats:
+                // Two arcs chasing each other round, each with an arrowhead: comes back.
+                let weight: CGFloat = size < 16 ? 1.3 : 1.5
+                for (from, to) in [(200.0, 330.0), (20.0, 150.0)] {
+                    var arc = Path()
+                    arc.addArc(center: CGPoint(x: 0.5 * s, y: 0.5 * s), radius: 0.32 * s,
+                               startAngle: .degrees(from), endAngle: .degrees(to), clockwise: false)
+                    ctx.stroke(arc, with: .color(color), style: StrokeStyle(lineWidth: weight, lineCap: .round))
+                    let tip: CGFloat = to * .pi / 180
+                    let tipX: CGFloat = 0.5 + 0.32 * cos(tip)
+                    let tipY: CGFloat = 0.5 + 0.32 * sin(tip)
+                    // The arrowhead points along the arc, the way it turns.
+                    let along: CGFloat = tip + .pi / 2
+                    for side: CGFloat in [-0.6, 0.6] {
+                        let back: CGFloat = along + .pi + side
+                        let endX: CGFloat = tipX + 0.17 * cos(back)
+                        let endY: CGFloat = tipY + 0.17 * sin(back)
+                        line([(endX, endY), (tipX, tipY)], weight)
+                    }
+                }
             }
         }
         .frame(width: size, height: size)

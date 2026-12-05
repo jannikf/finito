@@ -32,6 +32,10 @@ struct TaskRow: View {
     var onReturn: (() -> Void)? = nil
     /// Backspace once the title has been cleared: the list removes the task.
     var onBackspaceEmpty: (() -> Void)? = nil
+    /// The task comes back on a schedule: a small mark after its title.
+    var repeats = false
+    /// The repeat icon at the end of the rename field: choose how the task repeats.
+    var onRepeat: (() -> Void)? = nil
     private var isEditing: Bool { editingID == task.id }
     private var showsEditor: Bool { isEditing || handingOver.wrappedValue == task.id }
     /// The same as the title, so a renamed task doesn't change size when it's saved.
@@ -56,7 +60,7 @@ struct TaskRow: View {
                 .padding(.leading, RowMetrics.checkCentre - 22)
             VStack(alignment: .leading, spacing: 8) {
                 UpNextLabel()
-                if showsEditor { editor } else { titleText }
+                if showsEditor { editorRow } else { titleText }
             }
             .padding(.leading, 6)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -75,7 +79,7 @@ struct TaskRow: View {
             completeButton(size: 20)
                 .padding(.leading, RowMetrics.checkCentre - 22)
             Group {
-                if showsEditor { editor } else { titleText }
+                if showsEditor { editorRow } else { titleText }
             }
             .padding(.leading, 4)
             .padding(.vertical, 10)
@@ -101,7 +105,7 @@ struct TaskRow: View {
     }
 
     private var titleText: some View {
-        TaskTitleText(title: task.title, isFirst: isFirst, isStruck: isStruck)
+        TaskTitleText(title: task.title, isFirst: isFirst, isStruck: isStruck, repeats: repeats)
             .contentShape(Rectangle())
             .onTapGesture {
                 guard !isStruck else { return }
@@ -110,9 +114,27 @@ struct TaskRow: View {
                 editingID = task.id
                 takeFocus()
             }
-            .accessibilityValue(isFirst ? "Up next" : "")
+            .accessibilityValue([isFirst ? String(localized: "Up next") : nil,
+                                 repeats ? String(localized: "Repeats") : nil].compactMap { $0 }.joined(separator: ", "))
             .accessibilityHint("Tap to edit")
             .accessibilityAddTraits(.isButton)
+    }
+
+    /// The rename field, and after it the repeat icon.
+    private var editorRow: some View {
+        HStack(alignment: .center, spacing: 6) {
+            editor
+            if let onRepeat {
+                Button(action: onRepeat) {
+                    SketchGlyph(kind: .repeats, size: isFirst ? 22 : 19, color: repeats ? Theme.accent : Theme.ink)
+                        .frame(width: 40, height: 40)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(repeats ? "Change how it repeats" : "Repeat")
+                .accessibilityIdentifier("repeatButton")
+            }
+        }
     }
 
     /// The title in a field with a red pencil outline, as in the sketch.

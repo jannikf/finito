@@ -143,6 +143,7 @@ extension TodayView {
             editingID = nil
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            askStopRepeatingIfNeeded(task)
             finisher.remove(task, in: store, animation: reduceMotion ? nil : .snappy)
             if handingOver == task.id { handingOver = nil }
         }

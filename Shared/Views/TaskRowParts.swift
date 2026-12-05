@@ -25,8 +25,21 @@ struct TaskTitleText: View {
     let isFirst: Bool
     let isStruck: Bool
     var strikeWidth: CGFloat = 1.8
+    /// A small repeat mark after the title.
+    var repeats = false
 
     var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
+            text
+            if repeats {
+                SketchGlyph(kind: .repeats, size: isFirst ? 16 : 13, color: Theme.faded)
+                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+                    .accessibilityIdentifier("repeatMark")
+            }
+        }
+    }
+
+    private var text: some View {
         Text(title)
             .font(TaskTitleStyle.font(isFirst: isFirst))
             .foregroundStyle(isStruck ? Theme.faded : Theme.ink)
