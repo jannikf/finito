@@ -1,0 +1,108 @@
+import SwiftUI
+
+/// A page title in bold notebook type, an optional back chevron and a red trailing action,
+/// over a pencil rule.
+struct SketchNavHeader: View {
+    let title: String
+    var subtitle: String? = nil
+    var back: (() -> Void)? = nil
+    /// What the back control says, and its name for VoiceOver: "Back", or where it leads.
+    var backTitle: LocalizedStringKey = "Back"
+    var trailing: (title: String, action: () -> Void)? = nil
+    var inset: CGFloat = 23
+    var inlineTitle = false
+    var showsWordmark = true
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 17) {
+            HStack(spacing: 10) {
+                if let back {
+                    Button(action: back) {
+                        HStack(spacing: 4) {
+                            SketchGlyph(kind: .back, size: 18)
+                            if !inlineTitle { Text(backTitle).font(Theme.text(14, .medium)) }
+                        }
+                        .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(backTitle)
+                }
+                // Next to "‹ Back" the wordmark would read as part of the link.
+                if showsWordmark && back == nil {
+                    Image(decorative: "FinitoWordmark")
+                        .resizable().scaledToFit()
+                        .frame(width: 91, height: 38)
+                        .accessibilityHidden(true)
+                }
+                if inlineTitle {
+                    Rectangle().fill(Theme.rule).frame(width: 1, height: 36)
+                    NotebookTitle(title: title, size: 26)
+                }
+                Spacer(minLength: 8)
+                if let trailing {
+                    Button(trailing.title, action: trailing.action)
+                        .buttonStyle(.plain)
+                        .font(Theme.text(15, .semibold))
+                        .foregroundStyle(Theme.doneText)
+                        .frame(minHeight: 44)
+                }
+            }
+            if !inlineTitle { VStack(alignment: .leading, spacing: 7) {
+                NotebookTitle(title: title, size: 34)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(Theme.text(14, .medium))
+                        .foregroundStyle(Theme.faded)
+                }
+            } }
+        }
+        .foregroundStyle(Theme.ink)
+        .padding(.horizontal, inset)
+        .padding(.bottom, 6)
+    }
+}
+
+/// A small bold section label above a card.
+struct SketchSectionLabel: View {
+    let title: String
+    var body: some View {
+        Text(title)
+            .font(Theme.text(14, .bold))
+            .foregroundStyle(Theme.faded)
+            .padding(.leading, 2)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+// MARK: - Archive rows
+
+/// A finished task: a Limone tick, the title struck through in pencil, and the time.
+struct ArchivedTaskRow: View {
+    let title: String
+    let time: Date
+    var size: CGFloat = 17
+    var showsRule = true
+    var verticalPadding: CGFloat = 10
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 16) {
+                SketchCheck(size: 20, done: true)
+                Text(title)
+                    .font(Theme.text(size, .medium))
+                    .foregroundStyle(Theme.ink)
+                    .strikethrough(true, color: Theme.ink.opacity(0.65))
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Text(time, format: .dateTime.hour().minute())
+                    .font(Theme.text(14))
+                    .foregroundStyle(Theme.faded)
+            }
+            .padding(.vertical, verticalPadding)
+            if showsRule { SketchRule(opacity: 0.55).padding(.leading, 36) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title), done")
+        .accessibilityValue(time.formatted(.dateTime.hour().minute()))
+    }
+}

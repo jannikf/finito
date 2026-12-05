@@ -1,0 +1,121 @@
+import SwiftUI
+
+/// The hand-drawn icons of the sketches, drawn in a unit square.
+enum SketchGlyphKind {
+    case plus, close, back, right, check, settings, pin, pinFilled, grip, sunset
+}
+
+struct SketchGlyph: View {
+    let kind: SketchGlyphKind
+    var size: CGFloat = 22
+    var color: Color = Theme.ink
+
+    var body: some View {
+        Canvas { ctx, canvas in
+            let s = canvas.width
+            func line(_ pts: [(CGFloat, CGFloat)], _ weight: CGFloat = 1.55) {
+                var p = Path()
+                p.addLines(pts.map { CGPoint(x: $0.0 * s, y: $0.1 * s) })
+                ctx.stroke(p, with: .color(color), style: StrokeStyle(lineWidth: weight, lineCap: .round, lineJoin: .round))
+            }
+            func dot(_ a: CGFloat, _ b: CGFloat, _ r: CGFloat = 0.06) {
+                ctx.fill(Path(ellipseIn: CGRect(x: (a - r) * s, y: (b - r) * s, width: 2 * r * s, height: 2 * r * s)), with: .color(color))
+            }
+            switch kind {
+            case .plus:
+                line([(0.19, 0.5), (0.80, 0.49)], 2.1); line([(0.50, 0.18), (0.49, 0.81)], 2.1)
+            case .close:
+                line([(0.22, 0.22), (0.76, 0.76)]); line([(0.77, 0.2), (0.22, 0.78)])
+            case .back:
+                line([(0.62, 0.17), (0.32, 0.5), (0.62, 0.82)])
+            case .right:
+                line([(0.39, 0.17), (0.69, 0.5), (0.39, 0.82)])
+            case .check:
+                line([(0.17, 0.5), (0.39, 0.7), (0.84, 0.25)], 2.35)
+            case .settings:
+                for (row, knob) in [(0.23, 0.34), (0.5, 0.64), (0.77, 0.45)] as [(CGFloat, CGFloat)] {
+                    line([(0.10, row), (0.90, row)], 1.0); dot(knob, row, 0.10)
+                }
+            case .pin, .pinFilled:
+                let outline: [(CGFloat, CGFloat)] = [(0.27, 0.12), (0.73, 0.12), (0.63, 0.25), (0.65, 0.5), (0.79, 0.62),
+                                                      (0.21, 0.62), (0.35, 0.5), (0.37, 0.23), (0.27, 0.12)]
+                if kind == .pinFilled {
+                    var p = Path(); p.addLines(outline.map { CGPoint(x: $0.0 * s, y: $0.1 * s) }); p.closeSubpath()
+                    ctx.fill(p, with: .color(color))
+                }
+                line(outline); line([(0.50, 0.62), (0.49, 0.95)])
+            case .sunset:
+                // Half a sun sitting on the horizon, with short rays: today.
+                var sun = Path()
+                sun.addArc(center: CGPoint(x: 0.5 * s, y: 0.7 * s), radius: 0.24 * s,
+                           startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
+                ctx.stroke(sun, with: .color(color), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                line([(0.06, 0.7), (0.94, 0.7)], 1.5)
+                line([(0.2, 0.85), (0.8, 0.85)], 1.1)
+                line([(0.5, 0.12), (0.5, 0.28)], 1.4)
+                line([(0.17, 0.27), (0.27, 0.37)], 1.4)
+                line([(0.83, 0.27), (0.73, 0.37)], 1.4)
+                line([(0.04, 0.52), (0.16, 0.54)], 1.3)
+                line([(0.96, 0.52), (0.84, 0.54)], 1.3)
+            case .grip:
+                for y in [0.28, 0.5, 0.72] as [CGFloat] { dot(0.38, y); dot(0.63, y) }
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Tick-off circle
+
+/// A finished task's circle as a little sun: the pencilled ring, and short rays around it
+/// that grow out with `rays` (0 to 1). Filled or not is up to whoever draws it.
+struct SketchSun: View, Animatable {
+    var size: CGFloat
+    var rays: CGFloat = 1
+
+    nonisolated var animatableData: CGFloat {
+        get { rays }
+        set { rays = newValue }
+    }
+
+    static let rayColor = Color(red: 0.91, green: 0.6, blue: 0.13)
+
+    var body: some View {
+        ZStack {
+            PencilStroke(shape: Circle(), color: Theme.ink, opacity: 1, width: size > 24 ? 1.6 : 1.4)
+                .frame(width: size, height: size)
+            if rays > 0 {
+                Canvas { ctx, box in
+                    let c = CGPoint(x: box.width / 2, y: box.height / 2)
+                    let inner = size * 0.62
+                    let outer = inner + size * 0.28 * rays
+                    for i in 0..<8 {
+                        let a = Double(i) * .pi / 4 - .pi / 2
+                        var p = Path()
+                        p.move(to: CGPoint(x: c.x + cos(a) * inner, y: c.y + sin(a) * inner))
+                        p.addLine(to: CGPoint(x: c.x + cos(a) * outer, y: c.y + sin(a) * outer))
+                        ctx.stroke(p, with: .color(Self.rayColor.opacity(Double(min(1, rays * 1.5)))),
+                                   style: StrokeStyle(lineWidth: max(1.3, size * 0.075), lineCap: .round))
+                    }
+                }
+                .frame(width: size * 2, height: size * 2)
+                .allowsHitTesting(false)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A small filled sun, as finished tasks fly to today's sun in the header.
+struct SketchFlyingSun: View {
+    var size: CGFloat
+    var body: some View {
+        ZStack {
+            Circle().fill(Theme.butter).frame(width: size, height: size)
+            SketchSun(size: size)
+        }
+        .frame(width: size, height: size)
+    }
+}

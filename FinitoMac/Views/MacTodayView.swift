@@ -1,35 +1,5 @@
 import SwiftUI
 
-/// The panel's root: Today, or one of the pages pushed over it.
-struct PanelRootView: View {
-    @Environment(PanelModel.self) private var model
-
-    var body: some View {
-        ZStack {
-            if let route = model.route {
-                MacSubpage(route: route)
-                    .transition(.move(edge: .trailing))
-            } else {
-                MacTodayView()
-                    .transition(.move(edge: .leading))
-            }
-        }
-        .animation(.snappy(duration: 0.22), value: model.route)
-        .font(Theme.text(14, .regular))
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { SketchPaper() }
-        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 16, bottomLeadingRadius: 16, style: .continuous))
-        .overlay {
-            PencilStroke(shape: UnevenRoundedRectangle(topLeadingRadius: 16, bottomLeadingRadius: 16, style: .continuous),
-                         opacity: 0.77)
-                .padding(1.5)
-        }
-        .onExitCommand {
-            if model.route != nil { model.route = nil } else { model.close() }
-        }
-    }
-}
-
 /// Today in the side panel, laid out after the Finito sketches: the wordmark and controls,
 /// Gazza's portrait behind the Up Next card, the open tasks, and the big + over the corner.
 struct MacTodayView: View {
@@ -563,29 +533,6 @@ struct MacTodayView: View {
     private func complete(_ task: TaskItem) {
         if editingID == task.id { editingID = nil }
         finisher.complete(task, in: store, reduceMotion: reduceMotion)
-    }
-}
-
-/// A hand-drawn toolbar glyph with a hover state.
-struct GlyphButton: View {
-    let kind: SketchGlyphKind
-    var size: CGFloat = 20
-    var active = false
-    let help: String
-    let action: () -> Void
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: action) {
-            SketchGlyph(kind: kind, size: size, color: active ? Theme.accent : Theme.ink)
-                .frame(width: 34, height: 34)
-                .background(hovering ? Theme.rule.opacity(0.45) : .clear, in: SketchShape(radius: 8))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .help(help)
-        .accessibilityLabel(help)
     }
 }
 
