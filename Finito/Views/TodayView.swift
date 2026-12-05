@@ -481,11 +481,11 @@ struct TodayView: View {
                       onRestoreFinished: { if finisher.returningRemoval == task.id { finisher.returningRemoval = nil } },
                       onDelete: { origin in remove(task, paperOrigin: origin) }) {
             taskRow(task, index: index)
-                // Where the task ends, for its ruled line (`RuledLines`). On the task itself:
-                // wrapped around the row's list settings, the list dropped them.
-                .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) {
-                    ruleBook.bottoms[task.id] = $0
-                }
+        }
+        // Measure the stationary slot, not the paper folding inside it. The rule stays
+        // put throughout the toss, then follows the list when the caught task is removed.
+        .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) {
+            ruleBook.bottoms[task.id] = $0
         }
     }
 
