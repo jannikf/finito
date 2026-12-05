@@ -46,7 +46,7 @@ struct TodayView: View {
     /// Today first, completed tasks to its right. Screenshots can start on completed work with
     /// -FinitoShowCompleted.
     private enum Page: Hashable { case today, completed }
-    @State private var page: Page = (ProcessInfo.processInfo.arguments.contains("-FinitoShowCompleted") || ProcessInfo.processInfo.arguments.contains("-FinitoShowTray")) ? .completed : .today
+    @State private var page: Page = ProcessInfo.processInfo.arguments.contains("-FinitoShowCompleted") ? .completed : .today
 
     /// Where the list sits on screen: the lifted slip is drawn over it. Kept out of view
     /// state, so turning the page doesn't redraw Today on every frame.
@@ -517,7 +517,7 @@ struct TodayView: View {
 
     /// Every task swipes the same way: far enough left and it's deleted (`SwipeToDelete`).
     private func swipeableTaskRow(_ task: TaskItem, index: Int) -> some View {
-        SwipeToDelete(enabled: drag == nil && editingID == nil && !drafting, card: index == 0,
+        SwipeToDelete(enabled: drag == nil && editingID == nil && !drafting,
                       onDelete: { remove(task) }) {
             taskRow(task, index: index)
                 // Where the task ends, for its ruled line (`RuledLines`). On the task itself:

@@ -5,7 +5,7 @@ import XCTest
 final class PanelEditingUITests: XCTestCase {
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-FinitoDemo", "-FinitoShowPanel", "-panelPinned", "YES", "-deleteHoldSeconds", "3"]
+        app.launchArguments = ["-FinitoDemo", "-FinitoShowPanel", "-panelPinned", "YES"]
         app.launch()
         return app
     }

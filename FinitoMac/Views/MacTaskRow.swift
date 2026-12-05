@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// A task in the side panel, drawn as in the Finito sketches: the first task on the Up Next
-/// card, the rest as pencil rows. A small eraser appears on hover and removes after a hold.
+/// card, the rest as pencil rows. Delete is in the row's menu.
 struct MacTaskRow: View {
     let task: TaskItem
     let isFirst: Bool
@@ -14,7 +14,7 @@ struct MacTaskRow: View {
     var onDelete: () -> Void
     var onMoveToTop: (() -> Void)?
     var showsDivider = false
-    /// Drawn on the slip being dragged: a grip instead of the trash, and no paper of its own
+    /// Drawn on the slip being dragged: a grip, and no paper of its own
     /// (the slip draws that, so it can stretch between a row and the card).
     var lifted = false
     /// While a task is carried, the rows reorder under the pointer: the tape waits for the
@@ -120,8 +120,8 @@ struct MacTaskRow: View {
         }
     }
 
-    /// The grip while dragged. Tasks are removed by dragging them onto the eraser (the + while
-    /// dragging) or from the menu, so there's no button on the row.
+    /// The grip while dragged. Tasks are deleted from the row's menu, or by clearing the title
+    /// and pressing Backspace, so there's no button on the row.
     private var trailingControl: some View {
         Color.clear
             .frame(width: 29, height: 29)

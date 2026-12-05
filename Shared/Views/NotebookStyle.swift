@@ -398,36 +398,6 @@ struct PencilFlick: Shape {
     }
 }
 
-struct GazzaPortrait: View {
-    let pose: GazzaPose
-
-    var body: some View {
-        Image(decorative: pose.rawValue)
-            .resizable()
-            .scaledToFit()
-            .accessibilityHidden(true)
-            .allowsHitTesting(false)
-    }
-}
-
-/// A portrait crop for the small stage above Up Next; the full pose is used elsewhere.
-struct GazzaBust: View {
-    let pose: GazzaPose
-
-    var body: some View {
-        GeometryReader { geometry in
-            Image(decorative: pose.rawValue)
-                .resizable()
-                .scaledToFit()
-                .frame(width: geometry.size.width * 1.25, height: geometry.size.width * 1.25)
-                .offset(x: -geometry.size.width * 0.125, y: -geometry.size.width * 0.1)
-        }
-        .clipped()
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
-    }
-}
-
 /// Reference-derived illustrations keep the approved pose and silhouette intact.
 struct ReferenceGazza: View {
     let asset: String

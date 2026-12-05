@@ -8,8 +8,6 @@ import UIKit
 /// and the ruled lines stay on the page.
 struct SwipeToDelete<Content: View>: View {
     var enabled: Bool
-    /// The tall Up Next card (kept for callers; it swipes the same way).
-    var card = false
     let onDelete: () -> Void
     @ViewBuilder var content: () -> Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

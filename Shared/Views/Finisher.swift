@@ -5,10 +5,10 @@ import SwiftUI
 @MainActor
 @Observable
 final class Finisher {
-    /// Where each row is, for tiles to fly from, and where the Completed icon is, for them to land.
-    /// Not observed: rows report their frames as they move, and that mustn't redraw anything.
     let gazza = GazzaDirector()
 
+    /// Where each row is, for tiles to fly from, and where the Completed icon is, for them to land.
+    /// Not observed: rows report their frames as they move, and that mustn't redraw anything.
     @ObservationIgnored let frameBook = FrameBook()
     @ObservationIgnored let completedFrame = FrameBox()
     /// Where the bin in Today's corner is, for deleted tasks to fall into.

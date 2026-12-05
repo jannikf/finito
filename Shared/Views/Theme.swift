@@ -33,9 +33,6 @@ enum Theme {
     static func text(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
         .custom(avenirName(weight), size: size, relativeTo: .body)
     }
-    static func title(_ size: CGFloat, weight: Font.Weight = .heavy) -> Font {
-        text(size, weight)
-    }
     static func avenirName(_ weight: Font.Weight) -> String {
         switch weight {
         case .heavy, .black: "AvenirNext-Heavy"
