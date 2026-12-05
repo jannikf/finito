@@ -10,8 +10,11 @@ struct MacSubpage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SketchNavHeader(title: title, subtitle: subtitle, back: goBack, inset: MacPage.inset, inlineTitle: title == "Settings")
+            SketchNavHeader(title: title, subtitle: subtitle, back: goBack, inset: MacPage.inset, inlineTitle: title == "Settings",
+                            showsTitle: !titleScrolls)
                 .padding(.top, 24)
+                // With the title scrolling, the header ends a fade's height under the back row.
+                .padding(.bottom, titleScrolls ? HeaderFade.underWordmark - 6 : 0)
                 .background {
                     // ⌘[ goes back, like the chevron.
                     Button("Back", action: goBack)
@@ -29,10 +32,13 @@ struct MacSubpage: View {
                 case .settings: MacSettingsPage()
                 }
             }
-            .fadesUnderHeader()
+            .fadesUnderHeader(height: titleScrolls ? HeaderFade.underWordmark : HeaderFade.height)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
+
+    /// Completed sets its title in its own content, beside Gazza, as on the iPhone and the Duo.
+    private var titleScrolls: Bool { route == .completedTasks }
 
     private func goBack() {
         switch route {
@@ -76,7 +82,8 @@ private struct CompletedTasksPage: View {
                              model.dayFromAllDays = false
                              model.route = .day(day.day)
                          },
-                         onOpenAllDays: { model.route = .allDays })
+                         onOpenAllDays: { model.route = .allDays },
+                         scrollingTitle: "Completed")
     }
 }
 

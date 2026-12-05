@@ -14,7 +14,7 @@ enum LaunchFlag: String {
     case cleared = "-FinitoCleared"
     /// Leave the sample trash empty.
     case emptyTrash = "-FinitoEmptyTrash"
-    /// iPhone: open on the Completed page.
+    /// iPhone and Mac: open on the Completed page.
     case showCompleted = "-FinitoShowCompleted"
     /// The Undo slip waits to be tapped instead of going away by itself.
     case holdUndo = "-FinitoHoldUndo"
@@ -24,6 +24,10 @@ enum LaunchFlag: String {
     case iconError = "-FinitoIconError"
     /// Mac: open the panel at launch.
     case showPanel = "-FinitoShowPanel"
+    /// Mac, direct-download build: play an update's progress window with a pretend download.
+    case updateProgress = "-FinitoUpdateProgress"
+    /// Mac, direct-download build: greet as if Finito had just been updated.
+    case updated = "-FinitoUpdated"
 }
 
 enum Launch {

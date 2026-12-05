@@ -22,6 +22,8 @@ enum SettingsKey {
     static let autoUpdate = "automaticallyCheckForUpdates"
     static let lastUpdateCheck = "lastUpdateCheck"
     static let skippedUpdateVersion = "skippedUpdateVersion"
+    /// The version an update replaced, kept across the restart so the new one can say so.
+    static let updatedFrom = "updatedFromVersion"
 }
 
 /// What plays as the last open task lands at today's sun: sounds from Gazza's opera house,

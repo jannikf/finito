@@ -88,6 +88,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if Launch.has(.showPanel), let screen = NSScreen.main ?? NSScreen.screens.first {
             panel.show(on: screen, autoHide: !isDemo)
         }
+        #if DIRECT_DISTRIBUTION
+        Updater.shared.previewIfAsked()
+        #endif
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

@@ -14,7 +14,7 @@ final class PanelModel {
         case settings
     }
 
-    var route: Route?
+    var route: Route? = Launch.has(.showCompleted) ? .completedTasks : nil
     /// Where the back button of a past day goes: All days when it was opened from there.
     var dayFromAllDays = false
     var isVisible = false
