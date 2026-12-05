@@ -54,7 +54,7 @@ struct MacSubpage: View {
     private var subtitle: String? {
         switch route {
         case .allDays: nil
-        case .day(let date): store.archiveDay(date).map { "\(date.formatted(.dateTime.day().month(.wide))) · \($0.items.count) completed" }
+        case .day(let date): store.archiveDay(date)?.subtitle
         case .completedTasks, .settings: nil
         }
     }
@@ -65,152 +65,40 @@ private enum MacPage {
     static let inset: CGFloat = 28
 }
 
-// MARK: - Completed tasks
+// MARK: - Completed
 
-/// Completed tasks: the day so far on a card, what's finished and what's still open, and
-/// earlier days underneath.
 private struct CompletedTasksPage: View {
-    @Environment(FinitoStore.self) private var store
     @Environment(PanelModel.self) private var model
 
     var body: some View {
-        let items = store.filedToday
-        ScrollView {
-            if items.isEmpty && store.tasks.isEmpty && store.earlierDays.isEmpty {
-                CompletedEmptyState(compact: true)
-                    .padding(.horizontal, MacPage.inset)
-                    .padding(.bottom, 90)
-                    .containerRelativeFrame(.vertical)
-            } else {
-            VStack(alignment: .leading, spacing: 0) {
-                CompletedOverview(count: items.count, compact: true)
-                if !items.isEmpty {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("Finished")
-                            .font(Theme.text(19, .bold))
-                            .foregroundStyle(Theme.ink)
-                            .accessibilityAddTraits(.isHeader)
-                        ArchivedList(items: items.reversed())
-                    }
-                    .padding(14)
-                    .notebookCard(tilted: false)
-                }
-                if !store.tasks.isEmpty {
-                    SketchSectionLabel(title: "Still open · \(store.tasks.count)")
-                        .padding(.top, 24)
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(store.tasks.enumerated()), id: \.element.id) { index, task in
-                            OpenTaskRow(title: task.title, showsRule: index < store.tasks.count - 1)
-                        }
-                    }
-                    .padding(.top, 12)
-                }
-                if !store.earlierDays.isEmpty {
-                    EarlierSection(days: store.earlierDays, today: store.today, calendar: store.calendar, compact: true,
-                                   openDay: { day in
-                                       model.dayFromAllDays = false
-                                       model.route = .day(day.day)
-                                   },
-                                   openAllDays: { model.route = .allDays })
-                        .padding(.top, 30)
-                }
-            }
-            .padding(.horizontal, MacPage.inset)
-            .padding(.bottom, 28)
-            }
-        }
-        .scrollIndicators(.never)
+        CompletedContent(metrics: .mac(inset: MacPage.inset),
+                         onOpenDay: { day in
+                             model.dayFromAllDays = false
+                             model.route = .day(day.day)
+                         },
+                         onOpenAllDays: { model.route = .allDays })
     }
 }
 
-/// A task still on today's list: an empty circle and its title, over a pencil rule.
-private struct OpenTaskRow: View {
-    let title: String
-    let showsRule: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 15) {
-                SketchCheck(size: 16)
-                Text(title)
-                    .font(Theme.text(15))
-                    .foregroundStyle(Theme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.leading, 4)
-            .padding(.vertical, 8)
-            .frame(minHeight: 28)
-            SketchRule(opacity: showsRule ? 0.47 : 0)
-                .padding(.leading, 35)
-                .padding(.top, 5)
-        }
-        .frame(minHeight: 40, alignment: .top)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), still open")
-    }
-}
-
-/// Finished tasks, newest first, ruled like the sketch's archive rows.
-private struct ArchivedList: View {
-    let items: [FiledItem]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(items) { item in
-                ArchivedTaskRow(title: item.title, time: item.filedAt)
-                    .padding(.leading, 5)
-                    .padding(.bottom, 2)
-            }
-        }
-    }
-}
-
-// MARK: - All days
-
-/// Every earlier day, grouped by month.
 private struct AllDaysPage: View {
-    @Environment(FinitoStore.self) private var store
     @Environment(PanelModel.self) private var model
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 28) {
-                HistoryList(days: store.earlierDays, calendar: store.calendar, rowHeight: 40) { day in
-                    model.dayFromAllDays = true
-                    model.route = .day(day.day)
-                }
-                ReferenceGazza(asset: "GazzaLounging").frame(height: 110)
-            }
-            .padding(.horizontal, MacPage.inset)
-            .padding(.top, 24)
-            .padding(.bottom, 28)
+        AllDaysContent(metrics: .mac(inset: MacPage.inset)) { day in
+            model.dayFromAllDays = true
+            model.route = .day(day.day)
         }
-        .scrollIndicators(.never)
     }
 }
-
-// MARK: - Past day
 
 private struct DayPage: View {
     let date: Date
     @Environment(FinitoStore.self) private var store
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if let day = store.archiveDay(date) {
-                    ArchiveSpot(compact: true)
-                    ArchivedList(items: day.items.reversed())
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .notebookCard(tilted: false)
-                        .overGazza()
-                }
-            }
-            .padding(.horizontal, MacPage.inset)
-            .padding(.bottom, 28)
+        if let day = store.archiveDay(date) {
+            DayContent(day: day, metrics: .mac(inset: MacPage.inset))
         }
-        .scrollIndicators(.never)
     }
 }
 
