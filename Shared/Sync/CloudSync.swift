@@ -127,22 +127,10 @@ final class CloudSync {
             }
             return CKRecord(recordType: type, recordID: recordID)
         }
-        if let task = store.task(id) {
-            let record = base(RecordMapper.taskType)
-            RecordMapper.fill(record, with: task)
-            return record
-        }
-        if let item = store.filedItem(id) {
-            let record = base(RecordMapper.filedType)
-            RecordMapper.fill(record, with: item)
-            return record
-        }
-        if let item = store.trashedItem(id) {
-            let record = base(RecordMapper.trashedType)
-            RecordMapper.fill(record, with: item)
-            return record
-        }
-        return nil
+        guard let item = store.syncedItem(id) else { return nil }
+        let record = base(type(of: item).recordType)
+        item.fill(record)
+        return record
     }
 
     private func persist() {

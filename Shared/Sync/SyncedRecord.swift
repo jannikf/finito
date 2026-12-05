@@ -1,0 +1,72 @@
+import CloudKit
+import Foundation
+
+/// A local item that syncs as a CloudKit record of its own. To sync a new kind of item:
+/// conform it here, list it in `RecordMapper.types`, add a case to `RemoteRecord`, and give
+/// `FinitoStore` a place to keep it (`syncedItem(_:)`, `applyRemote`, the snapshot).
+/// Adding a field to an existing item takes four edits: its `CodingKeys` and `init(from:)`
+/// (Models.swift), and `fill` and `init?(record:id:)` below. Read new fields as optional,
+/// as records written by older versions don't have them.
+protocol SyncedRecord: Sendable {
+    static var recordType: String { get }
+    var id: UUID { get }
+    /// Writes the item's fields into `record` (fresh, or rebuilt from cached system fields).
+    func fill(_ record: CKRecord)
+    /// Reads an item from a record of this type; nil if a field it needs is missing.
+    init?(record: CKRecord, id: UUID)
+    var remote: RemoteRecord { get }
+}
+
+extension TaskItem: SyncedRecord {
+    static let recordType = "Task"
+
+    func fill(_ record: CKRecord) {
+        record["title"] = title as NSString
+        record["createdAt"] = createdAt as NSDate
+        record["sortKey"] = sortKey as NSNumber
+    }
+
+    init?(record: CKRecord, id: UUID) {
+        guard let title = record["title"] as? String, let createdAt = record["createdAt"] as? Date else { return nil }
+        let sortKey = (record["sortKey"] as? NSNumber)?.doubleValue ?? createdAt.timeIntervalSince1970
+        self.init(id: id, title: title, createdAt: createdAt, sortKey: sortKey)
+    }
+
+    var remote: RemoteRecord { .task(self) }
+}
+
+extension FiledItem: SyncedRecord {
+    static let recordType = "Filed"
+
+    func fill(_ record: CKRecord) {
+        record["title"] = title as NSString
+        record["createdAt"] = createdAt as NSDate
+        record["filedAt"] = filedAt as NSDate
+    }
+
+    init?(record: CKRecord, id: UUID) {
+        guard let title = record["title"] as? String, let createdAt = record["createdAt"] as? Date,
+              let filedAt = record["filedAt"] as? Date else { return nil }
+        self.init(id: id, title: title, createdAt: createdAt, filedAt: filedAt)
+    }
+
+    var remote: RemoteRecord { .filed(self) }
+}
+
+extension TrashedItem: SyncedRecord {
+    static let recordType = "Trashed"
+
+    func fill(_ record: CKRecord) {
+        record["title"] = title as NSString
+        record["createdAt"] = createdAt as NSDate
+        record["trashedAt"] = trashedAt as NSDate
+    }
+
+    init?(record: CKRecord, id: UUID) {
+        guard let title = record["title"] as? String, let createdAt = record["createdAt"] as? Date,
+              let trashedAt = record["trashedAt"] as? Date else { return nil }
+        self.init(id: id, title: title, createdAt: createdAt, trashedAt: trashedAt)
+    }
+
+    var remote: RemoteRecord { .trashed(self) }
+}

@@ -212,6 +212,10 @@ final class FinitoStore {
     func task(_ id: UUID) -> TaskItem? { tasks.first { $0.id == id } }
     func filedItem(_ id: UUID) -> FiledItem? { filed.first { $0.id == id } }
     func trashedItem(_ id: UUID) -> TrashedItem? { trashed.first { $0.id == id } }
+    /// The item with this record id, whichever kind it is.
+    func syncedItem(_ id: UUID) -> (any SyncedRecord)? {
+        task(id) ?? filedItem(id) ?? trashedItem(id)
+    }
     var allRecordIDs: [UUID] { tasks.map(\.id) + filed.map(\.id) + trashed.map(\.id) }
 
     /// Applies changes from iCloud. Does not echo them back to sync.
@@ -222,15 +226,15 @@ final class FinitoStore {
         var tasks = self.tasks.filter { !gone.contains($0.id) }
         var filed = self.filed.filter { !gone.contains($0.id) }
         var trashed = self.trashed.filter { !gone.contains($0.id) }
+        func upsert<Item: Identifiable>(_ item: Item, into items: inout [Item]) {
+            if let i = items.firstIndex(where: { $0.id == item.id }) { items[i] = item } else { items.append(item) }
+        }
         for record in saved {
             switch record {
-            case .task(let t):
-                if let i = tasks.firstIndex(where: { $0.id == t.id }) { tasks[i] = t } else { tasks.append(t) }
-            case .filed(let f):
-                // A task that was completed elsewhere: its Filed record replaces it.
-                if let i = filed.firstIndex(where: { $0.id == f.id }) { filed[i] = f } else { filed.append(f) }
-            case .trashed(let t):
-                if let i = trashed.firstIndex(where: { $0.id == t.id }) { trashed[i] = t } else { trashed.append(t) }
+            case .task(let t): upsert(t, into: &tasks)
+            // A task that was completed elsewhere: its Filed record replaces it.
+            case .filed(let f): upsert(f, into: &filed)
+            case .trashed(let t): upsert(t, into: &trashed)
             }
         }
         filed.sort { $0.filedAt < $1.filedAt }
