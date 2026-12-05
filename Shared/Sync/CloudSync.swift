@@ -18,6 +18,7 @@ enum RecordMapper {
         record["title"] = task.title as NSString
         record["createdAt"] = task.createdAt as NSDate
         record["sortKey"] = task.sortKey as NSNumber
+        record["deletedAt"] = task.deletedAt.map { $0 as NSDate }
     }
 
     static func fill(_ record: CKRecord, with item: FiledItem) {
@@ -33,7 +34,7 @@ enum RecordMapper {
         switch record.recordType {
         case taskType:
             let sortKey = (record["sortKey"] as? NSNumber)?.doubleValue ?? createdAt.timeIntervalSince1970
-            return .task(TaskItem(id: id, title: title, createdAt: createdAt, sortKey: sortKey))
+            return .task(TaskItem(id: id, title: title, createdAt: createdAt, sortKey: sortKey, deletedAt: record["deletedAt"] as? Date))
         case filedType:
             guard let filedAt = record["filedAt"] as? Date else { return nil }
             return .filed(FiledItem(id: id, title: title, createdAt: createdAt, filedAt: filedAt))
@@ -176,7 +177,7 @@ final class CloudSync {
             }
             return CKRecord(recordType: type, recordID: recordID)
         }
-        if let task = store.task(id) {
+        if let task = store.task(id) ?? store.deletedTask(id) {
             let record = base(RecordMapper.taskType)
             RecordMapper.fill(record, with: task)
             return record

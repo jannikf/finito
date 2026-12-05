@@ -8,6 +8,7 @@ final class PanelModel {
     enum Route: Equatable {
         /// Completed tasks, with the past week under it.
         case completedTasks
+        case deletedTasks
         /// Every earlier day, by month.
         case allDays
         case day(Date)

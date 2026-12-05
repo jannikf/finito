@@ -8,15 +8,18 @@ struct TaskItem: Codable, Identifiable, Equatable, Sendable {
     /// Position in the list. Tasks are shown in ascending order. A number rather
     /// than an array index so reorders on two devices merge cleanly through iCloud.
     var sortKey: Double
+    /// A recoverable deletion; nil while the task is on Today.
+    var deletedAt: Date?
 
-    init(id: UUID = UUID(), title: String, createdAt: Date, sortKey: Double = 0) {
+    init(id: UUID = UUID(), title: String, createdAt: Date, sortKey: Double = 0, deletedAt: Date? = nil) {
         self.id = id
         self.title = title
         self.createdAt = createdAt
         self.sortKey = sortKey
+        self.deletedAt = deletedAt
     }
 
-    private enum CodingKeys: String, CodingKey { case id, title, createdAt, sortKey }
+    private enum CodingKeys: String, CodingKey { case id, title, createdAt, sortKey, deletedAt }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -25,6 +28,7 @@ struct TaskItem: Codable, Identifiable, Equatable, Sendable {
         createdAt = try c.decode(Date.self, forKey: .createdAt)
         // Files written before sync existed have no sortKey; the store renumbers them.
         sortKey = try c.decodeIfPresent(Double.self, forKey: .sortKey) ?? .nan
+        deletedAt = try c.decodeIfPresent(Date.self, forKey: .deletedAt)
     }
 }
 
@@ -57,6 +61,19 @@ struct ArchiveDay: Identifiable, Hashable, Sendable {
 struct FinitoSnapshot: Codable, Sendable {
     var tasks: [TaskItem]
     var filed: [FiledItem]
+    var deleted: [TaskItem]
+
+    init(tasks: [TaskItem], filed: [FiledItem], deleted: [TaskItem] = []) {
+        self.tasks = tasks; self.filed = filed; self.deleted = deleted
+    }
+
+    private enum CodingKeys: String, CodingKey { case tasks, filed, deleted }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        tasks = try c.decode([TaskItem].self, forKey: .tasks)
+        filed = try c.decode([FiledItem].self, forKey: .filed)
+        deleted = try c.decodeIfPresent([TaskItem].self, forKey: .deleted) ?? []
+    }
 }
 
 /// A local edit that iCloud needs to hear about.

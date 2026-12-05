@@ -51,6 +51,57 @@ final class FinitoStoreTests: XCTestCase {
         XCTAssertEqual(makeStore().tasks.map(\.title), ["C", "A", "B"])
     }
 
+    func testDeletedTasksSurviveRelaunchAndKeepTheirOriginalDetails() {
+        let s = makeStore()
+        let task = s.add("A task with all its details")!
+        clock.addTimeInterval(3600)
+        s.delete(task.id)
+        let loaded = makeStore()
+        XCTAssertTrue(loaded.tasks.isEmpty)
+        XCTAssertTrue(loaded.filed.isEmpty)
+        XCTAssertEqual(loaded.deletedTasks.first?.id, task.id)
+        XCTAssertEqual(loaded.deletedTasks.first?.title, task.title)
+        XCTAssertEqual(loaded.deletedTasks.first?.createdAt, task.createdAt)
+        XCTAssertEqual(loaded.deletedTasks.first?.sortKey, task.sortKey)
+        XCTAssertEqual(loaded.deletedTasks.first?.deletedAt, clock)
+    }
+
+    func testRestoreFromBinReturnsOriginalPositionAndPersists() {
+        let s = makeStore()
+        ["A", "B", "C"].forEach { s.add($0) }
+        let task = s.tasks[1]
+        s.delete(task.id)
+        s.add("D")
+        XCTAssertEqual(s.restoreDeleted(task.id), task)
+        XCTAssertNil(s.restoreDeleted(task.id), "Restoring twice must not duplicate a task")
+        let loaded = makeStore()
+        XCTAssertEqual(loaded.tasks.map(\.title), ["A", "B", "C", "D"])
+        XCTAssertTrue(loaded.deletedTasks.isEmpty)
+        XCTAssertNil(loaded.tasks[1].deletedAt)
+    }
+
+    func testUndoRemovalAlsoClearsTheSavedBinEntry() {
+        let s = makeStore()
+        let task = s.add("Undo me")!
+        s.delete(task.id)
+        s.restore(task)
+        XCTAssertEqual(s.tasks, [task])
+        XCTAssertTrue(s.deletedTasks.isEmpty)
+        XCTAssertTrue(makeStore().deletedTasks.isEmpty)
+    }
+
+    func testBinIsNewestFirstAndRepeatedDeleteDoesNotDuplicate() {
+        let s = makeStore()
+        let a = s.add("A")!, b = s.add("B")!
+        s.delete(a.id)
+        clock.addTimeInterval(60)
+        s.delete(b.id)
+        clock.addTimeInterval(60)
+        s.delete(a.id) // already in the bin
+        XCTAssertEqual(s.deletedTasks.map(\.id), [b.id, a.id])
+        XCTAssertEqual(makeStore().deletedTasks.map(\.id), [b.id, a.id])
+    }
+
     func testRenameAndDelete() {
         let store = makeStore()
         let a = store.add("Cal Mom")!

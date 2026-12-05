@@ -16,7 +16,45 @@ final class SyncTests: XCTestCase {
         s.undo(r)
         s.delete(a.id)
         XCTAssertEqual(log, [.save(a.id), .save(a.id), .delete(a.id), .save(r.filedID),
-                             .delete(r.filedID), .save(a.id), .delete(a.id)])
+                             .delete(r.filedID), .save(a.id), .save(a.id)])
+    }
+
+    func testRemoteDeletionAndRestorationMoveBetweenTodayAndBin() {
+        let s = store()
+        let task = s.add("Rescue me")!
+        var deleted = task
+        deleted.deletedAt = .now
+        var echoed = false
+        s.onLocalChange = { _ in echoed = true }
+        s.applyRemote(saved: [.task(deleted)], deleted: [])
+        XCTAssertTrue(s.tasks.isEmpty)
+        XCTAssertEqual(s.deletedTasks, [deleted])
+        XCTAssertTrue(s.allRecordIDs.contains(task.id))
+        s.applyRemote(saved: [.task(task)], deleted: [])
+        XCTAssertEqual(s.tasks, [task])
+        XCTAssertTrue(s.deletedTasks.isEmpty)
+        XCTAssertFalse(echoed)
+    }
+
+    func testTrashRecordKeepsIdentityAndClearsDeletionDateOnRestore() {
+        var task = TaskItem(title: "Rescue me", createdAt: Date(timeIntervalSince1970: 1000), sortKey: 3)
+        task.deletedAt = Date(timeIntervalSince1970: 2000)
+        let record = CKRecord(recordType: RecordMapper.taskType, recordID: RecordMapper.recordID(task.id))
+        RecordMapper.fill(record, with: task)
+        XCTAssertEqual(RecordMapper.parse(record), .task(task))
+        task.deletedAt = nil
+        RecordMapper.fill(record, with: task)
+        XCTAssertNil(record["deletedAt"])
+        XCTAssertEqual(RecordMapper.parse(record), .task(task))
+    }
+
+    func testRemoteHardDeletionAlsoRemovesTrashedRecord() {
+        let s = store()
+        let task = s.add("Gone")!
+        s.delete(task.id)
+        s.applyRemote(saved: [], deleted: [task.id])
+        XCTAssertTrue(s.deletedTasks.isEmpty)
+        XCTAssertFalse(s.allRecordIDs.contains(task.id))
     }
 
     func testMoveOnlyRekeysTheMovedTask() {

@@ -24,6 +24,7 @@ struct MacSubpage: View {
             Group {
                 switch route {
                 case .completedTasks: CompletedTasksPage()
+                case .deletedTasks: DeletedTasksContent(compact: true)
                 case .allDays: AllDaysPage()
                 case .day(let date): DayPage(date: date)
                 case .settings: MacSettingsPage()
@@ -38,13 +39,14 @@ struct MacSubpage: View {
         switch route {
         case .day: model.route = model.dayFromAllDays ? .allDays : .completedTasks
         case .allDays: model.route = .completedTasks
-        case .completedTasks, .settings: model.route = nil
+        case .completedTasks, .deletedTasks, .settings: model.route = nil
         }
     }
 
     private var title: String {
         switch route {
         case .completedTasks: "Completed"
+        case .deletedTasks: "Deleted tasks"
         case .allDays: "All days"
         case .day(let date): date.formatted(.dateTime.weekday(.wide))
         case .settings: "Settings"
@@ -55,7 +57,7 @@ struct MacSubpage: View {
         switch route {
         case .allDays: nil
         case .day(let date): store.archiveDay(date).map { "\(date.formatted(.dateTime.day().month(.wide))) · \($0.items.count) completed" }
-        case .completedTasks, .settings: nil
+        case .completedTasks, .deletedTasks, .settings: nil
         }
     }
 }

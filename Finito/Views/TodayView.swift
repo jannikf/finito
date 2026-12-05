@@ -27,6 +27,7 @@ struct TodayView: View {
     @State private var listHandle = ListHandle()
     @State private var lastAddedID: UUID?
 
+    @State private var showDeleted = ProcessInfo.processInfo.arguments.contains("-FinitoShowDeleted")
     @State private var showSettings = false
     /// A past day opened from completed tasks.
     @State private var openDay: ArchiveDay?
@@ -76,7 +77,7 @@ struct TodayView: View {
     @State private var screenInsets = EdgeInsets()
 
     private var showingToday: Bool {
-        scenePhase == .active && page == .today && !showSettings && openDay == nil && !showAllDays
+        scenePhase == .active && page == .today && !showSettings && openDay == nil && !showAllDays && !showDeleted
     }
 
     /// A live local reaction, or a quiet pose for the current workload.
@@ -125,8 +126,10 @@ struct TodayView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $openDay) { ArchiveDayView(day: $0) }
             .navigationDestination(isPresented: $showAllDays) { AllDaysView() }
+            .navigationDestination(isPresented: $showDeleted) { DeletedTasksView() }
         }
         .onChange(of: page) { _, _ in revealedTask = nil }
+        .onChange(of: showDeleted) { _, shown in if shown { revealedTask = nil } }
         .onChange(of: showSettings) { _, shown in if shown { revealedTask = nil } }
         .task(id: finisher.gazza.revision) {
             try? await Task.sleep(for: .seconds(8))
@@ -196,7 +199,14 @@ struct TodayView: View {
                 withAnimation(.snappy) { page = .completed }
             }
             .frame(width: 44, height: 44)
-            .padding(.trailing, 14)
+            .padding(.trailing, 5)
+            Button { showDeleted = true } label: {
+                DeletedTasksIcon(isEmpty: store.deletedTasks.isEmpty)
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel(store.deletedTasks.isEmpty ? "Deleted tasks, empty" : "Deleted tasks, \(store.deletedTasks.count) saved")
+            .accessibilityIdentifier("deletedTasksButton")
+            .padding(.trailing, 5)
             Button { showSettings = true } label: {
                 SketchGlyph(kind: .settings, size: 22).frame(width: 44, height: 44)
             }

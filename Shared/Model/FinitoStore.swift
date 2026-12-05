@@ -53,6 +53,8 @@ struct FinitoPersistence: Sendable {
 final class FinitoStore {
     /// Open tasks, in the order the user wants to do them.
     private(set) var tasks: [TaskItem]
+    /// Recoverable deletions, newest first. Kept until explicitly restored.
+    private(set) var deletedTasks: [TaskItem]
     /// Every completed task, oldest first.
     private(set) var filed: [FiledItem] { didSet { indexHistory() } }
     /// The day the app considers "today". Refreshed on foreground and at midnight.
@@ -80,6 +82,7 @@ final class FinitoStore {
         self.calendar = calendar
         let snapshot = persistence?.load() ?? FinitoSnapshot(tasks: [], filed: [])
         self.tasks = snapshot.tasks
+        self.deletedTasks = snapshot.deleted.sorted { ($0.deletedAt ?? $0.createdAt) > ($1.deletedAt ?? $1.createdAt) }
         self.filed = snapshot.filed
         self.today = calendar.startOfDay(for: now())
         if tasks.contains(where: { $0.sortKey.isNaN }) {
@@ -139,15 +142,30 @@ final class FinitoStore {
     /// Puts a removed task back; its sortKey returns it to where it was.
     func restore(_ task: TaskItem) {
         guard !tasks.contains(where: { $0.id == task.id }) else { return }
+        var task = task
+        task.deletedAt = nil
+        deletedTasks.removeAll { $0.id == task.id }
         tasks.append(task)
         sortTasks()
         commit([.save(task.id)])
     }
 
     func delete(_ id: UUID) {
-        guard tasks.contains(where: { $0.id == id }) else { return }
-        tasks.removeAll { $0.id == id }
-        commit([.delete(id)])
+        guard let index = tasks.firstIndex(where: { $0.id == id }) else { return }
+        var task = tasks.remove(at: index)
+        task.deletedAt = now()
+        deletedTasks.removeAll { $0.id == id }
+        deletedTasks.insert(task, at: 0)
+        // Keep the same CloudKit task record, with its deletion date, so other devices
+        // can restore it too. Completing a task still uses a separate Filed record.
+        commit([.save(id)])
+    }
+
+    @discardableResult
+    func restoreDeleted(_ id: UUID) -> TaskItem? {
+        guard let task = deletedTasks.first(where: { $0.id == id }) else { return nil }
+        restore(task)
+        return self.task(id)
     }
 
     func move(fromOffsets source: IndexSet, toOffset destination: Int) {
@@ -205,7 +223,8 @@ final class FinitoStore {
 
     func task(_ id: UUID) -> TaskItem? { tasks.first { $0.id == id } }
     func filedItem(_ id: UUID) -> FiledItem? { filed.first { $0.id == id } }
-    var allRecordIDs: [UUID] { tasks.map(\.id) + filed.map(\.id) }
+    func deletedTask(_ id: UUID) -> TaskItem? { deletedTasks.first { $0.id == id } }
+    var allRecordIDs: [UUID] { tasks.map(\.id) + filed.map(\.id) + deletedTasks.map(\.id) }
 
     /// Applies changes from iCloud. Does not echo them back to sync.
     func applyRemote(saved: [RemoteRecord], deleted: [UUID]) {
@@ -214,10 +233,13 @@ final class FinitoStore {
         // Worked on copies and assigned once, so the history is regrouped once per batch.
         var tasks = self.tasks.filter { !gone.contains($0.id) }
         var filed = self.filed.filter { !gone.contains($0.id) }
+        var deletedTasks = self.deletedTasks.filter { !gone.contains($0.id) }
         for record in saved {
             switch record {
             case .task(let t):
-                if let i = tasks.firstIndex(where: { $0.id == t.id }) { tasks[i] = t } else { tasks.append(t) }
+                tasks.removeAll { $0.id == t.id }
+                deletedTasks.removeAll { $0.id == t.id }
+                if t.deletedAt != nil { deletedTasks.append(t) } else { tasks.append(t) }
             case .filed(let f):
                 // A task that was completed elsewhere: its Filed record replaces it.
                 if let i = filed.firstIndex(where: { $0.id == f.id }) { filed[i] = f } else { filed.append(f) }
@@ -226,6 +248,7 @@ final class FinitoStore {
         filed.sort { $0.filedAt < $1.filedAt }
         self.tasks = tasks
         self.filed = filed
+        self.deletedTasks = deletedTasks.sorted { ($0.deletedAt ?? $0.createdAt) > ($1.deletedAt ?? $1.createdAt) }
         sortTasks()
         save()
     }
@@ -266,7 +289,7 @@ final class FinitoStore {
     }
 
     private func save() {
-        persistence?.save(FinitoSnapshot(tasks: tasks, filed: filed))
+        persistence?.save(FinitoSnapshot(tasks: tasks, filed: filed, deleted: deletedTasks))
     }
 
     /// Demo content for screenshots; never written to disk.
@@ -305,6 +328,19 @@ final class FinitoStore {
                 let at = min(cal.date(bySettingHour: 9 + i * 2, minute: 15, second: 0, of: day)!, now)
                 return FiledItem(id: UUID(), title: title, createdAt: at, filedAt: at)
             }
+        }
+        if arguments.contains("-FinitoDeletedDemo") {
+            store.deletedTasks = [
+                "Book a table for Friday", "Pick up a parcel",
+                "Call the dentist to move next week’s appointment to a morning slot"
+            ].enumerated().map { index, title in
+                TaskItem(title: title, createdAt: now, sortKey: Double(index) + 10,
+                         deletedAt: now.addingTimeInterval(-Double(index) * 86400))
+            }
+        }
+        if arguments.contains("-FinitoEmptyToday") {
+            store.tasks = []
+            store.filed = []
         }
         return store
     }

@@ -146,6 +146,14 @@ struct MacTodayView: View {
                     model.route = .completedTasks
                 }
                     .help("Completed tasks and previous days")
+                Button { model.route = .deletedTasks } label: {
+                    DeletedTasksIcon(isEmpty: store.deletedTasks.isEmpty)
+                        .frame(width: 32, height: 34)
+                }
+                .buttonStyle(.plain)
+                .help("Deleted tasks")
+                .accessibilityLabel("Deleted tasks")
+                .accessibilityIdentifier("deletedTasksButton")
                 GlyphButton(kind: .settings, size: 22, help: "Settings") { model.route = .settings }
             }
         }
