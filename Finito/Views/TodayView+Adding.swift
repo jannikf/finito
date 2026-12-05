@@ -1,0 +1,168 @@
+import SwiftUI
+import UIKit
+
+// The empty and cleared states, adding tasks with the + and Return, Backspace between
+// tasks, and finishing.
+
+extension TodayView {
+    func emptyWorkbench(_ size: CGSize) -> some View {
+        WorkbenchState(cleared: false, completedCount: 0, reaction: reaction) {
+            withAnimation(.snappy) { page = .completed }
+        }
+    }
+
+    func cleared(_ size: CGSize) -> some View {
+        WorkbenchState(cleared: true, completedCount: store.filedToday.count, reaction: reaction) {
+            withAnimation(.snappy) { page = .completed }
+        }
+    }
+
+    // MARK: Adding
+
+    /// The row the + adds at the end of the list: an empty task waiting for its title. Return
+    /// keeps it for the next one; leaving it empty takes it away again. In an empty list the
+    /// first task will be Up Next, so the row is the Up Next card, with Gazza perched on it.
+    /// It stays the same view either way, so the field keeps the keyboard when the card's
+    /// task is added and the row below takes over.
+    var draftRow: some View {
+        let card = store.tasks.isEmpty
+        return HStack(spacing: 0) {
+            SketchCheck(size: card ? 30 : 20)
+                .opacity(0.4)
+                .frame(width: 44, height: 44)
+                .padding(.leading, RowMetrics.checkCentre - 22)
+            VStack(alignment: .leading, spacing: 8) {
+                if card { UpNextLabel() }
+                draftField(card: card)
+            }
+            .padding(.leading, card ? 6 : 4)
+        }
+        .padding(.trailing, card ? 18 : 0)
+        // As the Up Next card pads its task, so the words stay put as the task is saved.
+        .padding(.top, card ? 17 : 0)
+        .padding(.bottom, card ? 22 : 0)
+        .frame(minHeight: card ? 102 : 45)
+        .notebookCard(shown: card, tapeRoll: card ? TapeRoll.draft : nil)
+        .transition(.opacity)
+    }
+
+    func draftField(card: Bool) -> some View {
+        let size: CGFloat = card ? 24 : 17
+        // Scaled like Theme.text, so the words don't change size when the row becomes a task.
+        let base = UIFont(name: Theme.avenirName(card ? .semibold : .medium), size: size) ?? .systemFont(ofSize: size)
+        let font = UIFontMetrics(forTextStyle: .body).scaledFont(for: base)
+        return AddTaskField(placeholder: "New task", font: font,
+                            onClose: { committed in endDraft(animated: !committed) },
+                            onBackspaceEmpty: editTaskAboveDraft) { title in
+            // The typed row becomes the task where it stands, and a fresh empty row takes
+            // its place underneath: no animation, so nothing seems to slide or fade.
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) {
+                if let task = store.add(title, after: draftAfter) {
+                    // Added under a task: the next one goes under this one.
+                    if draftAfter != nil { draftAfter = task.id }
+                    lastAddedID = task.id
+                    finisher.react(.added, in: store)
+                }
+            }
+        }
+        .frame(minHeight: 30)
+    }
+
+    /// Typing began or ended. Done waits for the keyboard (`keyboardDidShowNotification`)
+    /// unless it is already up, as when Return opens the next row; with no on-screen keyboard
+    /// (a hardware one) it comes a moment later anyway.
+    func showDone(_ typing: Bool) {
+        guard typing else { doneShown = false; return }
+        if keyboardHeight > 0 { doneShown = true; return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+            if (drafting || editingID != nil) && keyboardHeight == 0 { doneShown = true }
+        }
+    }
+
+    func startDraft() {
+        if hapticsOn { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+        // Room for the keyboard before it comes. Made only once it had risen, the room
+        // reached the list after the lift had begun, and the list snapped back to the top.
+        if keyboardHeight == 0 {
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) { listRoom = max(listRoom, Self.doneRoom + lastKeyboardHeight) }
+        }
+        draftNumber += 1
+        withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8)) {
+            drafting = true
+        }
+        finisher.react(.drafting, in: store)
+    }
+
+    /// Takes the typing row away. When its text has just become a task, it goes at once:
+    /// the task stands where the row was, and fading the row would look like the task leaving.
+    func endDraft(animated: Bool = true, keepsReaction: Bool = false) {
+        guard drafting else { return }
+        var transaction = Transaction(animation: animated && !reduceMotion ? .snappy : nil)
+        transaction.disablesAnimations = !animated
+        withTransaction(transaction) {
+            drafting = false
+            draftAfter = nil
+        }
+        // No on-screen keyboard came (a hardware one): the room made for it goes again.
+        if keyboardHeight == 0 { settleList() }
+        // Nothing was added after all: Gazza's "more?!" has nothing left to be about.
+        // Not when the list emptied by finishing: his applause stays.
+        if store.tasks.isEmpty && !keepsReaction && !finishingLast.on { finisher.gazza.settle() }
+    }
+
+    /// Return while renaming a task: a new task row opens right under it, as a new line does
+    /// in a note. The rename field keeps the keyboard until the new row takes it.
+    func openDraft(after id: UUID) {
+        guard !drafting else { return }
+        draftAfter = id
+        startDraft()
+    }
+
+    /// Backspace on the empty typing row: back to the task above it, to carry on with that
+    /// one. The row closes itself as its field hands over the keyboard.
+    func editTaskAboveDraft() {
+        guard let target = draftAfter ?? displayedTasks.last?.id else { return }
+        editingID = target
+        focusedTask = target
+    }
+
+    /// Backspace on a task whose title has been cleared: it goes, and the task above (or,
+    /// for the first, the one below) takes the keyboard, as an empty line does in a note.
+    func removeCleared(_ task: TaskItem) {
+        guard store.task(task.id) != nil else { return }
+        if let target = store.neighbour(ofRemoved: task.id) {
+            // The emptied field stays until the other one has the keyboard, so it never drops.
+            handingOver = task.id
+            editingID = target
+            focusedTask = target
+        } else {
+            editingID = nil
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            finisher.remove(task, in: store, animation: reduceMotion ? nil : .snappy)
+            if handingOver == task.id { handingOver = nil }
+        }
+    }
+
+    /// Done: puts the keyboard away. A renamed task keeps its new title; a task being added
+    /// keeps what's typed and its row closes, as tapping away does.
+    func endTyping() {
+        // Only this window's: another scene's typing is left alone.
+        if let window = listHandle.list?.window {
+            window.endEditing(true)
+        } else {
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        }
+    }
+
+    // MARK: Finishing
+
+    func complete(_ task: TaskItem) {
+        if editingID == task.id { editingID = nil }
+        finisher.complete(task, in: store, reduceMotion: reduceMotion)
+    }
+}
