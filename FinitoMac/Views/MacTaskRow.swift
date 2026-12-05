@@ -122,13 +122,19 @@ struct MacTaskRow: View {
         }
     }
 
-    /// The grip while dragged. Tasks are deleted from the row's menu, or by clearing the title
-    /// and pressing Backspace, so there's no button on the row.
+    /// The grip while dragged; otherwise a trash button that shows while the pointer is over
+    /// the row, so a task can go without the right-click menu. The slot is always there, so
+    /// the title never shifts.
     private var trailingControl: some View {
         Color.clear
             .frame(width: 29, height: 29)
             .overlay {
-                if lifted { LiftedGrip() }
+                if lifted {
+                    LiftedGrip()
+                } else if hovering && !isEditing && !isStruck {
+                    RowTrashButton(action: onDelete)
+                        .transition(.opacity)
+                }
             }
     }
 
@@ -200,4 +206,25 @@ private struct TextPointer: ViewModifier {
 extension View {
     /// Shows the text (I-beam) pointer while hovering, to signal the text can be edited.
     func textPointer(_ enabled: Bool) -> some View { modifier(TextPointer(enabled: enabled)) }
+}
+
+/// The row's delete button: a faded bin that turns red under the pointer.
+private struct RowTrashButton: View {
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "trash")
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(hovering ? Theme.accent : Theme.faded)
+                .frame(width: 29, height: 29)
+                .background(hovering ? Theme.rule.opacity(0.45) : .clear, in: SketchShape(radius: 7))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help("Delete")
+        .accessibilityLabel("Delete")
+    }
 }
