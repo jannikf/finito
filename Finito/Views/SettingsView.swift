@@ -17,7 +17,6 @@ struct SettingsView: View {
     @State private var showIconPicker = false
     @State private var iconError: String?
 
-    private static let alternateIcon = "FinitoAlternate"
 
     /// The fold, on the Duo opened up: the sections spread over both pages, none across it.
     var foldX: CGFloat? = nil
@@ -197,7 +196,7 @@ struct SettingsView: View {
                     Button {
                         withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { showIconPicker = true }
                     } label: {
-                        linkRow("App icon", detail: iconName == Self.alternateIcon ? "Mozzarella" : "Pomodoro")
+                        linkRow("App icon", detail: String(localized: AppIconChoice.all.first { $0.iconName == iconName }?.title ?? "Pomodoro"))
                     }
                     .buttonStyle(.plain)
                     .disabled(iconIsChanging)
@@ -312,7 +311,26 @@ private struct SketchScrim: View {
     }
 }
 
-/// The bottom sheet with the two app icons (i16).
+/// The icon name is also its stable identity in the picker; nil restores the primary icon.
+private struct AppIconChoice: Identifiable {
+    let id: String
+    let title: LocalizedStringResource
+    let preview: String
+    var iconName: String? { id == "AppIcon" ? nil : id }
+
+    static let all: [AppIconChoice] = [
+        .init(id: "AppIcon", title: "Pomodoro", preview: "IconPreviewPomodoro"),
+        .init(id: "FinitoAlternate", title: "Mozzarella", preview: "IconPreviewMozzarella"),
+        .init(id: "FinitoDiva", title: "Diva", preview: "IconPreviewDiva"),
+        .init(id: "FinitoTomato", title: "Tomato", preview: "IconPreviewTomato"),
+        .init(id: "FinitoRoyal", title: "Royalty", preview: "IconPreviewRoyal"),
+        .init(id: "FinitoEspresso", title: "Espresso", preview: "IconPreviewEspresso"),
+        .init(id: "FinitoCurtain", title: "Curtain Call", preview: "IconPreviewCurtain"),
+        .init(id: "FinitoMasterpiece", title: "Masterpiece", preview: "IconPreviewMasterpiece"),
+    ]
+}
+
+/// Scrollable choices keep the header and confirmation within reach on smaller screens.
 private struct IconPickerSheet: View {
     let current: String?
     let close: () -> Void
@@ -343,13 +361,18 @@ private struct IconPickerSheet: View {
                 .padding(.leading, 18)
                 .padding(.trailing, 28)
                 .padding(.top, 25)
-                HStack(spacing: 13) {
-                    cell("Pomodoro", image: "IconPreviewPomodoro", value: nil)
-                    cell("Mozzarella", image: "IconPreviewMozzarella", value: "FinitoAlternate")
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
+                        ForEach(AppIconChoice.all) { choice in
+                            cell(choice.title, image: choice.preview, value: choice.iconName)
+                        }
+                    }
+                    .padding(.horizontal, 19)
+                    .padding(.vertical, 8)
                 }
-                .padding(.leading, 19)
-                .padding(.trailing, 18)
-                .padding(.top, 27)
+                .frame(maxHeight: 430)
+                .padding(.top, 19)
+                .accessibilityIdentifier("appIconChoices")
                 Button("Done") { choose(pick) }
                     .buttonStyle(SketchButtonStyle(primary: true, height: 43))
                     .padding(.horizontal, 17)
@@ -365,7 +388,7 @@ private struct IconPickerSheet: View {
         .accessibilityAddTraits(.isModal)
     }
 
-    private func cell(_ name: LocalizedStringKey, image: String, value: String?) -> some View {
+    private func cell(_ name: LocalizedStringResource, image: String, value: String?) -> some View {
         let selected = pick == value
         return Button { pick = value } label: {
             VStack(spacing: 10) {

@@ -296,6 +296,29 @@ final class FinitoUITests: XCTestCase {
         XCTAssertTrue(app.buttons["addTaskButton"].waitForExistence(timeout: 2))
     }
 
+    func testAllGazzaIconOptions() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FinitoDemo"]
+        app.launch()
+        app.buttons["Settings"].tap()
+        app.buttons["appIconRow"].tap()
+        let choices = app.scrollViews["appIconChoices"]
+        XCTAssertTrue(choices.waitForExistence(timeout: 3))
+        for name in ["Diva", "Tomato", "Royalty", "Espresso", "Curtain Call", "Masterpiece"] {
+            let option = app.buttons[name]
+            for _ in 0..<4 {
+                if option.isHittable { break }
+                choices.swipeUp()
+            }
+            XCTAssertTrue(option.isHittable, "Icon option should be reachable: \(name)")
+            option.tap()
+            XCTAssertTrue(option.isSelected)
+        }
+        shot(app, "gazza-icon-options")
+        app.buttons["closeIconPicker"].tap()
+        XCTAssertTrue(app.buttons["appIconRow"].isHittable)
+    }
+
     /// A failed icon change shows the sketch alert, and OK dismisses it.
     func testIconErrorAlert() {
         let app = XCUIApplication()
