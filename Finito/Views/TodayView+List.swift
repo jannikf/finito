@@ -5,7 +5,7 @@ import UIKit
 // and the typing row among them.
 
 extension TodayView {
-    func taskList(_ size: CGSize) -> some View {
+    func taskList() -> some View {
         ScrollViewReader { proxy in
             List {
                 TodayOverture(reaction: reaction, openCount: store.tasks.count)

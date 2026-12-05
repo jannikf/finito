@@ -3,44 +3,44 @@ import SwiftUI
 /// Today in the side panel, laid out after the Finito sketches: the wordmark and controls,
 /// Gazza's portrait behind the Up Next card, the open tasks, and the big + over the corner.
 struct MacTodayView: View {
-    @Environment(FinitoStore.self) private var store
-    @Environment(PanelModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(FinitoStore.self) var store
+    @Environment(PanelModel.self) var model
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
 
-    @State private var finisher = Finisher()
-    @State private var editingID: UUID?
-    @State private var lastAddedID: UUID?
-    @State private var rowFrames: [UUID: CGRect] = [:]
-    @State private var drag: RowDrag?
+    @State var finisher = Finisher()
+    @State var editingID: UUID?
+    @State var lastAddedID: UUID?
+    @State var rowFrames: [UUID: CGRect] = [:]
+    @State var drag: RowDrag?
     /// True while the pointer holds a drag, false again however it ends.
-    @GestureState private var reordering = false
+    @GestureState var reordering = false
     /// Where the rows' stack sits in the panel, to find the row a drag starts on.
-    @State private var stackOrigin: CGPoint = .zero
-    @State private var draft = ""
+    @State var stackOrigin: CGPoint = .zero
+    @State var draft = ""
     /// A new task being typed in the row the + adds at the end of the list.
-    @State private var drafting = false
+    @State var drafting = false
     /// The task the typing row sits under, after Return in a rename; nil for the end.
-    @State private var draftAfter: UUID?
-    @FocusState private var addFocused: Bool
+    @State var draftAfter: UUID?
+    @FocusState var addFocused: Bool
     /// Watches for Backspace while the typing row has focus: the text field takes the key
     /// before SwiftUI's key handlers would see it.
-    @State private var backspaceWatch = MonitorBox()
+    @State var backspaceWatch = MonitorBox()
 
-    private let inset: CGFloat = 28
+    let inset: CGFloat = 28
 
-    private var showingToday: Bool { model.isVisible && model.route == nil }
+    var showingToday: Bool { model.isVisible && model.route == nil }
 
     /// A live local reaction, or a quiet pose for the current workload.
-    private var reaction: GazzaReaction {
+    var reaction: GazzaReaction {
         finisher.reaction(in: store, drafting: drafting)
     }
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            GeometryReader { geometry in
-                content(in: geometry.size)
+            GeometryReader { _ in
+                content()
             }
             .overlay(alignment: .top) {
                 UndoSlip(finisher: finisher, store: store, inset: inset, hidden: drafting)
@@ -85,13 +85,13 @@ struct MacTodayView: View {
         .onChange(of: editingID) { _, _ in updateHold() }
     }
 
-    private func updateHold() {
+    func updateHold() {
         model.holdOpen = !draft.trimmingCharacters(in: .whitespaces).isEmpty || editingID != nil
     }
 
     // MARK: Header
 
-    private var header: some View {
+    var header: some View {
         @Bindable var model = model
         return HStack(alignment: .center, spacing: 0) {
             Image(decorative: "FinitoWordmark")
@@ -122,25 +122,25 @@ struct MacTodayView: View {
     // MARK: Content
 
     @ViewBuilder
-    private func content(in size: CGSize) -> some View {
+    func content() -> some View {
         if store.tasks.isEmpty && !drafting {
             Group {
                 if finisher.flights.isEmpty {
-                    if finisher.isCleared(store) { cleared(size) } else { emptyWorkbench(size) }
+                    if finisher.isCleared(store) { cleared() } else { emptyWorkbench() }
                 } else {
                     Color.clear
                 }
             }
             .transition(TodaySwap.swap)
         } else {
-            taskList(size)
+            taskList()
                 .transition(TodaySwap.swap)
         }
     }
 
-    private nonisolated static let scrollSpace = "taskScroll"
+    nonisolated static let scrollSpace = "taskScroll"
 
-    private func taskList(_ size: CGSize) -> some View {
+    func taskList() -> some View {
         // A plain stack rather than List: List is an NSTableView that grabs focus on
         // every click, which closed the rename field as soon as it opened.
         ScrollViewReader { proxy in
@@ -151,7 +151,7 @@ struct MacTodayView: View {
                         // The opaque note covers the portrait’s cropped lower edge.
                         .padding(.bottom, -6)
                         .zIndex(0)
-                    rows(width: size.width)
+                    rows()
                         .zIndex(1)
                         .swapVeiled()
                         .padding(.horizontal, inset)
@@ -186,9 +186,9 @@ struct MacTodayView: View {
 
     /// Where the typing row goes among the tasks: under the one Return was pressed in,
     /// or at the end.
-    private var draftSplit: Int { TodayOrder.draftSplit(in: displayedTasks, after: draftAfter) }
+    var draftSplit: Int { TodayOrder.draftSplit(in: displayedTasks, after: draftAfter) }
 
-    private func listedTask(_ task: TaskItem, index: Int) -> some View {
+    func listedTask(_ task: TaskItem, index: Int) -> some View {
         let isDragged = drag?.id == task.id
         return taskRow(task, index: index, showsDivider: index > 0 && index < displayedTasks.count - 1)
             // While dragging, the row's own slot shows where it will land.
@@ -210,7 +210,7 @@ struct MacTodayView: View {
             .id(task.id)
     }
 
-    private func rows(width: CGFloat) -> some View {
+    func rows() -> some View {
         let shown = Array(displayedTasks.enumerated())
         let split = draftSplit
         return VStack(spacing: 0) {
@@ -241,7 +241,7 @@ struct MacTodayView: View {
         .overlay(alignment: .topLeading) { liftedRow }
     }
 
-    private func taskRow(_ task: TaskItem, index: Int, showsDivider: Bool) -> some View {
+    func taskRow(_ task: TaskItem, index: Int, showsDivider: Bool) -> some View {
         MacTaskRow(
             task: task,
             isFirst: index == 0,
@@ -263,257 +263,27 @@ struct MacTodayView: View {
         )
     }
 
-    private func emptyWorkbench(_ size: CGSize) -> some View {
+    func emptyWorkbench() -> some View {
         WorkbenchState(cleared: false, completedCount: 0, reaction: reaction, compact: true) {
             model.route = .completedTasks
         }
     }
 
-    private func cleared(_ size: CGSize) -> some View {
+    func cleared() -> some View {
         WorkbenchState(cleared: true, completedCount: store.filedToday.count, reaction: reaction, compact: true) {
             model.route = .completedTasks
         }
     }
 
-    // MARK: Adding
-
-    /// The row the + adds at the end of the list: an empty task waiting for its title. Return
-    /// keeps it for the next one; leaving it empty (or Esc) takes it away again.
-    private var draftRow: some View {
-        HStack(spacing: 0) {
-            SketchCheck(size: 20)
-                .opacity(0.4)
-                .frame(width: 28, height: 28)
-                .padding(.leading, 13)
-            TextField("New task", text: $draft)
-                .textFieldStyle(.plain)
-                .font(Theme.text(17, .medium))
-                .foregroundStyle(Theme.ink)
-                .focused($addFocused)
-                .onSubmit(addTask)
-                .onKeyPress(.escape) {
-                    draft = ""
-                    endDraft()
-                    return .handled
-                }
-                .accessibilityIdentifier("addTaskField")
-                .padding(.leading, 9)
-        }
-        .frame(minHeight: 45)
-        .transition(.opacity)
-        .onChange(of: addFocused) { _, focused in
-            watchBackspace(focused)
-            // Clicking away keeps what was typed; an empty row goes away.
-            guard !focused && drafting else { return }
-            if commitDraft() {
-                endDraft(animated: false)
-            } else {
-                // Not until the click is over: the list sits at the bottom of the panel, so
-                // the row leaving moves every task down, and the click (say, on a task's
-                // circle) would end up off its target and do nothing.
-                afterMouseUp { if !addFocused { endDraft() } }
-            }
-        }
-    }
-
-    private func startDraft() {
-        guard !drafting else { addFocused = true; return }
-        withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8)) {
-            drafting = true
-        }
-        finisher.react(.drafting, in: store)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { addFocused = true }
-    }
-
-    /// Runs `action` once the mouse button is up and the click has reached its target.
-    private func afterMouseUp(_ action: @escaping @MainActor () -> Void) {
-        guard NSEvent.pressedMouseButtons != 0 else { action(); return }
-        let box = MonitorBox()
-        box.monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseUp, .rightMouseUp]) { event in
-            if let monitor = box.monitor { NSEvent.removeMonitor(monitor) }
-            box.monitor = nil
-            // After the event has been delivered, so the button under it acts first.
-            DispatchQueue.main.async { action() }
-            return event
-        }
-    }
-
-    /// Takes the typing row away. When its text has just become a task, it goes at once:
-    /// the task stands where the row was, and fading the row would look like the task leaving.
-    private func endDraft(animated: Bool = true, keepsReaction: Bool = false) {
-        guard drafting else { return }
-        draft = ""
-        addFocused = false
-        var transaction = Transaction(animation: animated && !reduceMotion ? .snappy : nil)
-        transaction.disablesAnimations = !animated
-        withTransaction(transaction) {
-            drafting = false
-            draftAfter = nil
-        }
-        // Nothing was added after all: Gazza's "more?!" has nothing left to be about.
-        // Not when the list emptied by finishing: his applause stays.
-        if store.tasks.isEmpty && !keepsReaction { finisher.gazza.settle() }
-    }
-
-    /// Adds what's typed as a task. Returns false when there's nothing to add.
-    @discardableResult
-    private func commitDraft() -> Bool {
-        let text = draft.trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty else { return false }
-        // The typed row becomes the task where it stands, and the empty row moves under it:
-        // no animation, so nothing seems to slide or fade.
-        var still = Transaction()
-        still.disablesAnimations = true
-        // The first task on an empty list gets its Up Next card, taped on as it appears.
-        if store.tasks.isEmpty { TapeRoll.rollNext() }
-        withTransaction(still) {
-            draft = ""
-            if let task = store.add(text, after: draftAfter) {
-                // Mid-list, the next row opens under the task just added.
-                if draftAfter != nil { draftAfter = task.id }
-                lastAddedID = task.id
-                finisher.react(.added, in: store)
-            }
-        }
-        return true
-    }
-
-    /// Return: add the task and keep a fresh row for the next one; Return on an empty row ends.
-    private func addTask() {
-        if commitDraft() { addFocused = true } else { endDraft() }
-    }
-
-    /// Return while renaming a task: a new task row opens right under it, as a new line
-    /// does in a note. A row already open elsewhere keeps what was typed in it.
-    private func openDraft(after id: UUID) {
-        if drafting {
-            commitDraft()
-            endDraft(animated: false)
-        }
-        editingID = nil
-        draftAfter = id
-        startDraft()
-    }
-
-    /// Backspace on the empty typing row goes back to the task above, as in a note.
-    private func watchBackspace(_ on: Bool) {
-        if let monitor = backspaceWatch.monitor { NSEvent.removeMonitor(monitor) }
-        backspaceWatch.monitor = nil
-        guard on else { return }
-        backspaceWatch.monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            let plain = event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
-            guard event.keyCode == 51, plain, addFocused, draft.isEmpty, editTaskAboveDraft() else { return event }
-            return nil
-        }
-    }
-
-    /// Backspace on the empty typing row: back to the task above it, caret at the end.
-    /// The row closes itself once its field has lost focus to that task's.
-    @discardableResult
-    private func editTaskAboveDraft() -> Bool {
-        guard let target = draftAfter ?? displayedTasks.last?.id else { return false }
-        editingID = target
-        return true
-    }
-
-    /// Backspace on a task whose title has been cleared: it goes, and the task above (or,
-    /// for the first, the one below) is edited, as an empty line goes in a note.
-    private func removeCleared(_ task: TaskItem) {
-        guard store.task(task.id) != nil else { return }
-        editingID = store.neighbour(ofRemoved: task.id)
-        remove(task)
-    }
-
-    /// Off the list, with an Undo slip (and ⌘Z) to bring it back.
-    private func remove(_ task: TaskItem) {
-        finisher.remove(task, in: store, animation: reduceMotion ? nil : .easeOut(duration: 0.18))
-    }
-
-    // MARK: Reordering
-
-    private static let stackSpace = "taskStack"
-
-    /// The tasks in the order shown: during a drag, the dragged task sits at its drop position.
-    private var displayedTasks: [TaskItem] { TodayOrder.displayed(store.tasks, during: drag) }
-
-    private func startInStack(_ point: CGPoint) -> CGPoint {
-        CGPoint(x: point.x - stackOrigin.x, y: point.y - stackOrigin.y)
-    }
-
-    private var reorderGesture: some Gesture {
-        // Measured against the panel, not the list: the list can change height as rows swap
-        // places, and the pointer's distance mustn't change with it.
-        DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.scrollSpace))
-            .updating($reordering) { _, active, _ in active = true }
-            .onChanged { value in
-                if drag == nil {
-                    // The task under the pointer where the drag began; none on the add row.
-                    guard editingID == nil,
-                          let from = store.tasks.firstIndex(where: {
-                              rowFrames[$0.id]?.contains(startInStack(value.startLocation)) == true
-                          }),
-                          !finisher.striking.contains(store.tasks[from].id),
-                          let row = rowFrames[store.tasks[from].id],
-                          // Holding the circle finishes the task; only the rest of the row
-                          // picks it up.
-                          startInStack(value.startLocation).x > row.minX + 47 else { return }
-                    drag = RowDrag(id: store.tasks[from].id, from: from, frames: rowFrames,
-                                   stackTop: stackOrigin.y)
-                }
-                guard var current = drag, !current.settling else { return }
-                if current.track(value.translation.height, order: store.tasks.map(\.id)) {
-                    withAnimation(.snappy(duration: 0.2)) { drag = current }
-                } else {
-                    drag = current
-                }
-            }
-    }
-
-    /// Settle the lifted row into the placeholder, then commit the move.
-    private func finishDrag() {
-        guard var current = drag, !current.settling else { return }
-
-        current.settle(into: rowFrames[current.id], stackTop: stackOrigin.y)
-        withAnimation(.snappy(duration: 0.18)) {
-            drag = current
-        } completion: {
-            var noAnimation = Transaction()
-            noAnimation.disablesAnimations = true
-            withTransaction(noAnimation) {
-                if store.commitDrop(current) { finisher.react(.reordered, in: store) }
-                drag = nil
-            }
-        }
-    }
-
-    /// The dragged task, following the pointer: a Limone slip with a grip, as in the sketch.
-    /// Over the top slot it grows into the Up Next card, to show where it will land.
-    @ViewBuilder
-    private var liftedRow: some View {
-        if let drag, let task = store.tasks.first(where: { $0.id == drag.id }),
-           let start = drag.frames[drag.id] {
-            LiftedSlip(upNext: drag.to == 0, width: start.width) { upNext in
-                MacTaskRow(task: task, isFirst: upNext, isStruck: false, frameBook: FrameBook(),
-                           editingID: .constant(nil), onComplete: {}, onRename: { _ in }, onDelete: {},
-                           lifted: true)
-            }
-                // Centred on the pointer's track, so it grows and shrinks about the middle.
-                // Stays inside the list.
-                .position(x: start.midX, y: max(start.height / 2, drag.centre(stackTop: stackOrigin.y)))
-                .allowsHitTesting(false)
-                .transition(.identity)
-        }
-    }
-
     // MARK: Finishing
 
-    private func complete(_ task: TaskItem) {
+    func complete(_ task: TaskItem) {
         if editingID == task.id { editingID = nil }
         finisher.complete(task, in: store, reduceMotion: reduceMotion)
     }
 }
 
 /// Holds an event monitor so its handler can remove it.
-private final class MonitorBox {
+final class MonitorBox {
     var monitor: Any?
 }

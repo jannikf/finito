@@ -5,13 +5,13 @@ import UIKit
 // tasks, and finishing.
 
 extension TodayView {
-    func emptyWorkbench(_ size: CGSize) -> some View {
+    func emptyWorkbench() -> some View {
         WorkbenchState(cleared: false, completedCount: 0, reaction: reaction) {
             withAnimation(.snappy) { page = .completed }
         }
     }
 
-    func cleared(_ size: CGSize) -> some View {
+    func cleared() -> some View {
         WorkbenchState(cleared: true, completedCount: store.filedToday.count, reaction: reaction) {
             withAnimation(.snappy) { page = .completed }
         }

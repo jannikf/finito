@@ -162,8 +162,8 @@ struct TodayView: View {
     var todayPage: some View {
         VStack(spacing: 0) {
             header
-            GeometryReader { geometry in
-                content(in: geometry.size)
+            GeometryReader { _ in
+                content()
                     .overlay(alignment: .bottomLeading) {
                         // The trash, across from the +, centred on its line. Away while typing:
                         // the keyboard has the bottom of the page then.
@@ -226,18 +226,18 @@ struct TodayView: View {
     // MARK: Content
 
     @ViewBuilder
-    func content(in size: CGSize) -> some View {
+    func content() -> some View {
         if store.tasks.isEmpty && !drafting {
             Group {
                 if finisher.flights.isEmpty {
-                    if finisher.isCleared(store) { cleared(size) } else { emptyWorkbench(size) }
+                    if finisher.isCleared(store) { cleared() } else { emptyWorkbench() }
                 } else {
                     Color.clear
                 }
             }
             .transition(TodaySwap.swap)
         } else {
-            taskList(size)
+            taskList()
                 .transition(TodaySwap.swap)
         }
     }
