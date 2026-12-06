@@ -14,13 +14,14 @@ struct RemindersSettingsRows: View {
         VStack(alignment: .leading, spacing: 0) {
             Toggle(isOn: Binding(get: { bridge.isOn || asking }, set: switched)) {
                 HStack(spacing: 13) {
-                    if let icon { Image(systemName: icon).font(.system(size: 19, weight: .regular)).frame(width: 23) }
+                    if let icon { Image(systemName: icon).font(.system(size: 19, weight: .regular)).frame(width: 23).accessibilityHidden(true) }
                     Text("Show reminders").font(Theme.text(16.5, .medium))
                 }
                 .foregroundStyle(Theme.ink)
             }
             .toggleStyle(SketchToggleStyle())
-            .frame(height: rowHeight)
+            .padding(.vertical, 6)
+            .frame(minHeight: rowHeight)
             .accessibilityIdentifier("remindersToggle")
             if bridge.isOn {
                 ForEach(bridge.lists) { list in
@@ -40,11 +41,11 @@ struct RemindersSettingsRows: View {
                 Text(verbatim: list.title)
                     .font(Theme.text(15.5))
                     .foregroundStyle(Theme.ink)
-                    .lineLimit(1)
                 Spacer(minLength: 8)
                 if shown { SketchGlyph(kind: .check, size: 17, color: Theme.accent) }
             }
-            .frame(height: listRowHeight)
+            .padding(.vertical, 6)
+            .frame(minHeight: listRowHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

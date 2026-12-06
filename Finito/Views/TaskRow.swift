@@ -36,6 +36,8 @@ struct TaskRow: View {
     var repeats = false
     /// The repeat icon at the end of the rename field: choose how the task repeats.
     var onRepeat: (() -> Void)? = nil
+    /// VoiceOver's stand-ins for dragging: move up, down, to Up Next.
+    var moves: [RowAction] = []
     private var isEditing: Bool { editingID == task.id }
     private var showsEditor: Bool { isEditing || handingOver.wrappedValue == task.id }
     /// The same as the title, so a renamed task doesn't change size when it's saved.
@@ -99,9 +101,7 @@ struct TaskRow: View {
 
     private func completeButton(size: CGFloat) -> some View {
         HoldCheck(size: size, isStruck: isStruck, title: task.title, isUpNext: isFirst, onComplete: onComplete)
-            .accessibilityActions {
-                if let onRemove { Button("Delete task", action: onRemove) }
-            }
+            .rowActions(voiceActions)
     }
 
     private var titleText: some View {
@@ -124,8 +124,16 @@ struct TaskRow: View {
             .accessibilityValue([isFirst ? String(localized: "Up next") : nil,
                                  repeats ? String(localized: "Repeats") : nil,
                                  task.reminder != nil ? String(localized: "From Reminders") : nil].compactMap { $0 }.joined(separator: ", "))
-            .accessibilityHint("Tap to edit")
+            .accessibilityHint("Edits the task")
             .accessibilityAddTraits(.isButton)
+            .rowActions(voiceActions)
+    }
+
+    /// The same actions on the check and on the title, wherever VoiceOver rests: swipe to
+    /// delete and drag to reorder have no VoiceOver gesture.
+    private var voiceActions: [RowAction] {
+        guard !isStruck else { return [] }
+        return (onRemove.map { [RowAction(name: String(localized: "Delete task"), perform: $0)] } ?? []) + moves
     }
 
     /// The rename field, and after it the repeat icon.

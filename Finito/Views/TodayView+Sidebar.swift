@@ -139,6 +139,7 @@ extension TodayView {
             // While typing only Done stays: the keyboard covers the foot of the column.
             Group {
                 columnButton(.home, size: sizes, label: "Today") { turn(to: .today) }
+                    .accessibilityAddTraits(place == .today ? .isSelected : [])
                     .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.ringColumn)) }) { ringSlots[.today] = $0 }
                 CompletedButton(done: finisher.doneShown(in: store), landings: finisher.landings,
                                 size: sizes.glyph - 3, hitSize: sizes.button, badge: sizes.button * 0.44,
@@ -146,20 +147,24 @@ extension TodayView {
                     turn(to: place == .completed ? .today : .completed)
                 }
                 .frame(width: sizes.button, height: sizes.button)
+                .accessibilityAddTraits(place == .completed ? .isSelected : [])
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.ringColumn)) }) { ringSlots[.completed] = $0 }
                 columnButton(.settings, size: sizes, label: "Settings") {
                     turn(to: place == .settings ? placeUnderSettings : .settings)
                 }
+                .accessibilityAddTraits(place == .settings ? .isSelected : [])
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.ringColumn)) }) { ringSlots[.settings] = $0 }
                 TrashButton(count: finisher.trashShown(in: store), bounce: finisher.binLandings,
                             size: sizes.button, bare: true) {
                     turn(to: place == .trash ? (page == .completed ? .completed : .today) : .trash)
                 }
+                    .accessibilityAddTraits(place == .trash ? .isSelected : [])
                     .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.ringColumn)) }) { ringSlots[.trash] = $0 }
                     .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { finisher.trashFrame.frame = $0 }
             }
             .opacity(typing ? 0 : 1)
             .allowsHitTesting(!typing)
+            .accessibilityHidden(typing)
             .animation(.easeOut(duration: 0.15), value: typing)
             // The +'s place, with a little more room above it than between the rest. It's laid
             // over the column, so Done can rise with the keyboard while the rest stays put.

@@ -47,10 +47,13 @@ struct NotebookTitle: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
+            // Page titles are a word or two: at the largest text sizes they shrink to fit
+            // the line rather than break in the middle of a word.
             Text(title)
                 .font(Theme.text(size, weight))
                 .foregroundStyle(Theme.ink)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
+                .minimumScaleFactor(0.45)
                 .accessibilityAddTraits(.isHeader)
             if brush {
                 TodayBrushUnderline(width: size * 2.85)

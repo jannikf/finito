@@ -118,6 +118,7 @@ struct TasksWidgetView: View {
                 Text("Today")
                     .font(Theme.text(isSmall ? 17 : 19, .bold))
                     .foregroundStyle(Theme.ink)
+                    .accessibilityAddTraits(.isHeader)
                 // The red pencil line under the heading, as in the app.
                 Capsule()
                     .fill(Theme.accent)
@@ -160,8 +161,10 @@ struct TasksWidgetView: View {
             .buttonStyle(.plain)
             .padding(.leading, -4)
             .padding(.trailing, -4)
-            .accessibilityLabel("Tick off \(task.title)")
+            .accessibilityLabel(ticked ? "\(task.title), done" : "Tick off \(task.title)")
+            // The button already says the title.
             Text(task.title)
+                .accessibilityHidden(true)
                 .font(Theme.text(isSmall ? 13 : 14, isFirst ? .semibold : .medium))
                 .strikethrough(ticked, color: Theme.ink.opacity(0.65))
                 .foregroundStyle(Theme.ink)

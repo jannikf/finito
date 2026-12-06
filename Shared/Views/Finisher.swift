@@ -227,7 +227,22 @@ struct FlightLayer: View {
     }
 }
 
-/// The Undo slip at the top of Today, for four seconds after a task is finished or removed.
+/// How long the Undo slip stays: four seconds, or twelve under VoiceOver, which needs the
+/// time to reach it. Reminders waits this long before it hears of a tick.
+@MainActor
+enum UndoWindow {
+    static var seconds: TimeInterval { voiceOverOn ? 12 : 4 }
+
+    static var voiceOverOn: Bool {
+        #if os(macOS)
+        NSWorkspace.shared.isVoiceOverEnabled
+        #else
+        UIAccessibility.isVoiceOverRunning
+        #endif
+    }
+}
+
+/// The Undo slip at the top of Today, for a few seconds after a task is finished or removed.
 struct UndoSlip: View {
     let finisher: Finisher
     let store: FinitoStore
@@ -248,8 +263,10 @@ struct UndoSlip: View {
                 .padding(.top, 6)
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .task(id: slip.id) {
+                    // The task has left the list: say so, and where to undo it.
+                    Announce.say(String(localized: "\(slip.verb) \(slip.title). Undo is at the top."))
                     guard Self.dismissesItself else { return }
-                    try? await Task.sleep(for: .seconds(4))
+                    try? await Task.sleep(for: .seconds(UndoWindow.seconds))
                     guard !Task.isCancelled else { return }
                     withAnimation(.easeOut(duration: 0.2)) {
                         finisher.receipt = nil

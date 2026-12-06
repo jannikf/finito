@@ -184,12 +184,12 @@ struct CompletedContent: View {
     /// Gazza's review has taken its place under the title.
     private func finished(counted: Bool) -> some View {
         VStack(alignment: .leading, spacing: metrics.compact ? 5 : 3) {
-            HStack(alignment: .firstTextBaseline) {
+            AdaptiveRow(alignment: .firstTextBaseline) { stacked in
                 Text("Finished")
                     .font(Theme.text(19, .bold))
                     .accessibilityAddTraits(.isHeader)
                 if counted {
-                    Spacer(minLength: 8)
+                    if !stacked { Spacer(minLength: 8) }
                     Text("Today · \(store.filedToday.count) completed")
                         .font(Theme.text(13, .medium))
                         .foregroundStyle(Theme.faded)
@@ -318,6 +318,7 @@ private struct FinishedList: View {
 
     private func reopen(_ item: FiledItem) {
         withAnimation(.snappy(duration: 0.3)) { _ = store.reopen(item.id) }
+        Announce.say(String(localized: "\(item.title) is back on today’s list"))
     }
 }
 

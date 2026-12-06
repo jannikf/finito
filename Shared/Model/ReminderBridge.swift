@@ -70,8 +70,8 @@ final class ReminderBridge {
     private static let listsKey = "remindersLists"
     /// Reminders deleted here, kept out of Finito even after the trash forgets them. This device's own.
     private static let dismissedKey = "remindersDismissed"
-    /// Give Undo time (the slip shows for 4 seconds) before a tick goes to Reminders.
-    private static let settle: TimeInterval = 5
+    /// Give Undo time (the slip shows for `UndoWindow.seconds`) before a tick goes to Reminders.
+    private static var settle: TimeInterval { UndoWindow.seconds + 1 }
 
     init(store: FinitoStore) {
         self.store = store

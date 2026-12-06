@@ -118,15 +118,18 @@ struct ArchivedTaskRow: View {
                 } else {
                     SketchCheck(size: 20, done: true)
                 }
-                Text(title)
-                    .font(Theme.text(size, .medium))
-                    .foregroundStyle(Theme.ink)
-                    .strikethrough(true, color: Theme.ink.opacity(0.65))
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                Text(time, format: .dateTime.hour().minute())
-                    .font(Theme.text(14))
-                    .foregroundStyle(Theme.faded)
+                AdaptiveRow(spacing: 16) { stacked in
+                    Text(title)
+                        .font(Theme.text(size, .medium))
+                        .foregroundStyle(Theme.ink)
+                        .strikethrough(true, color: Theme.ink.opacity(0.65))
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !stacked { Spacer(minLength: 8) }
+                    Text(time, format: .dateTime.hour().minute())
+                        .font(Theme.text(14))
+                        .foregroundStyle(Theme.faded)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.vertical, verticalPadding)
             if showsRule { SketchRule(opacity: 0.55).padding(.leading, 36) }
@@ -134,6 +137,24 @@ struct ArchivedTaskRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title), done")
         .accessibilityValue(time.formatted(.dateTime.hour().minute()))
-        .accessibilityAction(named: "Reopen") { onReopen?() }
+        .modifier(ReopenAction(onReopen: onReopen))
+    }
+}
+
+/// A finished row that can be reopened does it on a double-tap, as the check does on a tap,
+/// and names it in the actions; one that can't offers neither.
+private struct ReopenAction: ViewModifier {
+    let onReopen: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if let onReopen {
+            content
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("Puts it back on today’s list")
+                .accessibilityAction { onReopen() }
+                .accessibilityAction(named: "Reopen") { onReopen() }
+        } else {
+            content
+        }
     }
 }

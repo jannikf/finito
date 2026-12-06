@@ -43,6 +43,8 @@ struct AddTaskField: UIViewRepresentable {
         field.textColor = UIColor(Theme.ink)
         field.tintColor = UIColor(Theme.accent)
         field.accessibilityIdentifier = "addTaskField"
+        // Once typing starts the placeholder is gone; the label still says what the field is.
+        field.accessibilityLabel = String(localized: "New task")
         field.setContentHuggingPriority(.defaultLow, for: .horizontal)
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         return field

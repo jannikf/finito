@@ -20,5 +20,7 @@ struct GlyphButton: View {
         .onHover { hovering = $0 }
         .help(help)
         .accessibilityLabel(help)
+        // A glyph that stays lit (the pin) says so, not only in colour.
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 }

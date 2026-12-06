@@ -105,6 +105,8 @@ struct SettingsView: View {
                         .foregroundStyle(Theme.faded)
                         .monospacedDigit()
                 }
+                // The slider below says both.
+                .accessibilityHidden(true)
                 SketchSlider(value: $holdDuration, range: 0...HoldCheck.longestHold, step: 0.05)
                     .accessibilityLabel("Hold to complete")
                     .accessibilityValue(HoldCheck.holdLabel(holdDuration))
@@ -171,17 +173,18 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 0) {
             SketchSectionLabel(title: "Sync")
                 .padding(.top, 25)
-            HStack {
+            AdaptiveRow { stacked in
                 rowTitle("iCloud", icon: "icloud")
-                Spacer(minLength: 8)
+                if !stacked { Spacer(minLength: 8) }
                 Text(CloudSync.statusText(of: sync))
                     .font(Theme.text(13.5))
                     .foregroundStyle(Theme.faded)
-                    .lineLimit(1)
+                    .lineLimit(stacked ? nil : 1)
             }
             .padding(.leading, 15)
             .padding(.trailing, 14)
-            .frame(height: 55)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 55, alignment: .leading)
             .sketchCard()
             .accessibilityElement(children: .combine)
             .padding(.top, 8)
@@ -236,7 +239,7 @@ struct SettingsView: View {
 
     private func rowTitle(_ title: LocalizedStringKey, icon: String? = nil) -> some View {
         HStack(spacing: 13) {
-            if let icon { Image(systemName: icon).font(.system(size: 19, weight: .regular)).frame(width: 23) }
+            if let icon { Image(systemName: icon).font(.system(size: 19, weight: .regular)).frame(width: 23).accessibilityHidden(true) }
             Text(title).font(Theme.text(16.5, .medium))
         }
         .foregroundStyle(Theme.ink)
@@ -254,17 +257,21 @@ struct SettingsView: View {
 
     private func linkRow(_ title: LocalizedStringKey, detail: String?) -> some View {
         HStack(spacing: 0) {
-            rowTitle(title)
-            Spacer(minLength: 8)
-            if let detail {
-                Text(detail)
-                    .font(Theme.text(13.5))
-                    .foregroundStyle(Theme.faded)
-                    .padding(.trailing, 9)
+            AdaptiveRow(spacing: 0) { stacked in
+                rowTitle(title)
+                if !stacked { Spacer(minLength: 8) }
+                if let detail {
+                    Text(detail)
+                        .font(Theme.text(13.5))
+                        .foregroundStyle(Theme.faded)
+                        .padding(.trailing, 9)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             SketchGlyph(kind: .right, size: 14)
                 .padding(.trailing, -6)
         }
+        .padding(.vertical, 4)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)

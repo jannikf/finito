@@ -295,6 +295,7 @@ struct TodayView: View {
                                     .padding(.bottom, screenInsets.bottom + 5)
                                     .opacity(drafting || editingID != nil ? 0 : 1)
                                     .allowsHitTesting(!(drafting || editingID != nil))
+                                    .accessibilityHidden(drafting || editingID != nil)
                                     .animation(.easeOut(duration: 0.15), value: drafting || editingID != nil)
                             }
                         }

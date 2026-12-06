@@ -64,6 +64,8 @@ extension TodayView {
                     if draftAfter != nil { draftAfter = task.id }
                     lastAddedID = task.id
                     finisher.react(.added, in: store)
+                    // The field empties for the next one: say the task went on the list.
+                    Announce.say(String(localized: "Added \(task.title)"))
                 }
             }
         }

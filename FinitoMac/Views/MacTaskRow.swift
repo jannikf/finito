@@ -28,6 +28,8 @@ struct MacTaskRow: View {
     var repeats = false
     /// The task whose repeat popover is open, if any.
     var repeatingID: Binding<UUID?> = .constant(nil)
+    /// VoiceOver's stand-ins for dragging: move up, down, to Up Next.
+    var moves: [RowAction] = []
     @State private var draft = ""
     /// The field has this task's title to start from. Editing can start from the list
     /// (Return, Backspace), and the field mustn't open on a stale draft.
@@ -142,6 +144,19 @@ struct MacTaskRow: View {
         HoldCheck(size: size, isStruck: isStruck, title: task.title, isUpNext: isFirst,
                   onComplete: onComplete, box: size + 8, highlighted: hovering && !isStruck && !lifted)
             .help("Hold to mark as done")
+            .rowActions(voiceActions)
+    }
+
+    /// The row's menu and hover trash, on the check and the title alike, for VoiceOver:
+    /// neither the hover nor the drag reaches it.
+    private var voiceActions: [RowAction] {
+        guard !isStruck, !lifted else { return [] }
+        var actions = [RowAction(name: String(localized: "Edit"), perform: beginEditing),
+                       RowAction(name: String(localized: "Delete task"), perform: onDelete)]
+        if task.reminder == nil {
+            actions.append(RowAction(name: String(localized: "Repeat…")) { repeatingID.wrappedValue = task.id })
+        }
+        return actions + moves
     }
 
     /// The title always sets the row's height; while editing, the field sits on top of it in
@@ -164,6 +179,13 @@ struct MacTaskRow: View {
             .onTapGesture { beginEditing() }
             .textPointer(!isStruck && !isEditing)
             .help("Click to edit")
+            .accessibilityValue([isFirst ? String(localized: "Up next") : nil,
+                                 repeats ? String(localized: "Repeats") : nil,
+                                 task.reminder != nil ? String(localized: "From Reminders") : nil].compactMap { $0 }.joined(separator: ", "))
+            .accessibilityHint("Edits the task")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { beginEditing() }
+            .rowActions(voiceActions)
     }
 
     private var editor: some View {

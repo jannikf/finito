@@ -55,11 +55,13 @@ struct HoldCheck: View {
             if !struck { sunny = false; fill = 0; rayDraw = 0 }
         }
         .accessibilityElement()
-        .accessibilityLabel("Complete \(title)")
+        // A double-tap completes it under VoiceOver, however long the hold is set to; one
+        // already finished, on its way off the list, reads as done and does nothing.
+        .accessibilityLabel(isStruck ? "\(title), done" : "Complete \(title)")
         .accessibilityValue(isUpNext ? "Up next" : "")
-        .accessibilityHint(holdDuration > 0 ? "Hold to complete" : "Tap to complete")
+        .accessibilityHint(isStruck ? "" : "Completes the task")
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction { onComplete() }
+        .accessibilityAction { if !isStruck { onComplete() } }
         .accessibilityIdentifier("complete-\(title)")
     }
 

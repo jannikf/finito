@@ -50,6 +50,8 @@ extension TodayView {
                 showSettings = true
             }
         }
+        // The whole page changed: VoiceOver starts again at its top.
+        AccessibilityNotification.ScreenChanged(nil).post()
     }
 
     /// Turns to a page: in the book where the column holds the controls; elsewhere it's the

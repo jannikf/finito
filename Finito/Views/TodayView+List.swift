@@ -226,10 +226,17 @@ extension TodayView {
             onBackspaceEmpty: { removeCleared(task) },
             repeats: store.repeatRule(for: task.id) != nil,
             // A reminder repeats the way Reminders says.
-            onRepeat: task.reminder == nil ? { openRepeat(for: task) } : nil
+            onRepeat: task.reminder == nil ? { openRepeat(for: task) } : nil,
+            moves: voiceMoves(for: task, at: index)
         )
-        .accessibilityAction(named: "Move to Up Next") {
+    }
+
+    /// Reordering for VoiceOver, which can't drag.
+    func voiceMoves(for task: TaskItem, at index: Int) -> [RowAction] {
+        RowAction.moves(title: task.title, at: index, of: displayedTasks.count) {
             if withAnimation(.snappy, { store.moveToTop(task.id) }) { finisher.react(.reordered, in: store) }
+        } move: { to in
+            withAnimation(.snappy) { moveTasks([index], to) }
         }
     }
 

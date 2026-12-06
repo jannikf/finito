@@ -66,7 +66,8 @@ struct GazzaSpeech: View {
             }
             letters(text, scale: 1)
                 .lineLimit(2)
-                .minimumScaleFactor(0.6)
+                // Low enough for the accessibility text sizes, where 0.6 still cut words off.
+                .minimumScaleFactor(0.35)
         }
     }
 

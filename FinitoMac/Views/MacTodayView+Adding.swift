@@ -101,6 +101,7 @@ extension MacTodayView {
                 // Mid-list, the next row opens under the task just added.
                 if draftAfter != nil { draftAfter = task.id }
                 lastAddedID = task.id
+                Announce.say(String(localized: "Added \(task.title)"))
                 finisher.react(.added, in: store)
             }
         }

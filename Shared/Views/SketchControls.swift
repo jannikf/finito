@@ -33,7 +33,11 @@ struct SketchButtonStyle: ButtonStyle {
         configuration.label
             .font(Theme.text(fontSize, .semibold))
             .foregroundStyle(primary ? Color(red: 1, green: 0.98, blue: 0.945) : Theme.ink)
-            .lineLimit(1)
+            // One line at normal sizes; at the largest text sizes a second line, then shrinking.
+            .lineLimit(2)
+            .minimumScaleFactor(0.7)
+            .multilineTextAlignment(.center)
+            .padding(.vertical, 5)
             .frame(maxWidth: .infinity, minHeight: height)
             .padding(.horizontal, 10)
             .background {

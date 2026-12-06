@@ -69,6 +69,7 @@ struct MacTodayView: View {
                 .keyboardShortcut("z", modifiers: .command)
                 .opacity(0)
                 .allowsHitTesting(false)
+                .accessibilityHidden(true)
             Button("Add a task", action: startDraft)
                 .keyboardShortcut("n", modifiers: .command)
                 .opacity(0)
@@ -269,7 +270,13 @@ struct MacTodayView: View {
             onReturn: { openDraft(after: task.id) },
             onBackspaceEmpty: { removeCleared(task) },
             repeats: store.repeatRule(for: task.id) != nil,
-            repeatingID: $repeatingID
+            repeatingID: $repeatingID,
+            moves: RowAction.moves(title: task.title, at: index, of: displayedTasks.count) {
+                if withAnimation(.snappy, { store.moveToTop(task.id) }) { finisher.react(.reordered, in: store) }
+            } move: { to in
+                withAnimation(.snappy) { store.move(fromOffsets: [index], toOffset: to) }
+                finisher.react(.reordered, in: store)
+            }
         )
     }
 

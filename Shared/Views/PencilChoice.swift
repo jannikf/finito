@@ -17,9 +17,14 @@ struct PencilChoice: View {
     var outline: Double = 0.6
     /// Each choice is "<prefix>-<value>" for UI tests.
     var identifierPrefix: String? = nil
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        HStack(spacing: optionWidth == nil ? 6 : 4) {
+        // At the accessibility text sizes, shared-row choices go one under the other, so a
+        // word like "System" isn't cut.
+        let stacked = optionWidth == nil && textSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: optionWidth == nil ? 6 : 4))
+        layout {
             ForEach(options) { option in
                 let chosen = selection == option.value
                 Button { selection = option.value } label: {
