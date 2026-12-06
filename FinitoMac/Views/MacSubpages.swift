@@ -120,6 +120,7 @@ private struct MacSettingsPage: View {
     @AppStorage(SettingsKey.panelSide) private var panelSide = PanelSide.right.rawValue
     @Environment(PanelModel.self) private var model
     @Environment(CloudSync.self) private var sync: CloudSync?
+    @Environment(ReminderBridge.self) private var reminders: ReminderBridge?
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
@@ -184,6 +185,17 @@ private struct MacSettingsPage: View {
                     }
                 }
 
+                if let reminders {
+                    VStack(alignment: .leading, spacing: 0) {
+                        SettingsSection("Apple Reminders", bottom: 7) {
+                            RemindersSettingsRows(bridge: reminders, rowHeight: 50, listRowHeight: 36)
+                        }
+                        RemindersFootnote(bridge: reminders, size: 12.5)
+                            .padding(.bottom, 21)
+                    }
+                    .onAppear { reminders.recheckAccess() }
+                }
+
                 SettingsSection("Sync") {
                     VStack(alignment: .leading, spacing: 11) {
                         HStack(alignment: .firstTextBaseline) {
@@ -246,9 +258,11 @@ private struct MacSettingsPage: View {
 /// A bold faded label over a paper card, as in the sketch's settings.
 private struct SettingsSection<Content: View>: View {
     let title: String
+    var bottom: CGFloat = 21
     @ViewBuilder let content: Content
-    init(_ title: String, @ViewBuilder content: () -> Content) {
+    init(_ title: String, bottom: CGFloat = 21, @ViewBuilder content: () -> Content) {
         self.title = title
+        self.bottom = bottom
         self.content = content()
     }
 
@@ -260,7 +274,7 @@ private struct SettingsSection<Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .sketchCard(radius: 13)
         }
-        .padding(.bottom, 21)
+        .padding(.bottom, bottom)
     }
 }
 

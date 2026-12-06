@@ -28,6 +28,9 @@ final class FinitoStore {
     @ObservationIgnored let calendar: Calendar
     /// Called after every local edit so iCloud sync can upload it.
     @ObservationIgnored var onLocalChange: (([RecordChange]) -> Void)?
+    /// Called when a task that came from Apple Reminders is renamed or reopened here, so the
+    /// reminder is too.
+    @ObservationIgnored var onReminderEdit: ((ReminderEdit) -> Void)?
 
     /// `snapshot` starts the store with given content instead of what `persistence` loads.
     init(persistence: FinitoPersistence?,
@@ -99,6 +102,7 @@ final class FinitoStore {
         guard !title.isEmpty, let i = tasks.firstIndex(where: { $0.id == id }),
               tasks[i].title != title else { return }
         tasks[i].title = title
+        if let link = tasks[i].reminder { onReminderEdit?(.renamed(link, title)) }
         var changes: [RecordChange] = [.save(id)]
         // The copies to come take the new title too.
         if let r = tasks[i].recurrenceID, let j = recurrences.firstIndex(where: { $0.id == r }) {
@@ -127,7 +131,8 @@ final class FinitoStore {
     func delete(_ id: UUID) -> UUID? {
         guard let task = tasks.first(where: { $0.id == id }) else { return nil }
         tasks.removeAll { $0.id == id }
-        let item = TrashedItem(id: UUID(), title: task.title, createdAt: task.createdAt, trashedAt: now())
+        let item = TrashedItem(id: UUID(), title: task.title, createdAt: task.createdAt, trashedAt: now(),
+                               reminder: task.reminder)
         trashed.insert(item, at: 0)
         commit([.delete(id), .save(item.id)])
         return item.id
@@ -161,7 +166,8 @@ final class FinitoStore {
     func restoreFromTrash(_ id: UUID) -> TaskItem? {
         guard let i = trashed.firstIndex(where: { $0.id == id }) else { return nil }
         let item = trashed.remove(at: i)
-        let task = TaskItem(title: item.title, createdAt: item.createdAt, sortKey: (tasks.last?.sortKey ?? -1) + 1)
+        let task = TaskItem(id: freshID(for: item.reminder), title: item.title, createdAt: item.createdAt,
+                            sortKey: (tasks.last?.sortKey ?? -1) + 1, reminder: item.reminder)
         tasks.append(task)
         commit([.delete(item.id), .save(task.id)])
         return task
@@ -173,8 +179,10 @@ final class FinitoStore {
     func reopen(_ filedID: UUID) -> TaskItem? {
         guard let i = filed.firstIndex(where: { $0.id == filedID }) else { return nil }
         let item = filed.remove(at: i)
-        let task = TaskItem(title: item.title, createdAt: item.createdAt, sortKey: (tasks.last?.sortKey ?? -1) + 1)
+        let task = TaskItem(id: freshID(for: item.reminder), title: item.title, createdAt: item.createdAt,
+                            sortKey: (tasks.last?.sortKey ?? -1) + 1, reminder: item.reminder)
         tasks.append(task)
+        if let link = item.reminder { onReminderEdit?(.reopened(link)) }
         commit([.delete(item.id), .save(task.id)])
         return task
     }
@@ -215,7 +223,8 @@ final class FinitoStore {
     func file(_ id: UUID, filedID: UUID = UUID(), at date: Date? = nil, syncs: Bool = true) -> FileReceipt? {
         guard let index = tasks.firstIndex(where: { $0.id == id }) else { return nil }
         let task = tasks.remove(at: index)
-        let item = FiledItem(id: filedID, title: task.title, createdAt: task.createdAt, filedAt: date ?? now())
+        let item = FiledItem(id: filedID, title: task.title, createdAt: task.createdAt, filedAt: date ?? now(),
+                             reminder: task.reminder)
         filed.append(item)
         filed.sort { $0.filedAt < $1.filedAt }
         commit(syncs ? [.delete(task.id), .save(item.id)] : [])
@@ -231,6 +240,58 @@ final class FinitoStore {
             sortTasks()
         }
         commit([.delete(receipt.filedID), .save(receipt.task.id)])
+    }
+
+    /// A task brought back from the trash or the Completed list: a reminder's task takes its
+    /// own id again, so every device agrees on it; any other gets a new one.
+    private func freshID(for link: ReminderLink?) -> UUID {
+        guard let link, !tasks.contains(where: { $0.id == link.taskID }) else { return UUID() }
+        return link.taskID
+    }
+
+    // MARK: Apple Reminders
+
+    /// What `ReminderBridge` found changed in Reminders, applied as one edit.
+    struct ReminderChanges: Sendable {
+        var add: [TaskItem] = []
+        /// Completed in Reminders: filed, at the time it was completed there.
+        var file: [(id: UUID, at: Date)] = []
+        /// No longer shown (moved to a later day, deleted, list turned off): gone without a trace.
+        var remove: [UUID] = []
+        var retitle: [(id: UUID, title: String)] = []
+        var isEmpty: Bool { add.isEmpty && file.isEmpty && remove.isEmpty && retitle.isEmpty }
+    }
+
+    func applyReminderChanges(_ c: ReminderChanges) {
+        guard !c.isEmpty else { return }
+        var changes: [RecordChange] = []
+        for (id, title) in c.retitle {
+            guard let i = tasks.firstIndex(where: { $0.id == id }), tasks[i].title != title, !title.isEmpty else { continue }
+            tasks[i].title = title
+            changes.append(.save(id))
+        }
+        for (id, date) in c.file {
+            guard let i = tasks.firstIndex(where: { $0.id == id }) else { continue }
+            let task = tasks.remove(at: i)
+            let item = FiledItem(id: task.reminder?.filedID ?? UUID(), title: task.title, createdAt: task.createdAt,
+                                 filedAt: min(date, now()), reminder: task.reminder)
+            filed.removeAll { $0.id == item.id }
+            filed.append(item)
+            changes += [.delete(id), .save(item.id)]
+        }
+        if !c.file.isEmpty { filed.sort { $0.filedAt < $1.filedAt } }
+        let gone = Set(c.remove)
+        let removed = tasks.filter { gone.contains($0.id) }.map(\.id)
+        tasks.removeAll { gone.contains($0.id) }
+        changes += removed.map { .delete($0) }
+        var nextKey = (tasks.last?.sortKey ?? -1) + 1
+        for var task in c.add where !tasks.contains(where: { $0.id == task.id }) {
+            task.sortKey = nextKey
+            nextKey += 1
+            tasks.append(task)
+            changes.append(.save(task.id))
+        }
+        commit(changes)
     }
 
     // MARK: Repeats

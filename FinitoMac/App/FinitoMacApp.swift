@@ -31,6 +31,8 @@ struct FinitoMacApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let store: FinitoStore
     let sync: CloudSync?
+    /// Apple Reminders on Today, if the user turns it on in Settings.
+    let reminders: ReminderBridge?
     let panel: PanelController
     private var edge: EdgeWatcher?
 
@@ -39,7 +41,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                                   SettingsKey.autoUpdate: true])
         store = FinitoStore.forLaunch()
         sync = Launch.isEphemeral ? nil : CloudSync(store: store)
-        panel = PanelController(store: store, sync: sync)
+        reminders = Launch.isEphemeral ? nil : ReminderBridge(store: store)
+        panel = PanelController(store: store, sync: sync, reminders: reminders)
         super.init()
     }
 
@@ -64,6 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             self.edge?.isPaused = true
             self.store.refreshDay()
+            self.reminders?.refreshSoon()
             Task { await self.sync?.fetchNow() }
         }
         panel.onHide = { [weak self] in

@@ -27,6 +27,8 @@ struct TaskTitleText: View {
     var strikeWidth: CGFloat = 1.8
     /// A small repeat mark after the title.
     var repeats = false
+    /// A small bell after the title: the task comes from Apple Reminders.
+    var fromReminders = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 7) {
@@ -35,6 +37,11 @@ struct TaskTitleText: View {
                 SketchGlyph(kind: .repeats, size: isFirst ? 16 : 13, color: Theme.faded)
                     .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
                     .accessibilityIdentifier("repeatMark")
+            }
+            if fromReminders {
+                SketchGlyph(kind: .bell, size: isFirst ? 16 : 13, color: Theme.faded)
+                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+                    .accessibilityIdentifier("reminderMark")
             }
         }
     }

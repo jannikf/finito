@@ -11,6 +11,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(CloudSync.self) private var sync: CloudSync?
+    @Environment(ReminderBridge.self) private var reminders: ReminderBridge?
     @State private var showOnboarding = false
     @State private var iconName = UIApplication.shared.alternateIconName
     @State private var iconIsChanging = false
@@ -48,6 +49,7 @@ struct SettingsView: View {
             page {
                 completing
                 tileLands
+                remindersSection
             }
             .frame(width: foldX)
             page {
@@ -73,6 +75,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 completing
                 tileLands
+                remindersSection
                 syncSection
                 appearanceSection
                 finito
@@ -143,6 +146,24 @@ struct SettingsView: View {
             .padding(.top, 9)
             footnote("The sound plays once the last task is done, and follows your ringer switch.")
                 .padding(.top, 8)
+        }
+    }
+
+    @ViewBuilder
+    private var remindersSection: some View {
+        if let reminders {
+            VStack(alignment: .leading, spacing: 0) {
+                SketchSectionLabel(title: "Apple Reminders")
+                    .padding(.top, 25)
+                RemindersSettingsRows(bridge: reminders, rowHeight: 55, icon: "checklist")
+                    .padding(.leading, 15)
+                    .padding(.trailing, 13)
+                    .sketchCard()
+                    .padding(.top, 8)
+                RemindersFootnote(bridge: reminders)
+                    .padding(.top, 8)
+            }
+            .onAppear { reminders.recheckAccess() }
         }
     }
 

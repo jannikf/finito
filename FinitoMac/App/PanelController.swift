@@ -72,7 +72,7 @@ final class PanelController: NSObject, NSWindowDelegate {
     var onShow: () -> Void = {}
     var onHide: () -> Void = {}
 
-    init(store: FinitoStore, sync: CloudSync?) {
+    init(store: FinitoStore, sync: CloudSync?, reminders: ReminderBridge?) {
         panel = SidePanel(
             contentRect: NSRect(x: 0, y: 0, width: Self.width, height: 600),
             styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
@@ -98,6 +98,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         let root = PanelRootView()
             .environment(store)
             .environment(sync)
+            .environment(reminders)
             .environment(model)
             .tint(Theme.accent)
         let hosting = NSHostingView(rootView: root)

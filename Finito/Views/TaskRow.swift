@@ -105,7 +105,8 @@ struct TaskRow: View {
     }
 
     private var titleText: some View {
-        TaskTitleText(title: task.title, isFirst: isFirst, isStruck: isStruck, repeats: repeats)
+        TaskTitleText(title: task.title, isFirst: isFirst, isStruck: isStruck, repeats: repeats,
+                      fromReminders: task.reminder != nil)
             .padding(.trailing, Self.repeatSlot)
             .contentShape(Rectangle())
             .onTapGesture {
@@ -121,7 +122,8 @@ struct TaskRow: View {
                 takeFocus()
             }
             .accessibilityValue([isFirst ? String(localized: "Up next") : nil,
-                                 repeats ? String(localized: "Repeats") : nil].compactMap { $0 }.joined(separator: ", "))
+                                 repeats ? String(localized: "Repeats") : nil,
+                                 task.reminder != nil ? String(localized: "From Reminders") : nil].compactMap { $0 }.joined(separator: ", "))
             .accessibilityHint("Tap to edit")
             .accessibilityAddTraits(.isButton)
     }

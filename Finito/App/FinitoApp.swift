@@ -27,6 +27,8 @@ struct FinitoApp: App {
 
     @State private var store: FinitoStore
     @State private var sync: CloudSync?
+    /// Apple Reminders on Today, if the user turns it on in Settings.
+    @State private var reminders: ReminderBridge?
     @AppStorage(FinitoOnboarding.seenKey) private var hasSeenOnboarding = false
     @State private var showOnboarding = false
     @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
@@ -37,6 +39,7 @@ struct FinitoApp: App {
         if Launch.isEphemeral {
             _store = State(initialValue: store)
             _sync = State(initialValue: nil)
+            _reminders = State(initialValue: nil)
         } else {
             let sync = CloudSync(store: store)
             sync.start()
@@ -45,6 +48,7 @@ struct FinitoApp: App {
             FinitoAppDelegate.onRemoteNotification = { await sync.fetchNow() }
             _store = State(initialValue: store)
             _sync = State(initialValue: sync)
+            _reminders = State(initialValue: ReminderBridge(store: store))
         }
     }
 
@@ -53,6 +57,7 @@ struct FinitoApp: App {
             TodayView()
                 .environment(store)
                 .environment(sync)
+                .environment(reminders)
                 .tint(Theme.accent)
                 .font(Theme.text(17, .regular))
                 .onAppear { AppAppearance.current.apply() }
@@ -77,7 +82,10 @@ struct FinitoApp: App {
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
-            case .active: Task { await sync?.fetchNow() }
+            case .active:
+                reminders?.recheckAccess()
+                reminders?.refreshSoon()
+                Task { await sync?.fetchNow() }
             case .background:
                 FinitoPersistence.flush()
                 Task { await sync?.sendNow() }

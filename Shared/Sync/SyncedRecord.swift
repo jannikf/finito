@@ -25,13 +25,16 @@ extension TaskItem: SyncedRecord {
         record["createdAt"] = createdAt as NSDate
         record["sortKey"] = sortKey as NSNumber
         record["recurrenceID"] = recurrenceID?.uuidString as NSString?
+        record["reminder"] = reminder?.storedValue as NSString?
     }
 
     init?(record: CKRecord, id: UUID) {
         guard let title = record["title"] as? String, let createdAt = record["createdAt"] as? Date else { return nil }
         let sortKey = (record["sortKey"] as? NSNumber)?.doubleValue ?? createdAt.timeIntervalSince1970
         let recurrenceID = (record["recurrenceID"] as? String).flatMap(UUID.init(uuidString:))
-        self.init(id: id, title: title, createdAt: createdAt, sortKey: sortKey, recurrenceID: recurrenceID)
+        let reminder = (record["reminder"] as? String).flatMap(ReminderLink.init(storedValue:))
+        self.init(id: id, title: title, createdAt: createdAt, sortKey: sortKey, recurrenceID: recurrenceID,
+                  reminder: reminder)
     }
 
     var remote: RemoteRecord { .task(self) }
@@ -44,12 +47,14 @@ extension FiledItem: SyncedRecord {
         record["title"] = title as NSString
         record["createdAt"] = createdAt as NSDate
         record["filedAt"] = filedAt as NSDate
+        record["reminder"] = reminder?.storedValue as NSString?
     }
 
     init?(record: CKRecord, id: UUID) {
         guard let title = record["title"] as? String, let createdAt = record["createdAt"] as? Date,
               let filedAt = record["filedAt"] as? Date else { return nil }
-        self.init(id: id, title: title, createdAt: createdAt, filedAt: filedAt)
+        let reminder = (record["reminder"] as? String).flatMap(ReminderLink.init(storedValue:))
+        self.init(id: id, title: title, createdAt: createdAt, filedAt: filedAt, reminder: reminder)
     }
 
     var remote: RemoteRecord { .filed(self) }
@@ -62,12 +67,14 @@ extension TrashedItem: SyncedRecord {
         record["title"] = title as NSString
         record["createdAt"] = createdAt as NSDate
         record["trashedAt"] = trashedAt as NSDate
+        record["reminder"] = reminder?.storedValue as NSString?
     }
 
     init?(record: CKRecord, id: UUID) {
         guard let title = record["title"] as? String, let createdAt = record["createdAt"] as? Date,
               let trashedAt = record["trashedAt"] as? Date else { return nil }
-        self.init(id: id, title: title, createdAt: createdAt, trashedAt: trashedAt)
+        let reminder = (record["reminder"] as? String).flatMap(ReminderLink.init(storedValue:))
+        self.init(id: id, title: title, createdAt: createdAt, trashedAt: trashedAt, reminder: reminder)
     }
 
     var remote: RemoteRecord { .trashed(self) }

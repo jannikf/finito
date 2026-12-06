@@ -57,7 +57,7 @@ struct MacTaskRow: View {
         .contextMenu {
             Button("Edit") { beginEditing() }
             if let onMoveToTop { Button("Move to Top", action: onMoveToTop) }
-            if !lifted { Button("Repeat…") { repeatingID.wrappedValue = task.id } }
+            if !lifted, task.reminder == nil { Button("Repeat…") { repeatingID.wrappedValue = task.id } }
             Button("Mark as Done", action: onComplete)
             Divider()
             Button("Delete", role: .destructive, action: onDelete)
@@ -158,7 +158,8 @@ struct MacTaskRow: View {
     }
 
     private var titleText: some View {
-        TaskTitleText(title: task.title, isFirst: isFirst, isStruck: isStruck, strikeWidth: 1.6, repeats: repeats)
+        TaskTitleText(title: task.title, isFirst: isFirst, isStruck: isStruck, strikeWidth: 1.6, repeats: repeats,
+                      fromReminders: task.reminder != nil)
             .contentShape(Rectangle())
             .onTapGesture { beginEditing() }
             .textPointer(!isStruck && !isEditing)

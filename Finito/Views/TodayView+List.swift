@@ -225,7 +225,8 @@ extension TodayView {
             onReturn: { openDraft(after: task.id) },
             onBackspaceEmpty: { removeCleared(task) },
             repeats: store.repeatRule(for: task.id) != nil,
-            onRepeat: { openRepeat(for: task) }
+            // A reminder repeats the way Reminders says.
+            onRepeat: task.reminder == nil ? { openRepeat(for: task) } : nil
         )
         .accessibilityAction(named: "Move to Up Next") {
             if withAnimation(.snappy, { store.moveToTop(task.id) }) { finisher.react(.reordered, in: store) }

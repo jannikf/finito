@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The hand-drawn icons of the sketches, drawn in a unit square.
 enum SketchGlyphKind {
-    case plus, close, back, right, check, settings, pin, pinFilled, grip, sunset, repeats, home
+    case plus, close, back, right, check, settings, pin, pinFilled, grip, sunset, repeats, home, bell
 }
 
 struct SketchGlyph: View {
@@ -62,6 +62,18 @@ struct SketchGlyph: View {
                 line([(0.10, 0.50), (0.50, 0.15), (0.90, 0.50)], 1.6)
                 line([(0.22, 0.41), (0.22, 0.86), (0.78, 0.86), (0.78, 0.41)], 1.5)
                 line([(0.42, 0.86), (0.42, 0.63), (0.58, 0.63), (0.58, 0.86)], 1.3)
+            case .bell:
+                // A little bell: the task comes from Apple Reminders.
+                let weight: CGFloat = size < 16 ? 1.25 : 1.5
+                var dome = Path()
+                dome.move(to: CGPoint(x: 0.25 * s, y: 0.70 * s))
+                dome.addCurve(to: CGPoint(x: 0.5 * s, y: 0.17 * s),
+                              control1: CGPoint(x: 0.27 * s, y: 0.38 * s), control2: CGPoint(x: 0.33 * s, y: 0.18 * s))
+                dome.addCurve(to: CGPoint(x: 0.75 * s, y: 0.71 * s),
+                              control1: CGPoint(x: 0.67 * s, y: 0.17 * s), control2: CGPoint(x: 0.74 * s, y: 0.39 * s))
+                ctx.stroke(dome, with: .color(color), style: StrokeStyle(lineWidth: weight, lineCap: .round))
+                line([(0.13, 0.72), (0.87, 0.71)], weight)
+                dot(0.5, 0.85, 0.075)
             case .grip:
                 for y in [0.28, 0.5, 0.72] as [CGFloat] { dot(0.38, y); dot(0.63, y) }
             case .repeats:
