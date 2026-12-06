@@ -17,11 +17,24 @@ struct SpeechPointer: Sendable {
 /// Lettered in Caveat at a slight tilt, with a short pencil line toward Gazza. The type is
 /// set at `size` with a line height of 28/26 of it (26 on 28 at full size), both following
 /// Dynamic Type; smaller Gazzas get a smaller `size`.
+///
+/// Gazza writes his words out rather than showing them: a pen runs along each line in turn,
+/// then the pencil line toward him is drawn. The words are laid out whole from the start and
+/// only revealed, so the line breaks never jump as they appear. With Reduce Motion they
+/// simply appear; VoiceOver hears the whole line at once either way.
 struct GazzaSpeech: View {
     let text: String
     var size: CGFloat = 26
     var pointer = SpeechPointer()
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// How far the pen has got, 0 to 1 across all the lines.
+    @State private var written: Double = 0
+    /// The pencil line toward Gazza, drawn once the words are.
+    @State private var pointed: Double = 0
+
+    /// About 28 letters a second, but never so slow that a long line keeps people waiting.
+    private var writingTime: Double { min(1.6, max(0.45, Double(text.count) / 28)) }
 
     private var lineHeight: CGFloat { size * 28 / 26 * scale }
     /// The room between the words and where the pencil line starts.
@@ -29,6 +42,7 @@ struct GazzaSpeech: View {
 
     var body: some View {
         lettering
+            .mask { WritingMask(progress: written, singleLine: size * scale * 1.6, edge: size * 0.9, bleed: size * 0.5) }
             .foregroundStyle(Theme.ink)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -42,6 +56,7 @@ struct GazzaSpeech: View {
                                 bow: pointer.bow)
                         .fill(Theme.ink.opacity(0.9))
                 }
+                .opacity(pointed)
             }
             // A line beside the words, toward a Gazza standing level with them, takes no room below.
             .padding(.bottom, pointer.beside == nil ? pointer.to.height + gap : 0)
@@ -49,6 +64,30 @@ struct GazzaSpeech: View {
             .accessibilityLabel(text)
             .accessibilityIdentifier("gazzaDialogue")
             .allowsHitTesting(false)
+            .task(id: text) { await write() }
+    }
+
+    /// Writes the words out from the start: on first appearing and whenever they change.
+    private func write() async {
+        if reduceMotion {
+            written = 1
+            pointed = 1
+            return
+        }
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) {
+            written = 0
+            pointed = 0
+        }
+        // Let the blank page draw before the pen sets off.
+        try? await Task.sleep(for: .milliseconds(30))
+        guard !Task.isCancelled else { return }
+        let time = writingTime
+        withAnimation(.linear(duration: time)) { written = 1 }
+        try? await Task.sleep(for: .seconds(time))
+        guard !Task.isCancelled else { return }
+        withAnimation(.easeOut(duration: 0.2)) { pointed = 1 }
     }
 
     /// The stage above Gazza holds two lines of words, never more: a third would run into
@@ -120,6 +159,52 @@ struct GazzaSpeech: View {
             result.append(candidate)
         }
         return result
+    }
+}
+
+/// The pen's progress as a mask: the words show where it has been, line after line, with a
+/// soft edge where the letters are still being written. The words take one line or two (the
+/// stage has room for no more), told apart by height: anything taller than `singleLine` is two.
+/// The mask reaches `bleed` past the words on every side, as Caveat's loops and tails can
+/// run past the lines they sit on.
+private struct WritingMask: View, Animatable {
+    var progress: Double
+    var singleLine: CGFloat
+    var edge: CGFloat
+    var bleed: CGFloat
+
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View {
+        Canvas { context, size in
+            guard progress < 1 else {
+                context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black))
+                return
+            }
+            let words = size.height - 2 * bleed
+            let lines = words > singleLine ? 2 : 1
+            let height = words / CGFloat(lines)
+            for line in 0..<lines {
+                let part = min(1, max(0, progress * Double(lines) - Double(line)))
+                guard part > 0 else { continue }
+                // The first line takes the bleed above it, the last the bleed below.
+                let top = line == 0 ? 0 : bleed + height * CGFloat(line)
+                let bottom = line == lines - 1 ? size.height : bleed + height * CGFloat(line + 1)
+                // The front runs from out of sight on the left to out of sight on the right.
+                let front = CGFloat(part) * (size.width + edge)
+                context.fill(Path(CGRect(x: 0, y: top, width: max(0, front - edge), height: bottom - top)),
+                             with: .color(.black))
+                let fade = CGRect(x: front - edge, y: top, width: edge, height: bottom - top)
+                context.fill(Path(fade), with: .linearGradient(
+                    Gradient(colors: [.black, .clear]),
+                    startPoint: CGPoint(x: fade.minX, y: fade.midY),
+                    endPoint: CGPoint(x: fade.maxX, y: fade.midY)))
+            }
+        }
+        .padding(-bleed)
     }
 }
 

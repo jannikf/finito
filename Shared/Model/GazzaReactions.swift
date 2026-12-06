@@ -38,58 +38,49 @@ struct GazzaReaction: Equatable, Sendable {
 
     /// Said when the list was finished and someone reaches for more: the curtain is down,
     /// the bow is taken, and here comes another task.
-    static let moreAfterTheBow = [
-        "More… what are you doing?", "More?! The curtain is DOWN.", "Wait. You want MORE?",
-        "I was taking off my makeup!", "After my bow? Che cosa?!", "The roses aren't even swept up.",
-        "You're not finished? I was."
-    ]
+    static let moreAfterTheBow = GazzaLines.moreAfterTheBow
 
     /// What Gazza says when nothing has just happened, for the whole situation: how many
     /// tasks are open and done, the hour, whether the curtain already fell (what's open is
-    /// an encore), and whether a new task is being typed this very moment.
+    /// an encore), and whether a new task is being typed this very moment. `scene` names the
+    /// lines, so `GazzaMemory` can remember which of them were heard.
     static func repertoire(open: Int, completed: Int, afterCurtain: Bool, drafting: Bool,
-                           hour: Hour) -> (lines: [String], pose: GazzaPose) {
+                           hour: Hour) -> (lines: [String], pose: GazzaPose, scene: String) {
         switch (open, completed) {
         case (0, 0):
             switch hour {
-            case .morning: (["Buongiorno! Nothing planned? Bold.", "Well? I cleared my schedule.",
-                             "The stage is set. Where is the show?"], .sceptical)
-            case .afternoon: (["Well? I cleared my schedule.", "An empty stage. How avant-garde.",
-                               "I'm warmed up. Are you?"], .sceptical)
-            case .evening: (["A quiet evening? Perfetto.", "Nothing tonight? Che pace.",
-                             "The house lights are low, caro."], .sceptical)
-            case .lateNight: (["Go to bed, caro. I insist.", "Even divas sleep, darling."], .sceptical)
+            case .morning: (GazzaLines.emptyMorning, .sceptical, "emptyMorning")
+            case .afternoon: (GazzaLines.emptyAfternoon, .sceptical, "emptyAfternoon")
+            case .evening: (GazzaLines.emptyEvening, .sceptical, "emptyEvening")
+            case .lateNight: (GazzaLines.emptyLateNight, .sceptical, "emptyLateNight")
             }
         // Everything is done, and a new task is being typed: no more applause.
         case (0, _) where drafting:
-            (moreAfterTheBow, .sceptical)
+            (GazzaLines.moreAfterTheBow, .sceptical, "moreAfterTheBow")
         case (0, _):
-            (["Magnifico. I'll take the credit.", "Finito! The house lights are up.",
-              "Take a bow. I already did.", "Bravissimo. Roses by the door."], .satisfied)
+            (GazzaLines.allDone, .satisfied, "allDone")
         case (1, 0):
-            (["A solo! Very avant-garde.", "Just one? Bellissimo.", "One task. A monologue, si?"], .excited)
+            (GazzaLines.solo, .excited, "solo")
         case (1, _) where afterCurtain:
-            (["Fine. One encore. ONE.", "An encore, for the fans.", "Back on stage? For you, si.",
-              "One more bow. Then I leave."], .excited)
+            (GazzaLines.soloEncore, .excited, "soloEncore")
         case (1, _):
-            (["The finale approaches!", "One more. Make it dramatic.", "The last act, darling."], .excited)
+            (GazzaLines.lastOne, .excited, "lastOne")
         case (2...5, _) where afterCurtain:
-            (["This encore has encores.", "So much for my curtain call.", "The fans won't let me leave.",
-              "A second show? Nobody told me."], .sceptical)
+            (GazzaLines.encoreShow, .sceptical, "encoreShow")
         case (2...5, _):
-            (["One at a time, darling.", "Andiamo! Piano, piano.", "Allora… which one first?"], .confident)
+            (GazzaLines.steady, .confident, "steady")
         case (6...9, _):
-            (["Piano, piano. Breathe.", "A big show today, eh?", "Mamma mia, what a programme."], .confident)
+            (GazzaLines.bigShow, .confident, "bigShow")
         default:
-            (["Ten tasks?! Have mercy!", "Mamma mia, the programme!", "Fetch my fainting couch."], .overwhelmed)
+            (GazzaLines.overwhelmed, .overwhelmed, "overwhelmed")
         }
     }
 
     /// A fixed pick for the situation, for places without a director to remember one.
     static func resting(open: Int, completed: Int, afterCurtain: Bool = false, drafting: Bool = false,
                         now: Date = Date(), calendar: Calendar = .current) -> Self {
-        let (lines, pose) = repertoire(open: open, completed: completed, afterCurtain: afterCurtain,
-                                       drafting: drafting, hour: Hour(now, calendar: calendar))
+        let (lines, pose, _) = repertoire(open: open, completed: completed, afterCurtain: afterCurtain,
+                                          drafting: drafting, hour: Hour(now, calendar: calendar))
         let day = calendar.ordinality(of: .day, in: .era, for: now) ?? 0
         let pick = abs(open &* 31 &+ completed &* 7 &+ day) % lines.count
         return Self(line: lines[pick], pose: pose)
@@ -139,80 +130,27 @@ final class GazzaDirector {
 
         var lines: [String] {
             switch self {
-            case .firstTask: [
-                "Ecco! The curtain rises.", "Andiamo! Act one.", "Finalmente, a plot!",
-                "Places, everyone! Presto!", "Ah, the overture. Bellissimo."
-            ]
-            case .encore: [
-                "Mamma mia, an encore?!", "But I already took my bow!", "Again? Fine. For the fans.",
-                "The curtain was DOWN, darling.", "Che sorpresa! A second act.", "I had my coat on!",
-                "More? What are you doing?!"
-            ]
-            case .encoreGrows: [
-                "Another? This encore has encores.", "I'm calling my agent.", "The fans are insatiable.",
-                "Still more? Bravo… I suppose.", "The curtain is a suggestion now?"
-            ]
-            case .added: [
-                "Another one? Ma dai…", "Si, si. Add it to my tab.", "The programme grows. Again.",
-                "More? I'm an artist, not a mule.", "Bene. I'll pencil it in."
-            ]
-            case .piling: [
-                "Basta! My schedule weeps.", "This opera is getting long.", "Mamma mia, the paperwork!",
-                "Someone fetch my fan.", "So many roles, so little me."
-            ]
-            case .crowded: [
-                "Ten?! Madonna mia, mercy!", "Fetch my fainting couch!", "My agent will hear of this!",
-                "An opera in far too many acts.", "Che disastro! I need a nap."
-            ]
-            case .lateShift: [
-                "At this hour? Mamma mia.", "The theatre is closed, caro!", "Midnight rehearsals? Tragico."
-            ]
-            case .firstWin: [
-                "Uno! The applause begins.", "Bravo! A modest triumph.", "The first bow. Molto elegante."
-            ]
-            case .completed: [
-                "Bene! I'll allow it.", "Another bow. Effortless.", "Bravissimo. Mostly my doing.",
-                "Perfetto. Next!", "Ciao, little task!", "Arrivederci, task!"
-            ]
-            case .momentum: [
-                "Presto, presto! Look at us!", "Now THIS is tempo!", "A crescendo! Don't stop!",
-                "Fantastico! Keep going!", "The crowd goes wild!"
-            ]
-            case .finale: [
-                "One left! The grand finale!", "Ecco, the last act!", "Save your best for the bow!",
-                "I can hear the applause…"
-            ]
-            case .cleared: [
-                "FINITO! Bravissimo!", "Magnifico! I'll take the credit.", "Throw the roses! Throw them!",
-                "A standing ovation, per favore.", "The critics weep with joy!"
-            ]
-            case .grandFinale: [
-                "A whole opera! I need a lie-down.", "Stupendo! A legendary run!", "Verdi himself would weep."
-            ]
-            case .undone: [
-                "Che cosa?! I'd taken my bow!", "An unrequested encore.", "Back from the dead? Dramatic.",
-                "The curtain rises… again?"
-            ]
-            case .reordered: [
-                "A new leading role!", "Recasting! How scandalous.", "As director, I approve.",
-                "Shuffle the cast, si."
-            ]
-            case .removed: [
-                "Cut! We never speak of it.", "Arrivederci. Nobody liked you.", "A tighter show. Bellissimo.",
-                "Into the bin, con amore."
-            ]
-            case .cutToCurtain: [
-                "Cut! And that's a wrap.", "Finito… by editing. Clever.", "A short show is still a show."
-            ]
-            case .moreAfterTheBow: GazzaReaction.moreAfterTheBow
+            case .firstTask: GazzaLines.firstTask
+            case .encore: GazzaLines.encore
+            case .encoreGrows: GazzaLines.encoreGrows
+            case .added: GazzaLines.added
+            case .piling: GazzaLines.piling
+            case .crowded: GazzaLines.crowded
+            case .lateShift: GazzaLines.lateShift
+            case .firstWin: GazzaLines.firstWin
+            case .completed: GazzaLines.completed
+            case .momentum: GazzaLines.momentum
+            case .finale: GazzaLines.finale
+            case .cleared: GazzaLines.cleared
+            case .grandFinale: GazzaLines.grandFinale
+            case .undone: GazzaLines.undone
+            case .reordered: GazzaLines.reordered
+            case .removed: GazzaLines.removed
+            case .cutToCurtain: GazzaLines.cutToCurtain
+            case .moreAfterTheBow: GazzaLines.moreAfterTheBow
             case .drafting: []
-            case .cancelledShow: [
-                "We cancel the whole show?!", "No show? Tragico… and restful.", "Cancelled! The scandal!"
-            ]
-            case .edited: [
-                "A rewrite! Very professional.", "Le mot giusto, finalmente.", "Better diction. Bravo.",
-                "The libretto improves."
-            ]
+            case .cancelledShow: GazzaLines.cancelledShow
+            case .edited: GazzaLines.edited
             }
         }
     }
@@ -235,21 +173,31 @@ final class GazzaDirector {
     static let sceneRest: TimeInterval = 15 * 60
     @ObservationIgnored private var lastCompletion = Date.distantPast
     @ObservationIgnored var calendar = Calendar.current
+    /// Which lines have been heard, scene by scene, so each scene's lines come round like a
+    /// deck: none again until all the others have had their turn.
+    private let memory: GazzaMemory
+
+    /// `remembering`: where heard lines are kept across launches. Nil keeps them only for
+    /// this director's life, as tests want.
+    init(remembering defaults: UserDefaults? = nil) {
+        memory = GazzaMemory(defaults: defaults)
+    }
 
     /// The quiet line for now, when no reaction is playing. `drafting`: a new task's row is
     /// open and being typed into.
     func resting(open: Int, completed: Int, drafting: Bool = false, now: Date = Date()) -> GazzaReaction {
         // Everything done with nothing open is the curtain, even straight after a launch.
         let curtain = afterCurtain || (open == 0 && completed > 0)
-        let (lines, pose) = GazzaReaction.repertoire(open: open, completed: completed, afterCurtain: curtain,
-                                                     drafting: drafting, hour: .init(now, calendar: calendar))
+        let (lines, pose, scene) = GazzaReaction.repertoire(open: open, completed: completed, afterCurtain: curtain,
+                                                            drafting: drafting, hour: .init(now, calendar: calendar))
         let day = calendar.ordinality(of: .day, in: .era, for: now) ?? 0
         let situation = "\(day)|" + lines.joined(separator: "|")
         if let pick = restingPick, pick.situation == situation {
             return GazzaReaction(line: pick.line, pose: pose)
         }
-        // A new situation: any of its lines, but not one Gazza has only just said.
-        let line = lines.filter { $0 != restingPick?.line && $0 != recent.last }.randomElement() ?? lines[0]
+        // A new situation: the next unheard line of its deck, but not one Gazza has only just said.
+        let line = memory.pick(from: lines, in: "rest." + scene,
+                               avoiding: [restingPick?.line, recent.last].compactMap { $0 })
         restingPick = (situation, line)
         return GazzaReaction(line: line, pose: pose)
     }
@@ -302,12 +250,7 @@ final class GazzaDirector {
             guard now.timeIntervalSince(lastReaction) >= Self.ordinaryQuiet,
                   now.timeIntervalSince(lastHeard[scene] ?? .distantPast) >= Self.sceneRest else { return }
         }
-        let choices = scene.lines.filter { !recent.contains($0) }
-        // Once a small category is exhausted, reuse its least-recently heard line.
-        // Random fallback could otherwise repeat the very last line.
-        let line = choices.randomElement() ?? scene.lines.min {
-            (recent.lastIndex(of: $0) ?? -1) < (recent.lastIndex(of: $1) ?? -1)
-        } ?? scene.lines[0]
+        let line = memory.pick(from: scene.lines, in: "\(scene)", avoiding: recent)
         recent.append(line)
         if recent.count > 16 { recent.removeFirst() }
         reaction = GazzaReaction(line: line, pose: scene.pose)
@@ -317,4 +260,37 @@ final class GazzaDirector {
     }
 
     func settle() { reaction = nil }
+}
+
+/// Which of Gazza's lines have been heard, per scene. Each scene's lines are dealt like a
+/// deck: a line comes back only once every other line of its scene has been said, and a new
+/// round never opens with the last few of the previous one. Kept in `defaults` when given,
+/// so a relaunch doesn't start the deck over. Holds lines only, never anything about tasks.
+@MainActor
+final class GazzaMemory {
+    static let key = "gazzaHeardLines"
+    private let defaults: UserDefaults?
+    private var heard: [String: [String]]
+
+    init(defaults: UserDefaults?) {
+        self.defaults = defaults
+        heard = defaults?.dictionary(forKey: Self.key) as? [String: [String]] ?? [:]
+    }
+
+    /// The next line for `scene`, preferring one not in `recent` (said lately in any scene).
+    func pick(from lines: [String], in scene: String, avoiding recent: [String] = []) -> String {
+        guard !lines.isEmpty else { return "" }
+        // Lines since removed from the repertoire are forgotten.
+        var said = (heard[scene] ?? []).filter(lines.contains)
+        var fresh = lines.filter { !said.contains($0) }
+        if fresh.isEmpty {
+            said = Array(said.suffix(min(3, lines.count - 1)))
+            fresh = lines.filter { !said.contains($0) }
+        }
+        let line = fresh.filter { !recent.contains($0) }.randomElement() ?? fresh.randomElement() ?? lines[0]
+        said.append(line)
+        heard[scene] = said
+        defaults?.set(heard, forKey: Self.key)
+        return line
+    }
 }
