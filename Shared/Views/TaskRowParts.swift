@@ -33,6 +33,7 @@ struct TaskTitleText: View {
     var estimate: Int? = nil
     /// On the shared list: two small figures after the title.
     var shared = false
+    @AppStorage(Feature.estimates.key) private var estimatesOn = true
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 7) {
@@ -54,7 +55,7 @@ struct TaskTitleText: View {
                     .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
                     .accessibilityIdentifier("sharedMark")
             }
-            if let estimate {
+            if let estimate, estimatesOn {
                 Text(Estimate.short(estimate))
                     .font(Theme.text(isFirst ? 15 : 13, .medium))
                     .foregroundStyle(Theme.faded)

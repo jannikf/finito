@@ -12,6 +12,8 @@ struct WorkbenchState: View {
     /// Today, for the card shared from "All done!".
     var day = Date()
     let openCompleted: () -> Void
+    @AppStorage(Feature.encores.key) private var encoresOn = true
+    @AppStorage(Feature.dayCard.key) private var dayCardOn = true
 
     private var completedSummary: String {
         completedCount == 1 ? String(localized: "1 task completed today") : String(localized: "\(completedCount) tasks completed today")
@@ -61,7 +63,7 @@ struct WorkbenchState: View {
                         .foregroundStyle(Theme.ink)
                         .multilineTextAlignment(.center)
                         .padding(.top, 16)
-                    if cleared, encores >= 2 {
+                    if cleared, encores >= 2, encoresOn {
                         EncoreNote(count: encores)
                             .padding(.top, 10)
                     }
@@ -72,8 +74,10 @@ struct WorkbenchState: View {
                             .foregroundStyle(Theme.accent)
                             .underline()
                             .padding(.top, 18)
-                        ShareDayButton(day: day, finished: completedCount, encores: encores)
-                            .padding(.top, 14)
+                        if dayCardOn {
+                            ShareDayButton(day: day, finished: completedCount, encores: encoresOn ? encores : 0)
+                                .padding(.top, 14)
+                        }
                     }
                 }
                 .swapVeiled()

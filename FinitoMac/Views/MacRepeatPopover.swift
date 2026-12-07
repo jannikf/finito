@@ -5,6 +5,10 @@ import SwiftUI
 struct MacRepeatPopover: View {
     let taskID: UUID
     @Environment(FinitoStore.self) private var store
+    @AppStorage(Feature.laterDays.key) private var laterDays = true
+    @AppStorage(Feature.someday.key) private var someday = true
+    @AppStorage(Feature.estimates.key) private var estimates = true
+    @AppStorage(Feature.sharedList.key) private var sharedList = true
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -17,20 +21,24 @@ struct MacRepeatPopover: View {
                     .lineLimit(2)
                     .padding(.top, 2)
             }
-            heading("When")
-            PlanPicker(plan: Binding(get: { nil }, set: { plan in
-                           if let plan { withAnimation(.snappy) { store.setPlan(taskID, to: plan) } }
-                       }),
-                       calendar: store.calendar, today: store.today)
-            heading("How long")
-            EstimatePicker(minutes: Binding(get: { store.task(taskID)?.estimate },
-                                            set: { store.setEstimate(taskID, minutes: $0) }))
-                .padding(.top, 6)
+            if laterDays || someday {
+                heading("When")
+                PlanPicker(plan: Binding(get: { nil }, set: { plan in
+                               if let plan { withAnimation(.snappy) { store.setPlan(taskID, to: plan) } }
+                           }),
+                           calendar: store.calendar, today: store.today)
+            }
+            if estimates {
+                heading("How long")
+                EstimatePicker(minutes: Binding(get: { store.task(taskID)?.estimate },
+                                                set: { store.setEstimate(taskID, minutes: $0) }))
+                    .padding(.top, 6)
+            }
             heading("Repeat")
             RepeatPicker(rule: Binding(get: { store.repeatRule(for: taskID) },
                                        set: { store.setRepeat(taskID, to: $0) }),
                          calendar: store.calendar, today: store.today)
-            if store.canShare(taskID) {
+            if store.canShare(taskID), sharedList || store.listZone(of: taskID) != nil {
                 heading("Shared list")
                 SharedListChoice(taskID: taskID, compact: true, onMoved: { dismiss() })
                     .padding(.top, 4)

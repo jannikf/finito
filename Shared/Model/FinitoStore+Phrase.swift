@@ -11,11 +11,13 @@ extension FinitoStore {
         return (task(added.id) ?? laterTask(added.id) ?? added, phrase)
     }
 
-    /// Sets what `phrase` understood on the task. A repeat that isn't due today plans the task
+    /// Sets what `phrase` understood on the task, as far as Advanced allows. A repeat that isn't due today plans the task
     /// for its first day, so it waits on the Later list until then.
     func apply(_ phrase: TaskPhrase, to id: UUID) {
-        if let minutes = phrase.estimate { setEstimate(id, minutes: minutes) }
-        var plan = phrase.plan
+        if let minutes = phrase.estimate, Feature.estimates.isOn { setEstimate(id, minutes: minutes) }
+        // A day or Someday only while that's turned on in Advanced; the words still come off.
+        var plan = phrase.plan.flatMap { $0 == .someday ? (Feature.someday.isOn ? $0 : nil)
+                                                        : (Feature.laterDays.isOn ? $0 : nil) }
         if let rule = phrase.rule {
             setRepeat(id, to: rule)
             if plan == nil, !rule.isDue(on: today, calendar: calendar) {

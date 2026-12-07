@@ -68,8 +68,8 @@ struct MacTaskRow: View {
             Button("Edit") { beginEditing() }
             if let onMoveToTop { Button("Move to Top", action: onMoveToTop) }
             if !lifted, task.reminder == nil {
-                Button("Do Tomorrow") { onPlan(.on(tomorrow, calendar: store.calendar)) }
-                Button("Move to Someday") { onPlan(.someday) }
+                if Feature.laterDays.isOn { Button("Do Tomorrow") { onPlan(.on(tomorrow, calendar: store.calendar)) } }
+                if Feature.someday.isOn { Button("Move to Someday") { onPlan(.someday) } }
                 Button("Plan or Repeat…") { repeatingID.wrappedValue = task.id }
             }
             Button("Mark as Done", action: onComplete)

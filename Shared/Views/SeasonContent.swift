@@ -109,10 +109,11 @@ struct SeasonContent: View {
 struct SeasonLinks: View {
     let open: (Int) -> Void
     @Environment(FinitoStore.self) private var store
+    @AppStorage(Feature.season.key) private var seasonOn = true
 
     var body: some View {
         let years = store.seasonYears
-        if !years.isEmpty {
+        if !years.isEmpty, seasonOn {
             VStack(spacing: 0) {
                 ForEach(years, id: \.self) { year in
                     Button { open(year) } label: {

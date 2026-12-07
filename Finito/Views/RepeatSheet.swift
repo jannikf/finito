@@ -6,6 +6,10 @@ import SwiftUI
 struct RepeatSheet: View {
     let taskID: UUID
     @Environment(FinitoStore.self) private var store
+    @AppStorage(Feature.laterDays.key) private var laterDays = true
+    @AppStorage(Feature.someday.key) private var someday = true
+    @AppStorage(Feature.estimates.key) private var estimates = true
+    @AppStorage(Feature.sharedList.key) private var sharedList = true
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -28,19 +32,23 @@ struct RepeatSheet: View {
                     .lineLimit(2)
                     .padding(.top, 4)
             }
-            heading("When")
-            PlanPicker(plan: Binding(get: { nil }, set: { plan($0) }),
-                       calendar: store.calendar, today: store.today)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .sketchCard()
-            heading("How long")
-            EstimatePicker(minutes: Binding(get: { store.task(taskID)?.estimate },
-                                            set: { store.setEstimate(taskID, minutes: $0) }))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .sketchCard()
+            if laterDays || someday {
+                heading("When")
+                PlanPicker(plan: Binding(get: { nil }, set: { plan($0) }),
+                           calendar: store.calendar, today: store.today)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .sketchCard()
+            }
+            if estimates {
+                heading("How long")
+                EstimatePicker(minutes: Binding(get: { store.task(taskID)?.estimate },
+                                                set: { store.setEstimate(taskID, minutes: $0) }))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .sketchCard()
+            }
             heading("Repeat")
             RepeatPicker(rule: Binding(get: { store.repeatRule(for: taskID) },
                                        set: { store.setRepeat(taskID, to: $0) }),
@@ -48,7 +56,7 @@ struct RepeatSheet: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .sketchCard()
-            if store.canShare(taskID) {
+            if store.canShare(taskID), sharedList || store.listZone(of: taskID) != nil {
                 heading("Shared list")
                 SharedListChoice(taskID: taskID, onMoved: { dismiss() })
                     .padding(.horizontal, 14)

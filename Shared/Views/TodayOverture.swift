@@ -25,6 +25,7 @@ struct TodayOverture: View {
     /// What today's estimates add up to, for the note above the title.
     var plannedMinutes = 0
     @AppStorage(SettingsKey.dayHours) private var dayHours = Estimate.defaultDayHours
+    @AppStorage(Feature.estimates.key) private var estimatesOn = true
     @Environment(\.dynamicTypeSize) private var textSize
     /// Theme.text follows Dynamic Type, so the stage that holds Gazza's line grows with it.
     /// Within one text size it stays fixed, so a new quip never moves the task controls.
@@ -35,7 +36,7 @@ struct TodayOverture: View {
     @ViewBuilder
     private var aboveTitle: some View {
         Group {
-            if plannedMinutes > 0 {
+            if plannedMinutes > 0, estimatesOn {
                 DayLoadNote(minutes: plannedMinutes, dayHours: dayHours)
             } else if openCount >= 10 {
                 Text("\(openCount) tasks")

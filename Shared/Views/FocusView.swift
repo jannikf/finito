@@ -189,8 +189,14 @@ struct FocusChip: View {
     let task: TaskItem
     let timer: FocusTimer
     let action: () -> Void
+    @AppStorage(Feature.focusTimer.key) private var focusOn = true
 
     var body: some View {
+        // Turned off in Advanced: gone, unless its timer is running.
+        if focusOn || timer.session?.taskID == task.id { chip }
+    }
+
+    private var chip: some View {
         Button(action: action) {
             Group {
                 if let session = timer.session, session.taskID == task.id {

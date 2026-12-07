@@ -6,10 +6,16 @@ struct PlanPicker: View {
     @Binding var plan: TaskPlan?
     var calendar: Calendar = .current
     var today: Date = Date()
+    @AppStorage(Feature.laterDays.key) private var laterDays = true
+    @AppStorage(Feature.someday.key) private var someday = true
+
+    /// Whether there's anything to choose beyond Today (Settings → Advanced).
+    static var hasChoices: Bool { Feature.laterDays.isOn || Feature.someday.isOn }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             option("Today", chosen: plan == nil) { plan = nil }
+            if laterDays {
             option("Tomorrow", chosen: plan == tomorrowPlan) { plan = tomorrowPlan }
             option("On a day", chosen: isPickedDay) { plan = .on(pickedDay, calendar: calendar) } detail: {
                 DatePicker("Day", selection: Binding(get: { pickedDay },
@@ -20,7 +26,8 @@ struct PlanPicker: View {
                     .tint(Theme.accent)
                     .accessibilityIdentifier("planDay")
             }
-            option("Someday", chosen: plan == .someday) { plan = .someday }
+            }
+            if someday { option("Someday", chosen: plan == .someday) { plan = .someday } }
         }
         .animation(.snappy(duration: 0.2), value: plan)
         .accessibilityElement(children: .contain)

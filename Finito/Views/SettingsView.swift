@@ -7,18 +7,15 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.sound) private var soundOn = true
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
     @AppStorage(SettingsKey.holdDuration) private var holdDuration = HoldCheck.defaultHold
-    @AppStorage(SettingsKey.dayHours) private var dayHours = Estimate.defaultDayHours
-    @AppStorage(SettingsKey.understandPhrases) private var understandsPhrases = true
-    @AppStorage(SettingsKey.suggestSteps) private var suggestsSteps = false
-    @AppStorage(SettingsKey.suggestUpNext) private var suggestsUpNext = false
-    @AppStorage(SettingsKey.seasonalCostumes) private var seasonalCostumes = true
     @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
-    @AppStorage(SettingsKey.upNextLiveActivity) private var liveActivityOn = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(CloudSync.self) private var sync: CloudSync?
     @Environment(ReminderBridge.self) private var reminders: ReminderBridge?
+    @AppStorage(Feature.sharedList.key) private var sharedListOn = true
+    @Environment(FinitoStore.self) private var store
     @State private var showOnboarding = false
+    @State private var showAdvanced = false
     @State private var iconName = UIApplication.shared.alternateIconName
     @State private var iconIsChanging = false
     @State private var showIconPicker = false
@@ -36,6 +33,14 @@ struct SettingsView: View {
             if let foldX { spread(foldX: foldX) } else { column }
         }
         .overlay { overlays }
+        .overlay {
+            if showAdvanced {
+                AdvancedSettingsView(foldX: foldX) {
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { showAdvanced = false }
+                }
+                .transition(reduceMotion ? .opacity : .move(edge: .trailing))
+            }
+        }
         .fullScreenCover(isPresented: $showOnboarding) {
             FinitoOnboarding { showOnboarding = false }
         }
@@ -55,8 +60,6 @@ struct SettingsView: View {
             page {
                 completing
                 tileLands
-                planning
-                lockScreenSection
                 remindersSection
             }
             .frame(width: foldX)
@@ -83,8 +86,6 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 completing
                 tileLands
-                planning
-                lockScreenSection
                 remindersSection
                 syncSection
                 appearanceSection
@@ -132,63 +133,6 @@ struct SettingsView: View {
         }
     }
 
-    private var planning: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SketchSectionLabel(title: String(localized: "Planning"))
-                .padding(.top, 23)
-            VStack(alignment: .leading, spacing: 0) {
-                Toggle(isOn: $understandsPhrases) { rowTitle("Understand dates as you type", icon: "text.magnifyingglass") }
-                    .toggleStyle(SketchToggleStyle())
-                    .padding(.top, 13).padding(.bottom, 12)
-                    .accessibilityIdentifier("phrasesToggle")
-                if StepsModel.isAvailable {
-                    SketchRule(opacity: 0.61).padding(.trailing, 1)
-                    Toggle(isOn: $suggestsSteps) { rowTitle("Suggest steps for big tasks", icon: "list.bullet.indent") }
-                        .toggleStyle(SketchToggleStyle())
-                        .padding(.top, 13).padding(.bottom, 12)
-                        .accessibilityIdentifier("stepsToggle")
-                }
-                SketchRule(opacity: 0.61).padding(.trailing, 1)
-                Toggle(isOn: $suggestsUpNext) { rowTitle("Suggest Up Next", icon: "sparkles") }
-                    .toggleStyle(SketchToggleStyle())
-                    .padding(.top, 13).padding(.bottom, 12)
-                    .accessibilityIdentifier("upNextToggle")
-                    .onChange(of: suggestsUpNext) { _, on in
-                        if on { Task { await UpNextCalendar.shared.requestAccess() } }
-                    }
-            }
-            .padding(.leading, 15)
-            .padding(.trailing, 13)
-            .sketchCard()
-            .padding(.top, 9)
-            footnote(StepsModel.isAvailable
-                     ? "“Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title. Suggested steps come from Apple Intelligence reading the task’s title on this device. Suggest Up Next marks a task that suits the time better, from the clock, the estimates and, if you allow it, your calendar, all on this device."
-                     : "“Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title. Suggest Up Next marks a task that suits the time better, from the clock, the estimates and, if you allow it, your calendar, all on this device.")
-                .padding(.top, 8)
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline) {
-                    rowTitle("A full day", icon: "clock")
-                    Spacer(minLength: 8)
-                    Text(Estimate.short(Int(dayHours * 60)))
-                        .font(Theme.text(14))
-                        .foregroundStyle(Theme.faded)
-                        .monospacedDigit()
-                }
-                .accessibilityHidden(true)
-                SketchSlider(value: $dayHours, range: 2...12, step: 0.5)
-                    .accessibilityLabel("A full day")
-                    .accessibilityValue(Estimate.spoken(Int(dayHours * 60)))
-            }
-            .padding(.top, 15).padding(.bottom, 12)
-            .padding(.leading, 15)
-            .padding(.trailing, 13)
-            .sketchCard()
-            .padding(.top, 9)
-            footnote("Give a task an estimate from its repeat button. When today’s add up to more than this, Today says so.")
-                .padding(.top, 8)
-        }
-    }
-
     private var tileLands: some View {
         VStack(alignment: .leading, spacing: 0) {
             SketchSectionLabel(title: String(localized: "When a task is completed"))
@@ -215,28 +159,6 @@ struct SettingsView: View {
             .padding(.top, 9)
             footnote("The sound plays once the last task is done, and follows your ringer switch.")
                 .padding(.top, 8)
-        }
-    }
-
-    /// Only where Live Activities can show (not every iPad), or while it's on, so it can be turned off.
-    @ViewBuilder
-    private var lockScreenSection: some View {
-        if UpNextActivity.isAvailable || liveActivityOn {
-        VStack(alignment: .leading, spacing: 0) {
-            SketchSectionLabel(title: String(localized: "Lock Screen"))
-                .padding(.top, 23)
-            Toggle(isOn: $liveActivityOn) { rowTitle("Up Next on the Lock Screen", icon: "lock.iphone") }
-                .toggleStyle(SketchToggleStyle())
-                .padding(.vertical, 12)
-                .padding(.leading, 15)
-                .padding(.trailing, 13)
-                .sketchCard()
-                .padding(.top, 9)
-                .accessibilityIdentifier("liveActivityToggle")
-                .onChange(of: liveActivityOn) { _, _ in UpNextActivity.shared?.refresh() }
-            footnote("Your Up Next task stays on the Lock Screen and in the Dynamic Island, with its circle to finish it.")
-                .padding(.top, 8)
-        }
         }
     }
 
@@ -279,14 +201,16 @@ struct SettingsView: View {
             .padding(.top, 8)
             footnote("Tasks and history sync through your private iCloud.")
                 .padding(.top, 8)
-            SketchSectionLabel(title: String(localized: "Shared list"))
-                .padding(.top, 25)
-            SharedListControls(sync: sync)
-                .padding(.leading, 15)
-                .padding(.trailing, 14)
-                .padding(.vertical, 12)
-                .sketchCard()
-                .padding(.top, 8)
+            if sharedListOn || store.sharedList != nil {
+                SketchSectionLabel(title: String(localized: "Shared list"))
+                    .padding(.top, 25)
+                SharedListControls(sync: sync)
+                    .padding(.leading, 15)
+                    .padding(.trailing, 14)
+                    .padding(.vertical, 12)
+                    .sketchCard()
+                    .padding(.top, 8)
+            }
         }
     }
 
@@ -298,17 +222,6 @@ struct SettingsView: View {
                 .padding(9)
                 .sketchCard()
                 .padding(.top, 8)
-            // Only once a costume has been drawn.
-            if GazzaWardrobe.hasAnyCostume {
-                Toggle(isOn: $seasonalCostumes) { rowTitle("Gazza dresses for the season", icon: "theatermasks") }
-                    .toggleStyle(SketchToggleStyle())
-                    .padding(.vertical, 12)
-                    .padding(.leading, 15)
-                    .padding(.trailing, 13)
-                    .sketchCard()
-                    .padding(.top, 9)
-                    .accessibilityIdentifier("costumesToggle")
-            }
         }
     }
 
@@ -317,6 +230,15 @@ struct SettingsView: View {
             SketchSectionLabel(title: String(localized: "Finito"))
                 .padding(.top, 25)
             VStack(spacing: 0) {
+                Button {
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { showAdvanced = true }
+                } label: {
+                    linkRow("Advanced", detail: nil)
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, 2)
+                .accessibilityIdentifier("advancedRow")
+                SketchRule(opacity: 0.57).padding(.trailing, 1)
                 Button { showOnboarding = true } label: {
                     linkRow("Show welcome guide", detail: nil)
                 }

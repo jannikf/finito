@@ -14,6 +14,8 @@ final class PanelModel {
         /// La Stagione: a year looked back on, from All days.
         case season(Int)
         case settings
+        /// Settings → Advanced: the newer features, each to turn on or off.
+        case advanced
         /// Tasks planned for a later day or someday.
         case later
         /// The focus timer for Up Next.

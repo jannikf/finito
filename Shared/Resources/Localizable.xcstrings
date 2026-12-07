@@ -840,6 +840,22 @@
         }
       }
     },
+    "A list you share with someone through iCloud, from Settings. Off hides it in Settings and in Plan while you’re not on one." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En liste, du deler med andre via iCloud, fra Indstillinger. Slået fra skjules den i Indstillinger og Planlæg, så længe du ikke er med på en."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una lista che condividi con qualcuno tramite iCloud, da Impostazioni. Se disattivata, sparisce da Impostazioni e da Pianifica finché non ne fai parte."
+          }
+        }
+      }
+    },
     "A little tempo, darling." : {
       "localizations" : {
         "da" : {
@@ -1392,6 +1408,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aggiunge un’attività in fondo alla lista di oggi in Finito."
+          }
+        }
+      }
+    },
+    "Advanced" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avanceret"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avanzate"
           }
         }
       }
@@ -3556,6 +3588,38 @@
         }
       }
     },
+    "Encores" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekstranumre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis"
+          }
+        }
+      }
+    },
+    "Encores count the days in a row the list is cleared. A finished day can be shared as a picture, without task titles. La Stagione looks back on a year, under Completed." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekstranumre tæller de dage i træk, hvor listen er tømt. En klaret dag kan deles som et billede uden opgavernes titler. La Stagione ser tilbage på et år under Fuldført."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I bis contano i giorni di fila con la lista svuotata. Una giornata conclusa si può condividere come immagine, senza i titoli delle attività. La Stagione ripercorre un anno, in Completate."
+          }
+        }
+      }
+    },
     "Errand %lld" : {
       "localizations" : {
         "da" : {
@@ -3584,6 +3648,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Espresso"
+          }
+        }
+      }
+    },
+    "Estimates" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimater"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stime"
           }
         }
       }
@@ -4230,6 +4310,9 @@
         }
       }
     },
+    "Gazza" : {
+      "shouldTranslate" : false
+    },
     "Gazza dresses for the season" : {
       "localizations" : {
         "da" : {
@@ -4326,6 +4409,22 @@
         }
       }
     },
+    "Give a task an estimate from its Plan. When today’s add up to more than a full day, Today says so." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giv en opgave et estimat fra dens Planlæg. Når dagens opgaver tilsammen fylder mere end en hel dag, siger I dag til."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dai una stima a un’attività da Pianifica. Se quelle di oggi superano una giornata piena, Oggi te lo dice."
+          }
+        }
+      }
+    },
     "Give a task an estimate from its repeat button. When today’s add up to more than this, Today says so." : {
       "localizations" : {
         "da" : {
@@ -4338,6 +4437,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dai una stima a un’attività dal suo pulsante Ripeti. Se quelle di oggi superano questo tempo, Oggi te lo dice."
+          }
+        }
+      }
+    },
+    "Give tasks an estimate from Plan or Repeat…. When today’s add up to more than a full day, Today says so." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giv opgaver et estimat via Planlæg eller gentag…. Når dagens opgaver tilsammen fylder mere end en hel dag, siger I dag til."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dai una stima alle attività da Pianifica o Ripeti…. Se quelle di oggi superano una giornata piena, Oggi te lo dice."
           }
         }
       }
@@ -4869,6 +4984,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Più tardi"
+          }
+        }
+      }
+    },
+    "Later days" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senere dage"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giorni futuri"
+          }
+        }
+      }
+    },
+    "Later days and Someday are the choices in a task’s Plan." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senere dage og En dag er valgene i en opgaves Planlæg."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giorni futuri e Un giorno sono le scelte in Pianifica."
+          }
+        }
+      }
+    },
+    "Later days and Someday are the choices in a task’s Plan. “Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title. Suggest Up Next marks a task that suits the time better, from the clock, the estimates and, if you allow it, your calendar, all on this device." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senere dage og En dag er valgene i en opgaves Planlæg. “Ring til mor i morgen”, “betal husleje hver 1.”, “skriv rapport 2 t”: opgaven bliver planlagt, gentaget eller estimeret, og de ord fjernes fra titlen. Foreslå Næste markerer en opgave, der passer bedre til tidspunktet, ud fra uret, estimaterne og, hvis du tillader det, din kalender, alt sammen på denne enhed."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giorni futuri e Un giorno sono le scelte in Pianifica. “Chiamare mamma domani”, “pagare l’affitto ogni 1 del mese”, “scrivere il report 2h”: l’attività viene pianificata, ripetuta o stimata, e quelle parole spariscono dal titolo. Suggerisci la prossima segna un’attività più adatta al momento, in base all’ora, alle stime e, se lo consenti, al calendario, tutto su questo dispositivo."
+          }
+        }
+      }
+    },
+    "Later days and Someday are the choices in a task’s Plan. “Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title. Suggested steps come from Apple Intelligence reading the task’s title on this device. Suggest Up Next marks a task that suits the time better, from the clock, the estimates and, if you allow it, your calendar, all on this device." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senere dage og En dag er valgene i en opgaves Planlæg. “Ring til mor i morgen”, “betal husleje hver 1.”, “skriv rapport 2 t”: opgaven bliver planlagt, gentaget eller estimeret, og de ord fjernes fra titlen. Foreslåede trin kommer fra Apple Intelligence, der læser opgavens titel på denne enhed. Foreslå Næste markerer en opgave, der passer bedre til tidspunktet, ud fra uret, estimaterne og, hvis du tillader det, din kalender, alt sammen på denne enhed."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giorni futuri e Un giorno sono le scelte in Pianifica. “Chiamare mamma domani”, “pagare l’affitto ogni 1 del mese”, “scrivere il report 2h”: l’attività viene pianificata, ripetuta o stimata, e quelle parole spariscono dal titolo. I passaggi suggeriti vengono da Apple Intelligence, che legge il titolo su questo dispositivo. Suggerisci la prossima segna un’attività più adatta al momento, in base all’ora, alle stime e, se lo consenti, al calendario, tutto su questo dispositivo."
           }
         }
       }
@@ -7189,6 +7368,22 @@
         }
       }
     },
+    "Share the finished day" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Del den klarede dag"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividi la giornata"
+          }
+        }
+      }
+    },
     "Shared by %@." : {
       "localizations" : {
         "da" : {
@@ -7249,6 +7444,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Condivide una scheda che dice che la lista del giorno è finita, senza le attività"
+          }
+        }
+      }
+    },
+    "Sharing" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deling"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condivisione"
           }
         }
       }
@@ -8347,6 +8558,38 @@
         }
       }
     },
+    "The focus timer sits on the Up Next card." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokustimeren sidder på Næste-kortet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il timer Focus è sulla scheda Prossima."
+          }
+        }
+      }
+    },
+    "The focus timer sits on the Up Next card. On the Lock Screen and in the Dynamic Island, Up Next keeps its circle to finish it." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokustimeren sidder på Næste-kortet. På Låseskærm og i Dynamic Island har Næste sin cirkel, så du kan klare den."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il timer Focus è sulla scheda Prossima. Sulla schermata di blocco e nella Dynamic Island, la Prossima ha il suo cerchio per completarla."
+          }
+        }
+      }
+    },
     "The house lights are low, caro." : {
       "localizations" : {
         "da" : {
@@ -8699,6 +8942,22 @@
         }
       }
     },
+    "Time estimates" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidsestimater"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stime di tempo"
+          }
+        }
+      }
+    },
     "Time’s up" : {
       "localizations" : {
         "da" : {
@@ -8887,6 +9146,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prova di nuovo a scegliere un’icona."
+          }
+        }
+      }
+    },
+    "Turn parts of Finito on or off. Turning one off hides it; nothing you made with it is lost." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slå dele af Finito til eller fra. Slås en fra, skjules den; intet, du har lavet med den, går tabt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva o disattiva parti di Finito. Disattivarne una la nasconde; niente di ciò che hai creato va perso."
           }
         }
       }
