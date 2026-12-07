@@ -68,6 +68,7 @@ struct FinitoWidgetBundle: WidgetBundle {
         FinitoTasksWidget()
         #if os(iOS)
         FinitoUpNextWidget()
+        UpNextLiveActivity()
         if #available(iOS 18.0, *) { QuickAddControl() }
         #endif
     }

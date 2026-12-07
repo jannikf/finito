@@ -8,6 +8,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
     @AppStorage(SettingsKey.holdDuration) private var holdDuration = HoldCheck.defaultHold
     @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
+    @AppStorage(SettingsKey.upNextLiveActivity) private var liveActivityOn = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(CloudSync.self) private var sync: CloudSync?
@@ -49,6 +50,7 @@ struct SettingsView: View {
             page {
                 completing
                 tileLands
+                lockScreenSection
                 remindersSection
             }
             .frame(width: foldX)
@@ -75,6 +77,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 completing
                 tileLands
+                lockScreenSection
                 remindersSection
                 syncSection
                 appearanceSection
@@ -147,6 +150,24 @@ struct SettingsView: View {
             .sketchCard()
             .padding(.top, 9)
             footnote("The sound plays once the last task is done, and follows your ringer switch.")
+                .padding(.top, 8)
+        }
+    }
+
+    private var lockScreenSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SketchSectionLabel(title: "Lock Screen")
+                .padding(.top, 23)
+            Toggle(isOn: $liveActivityOn) { rowTitle("Up Next on the Lock Screen", icon: "lock.iphone") }
+                .toggleStyle(SketchToggleStyle())
+                .padding(.vertical, 12)
+                .padding(.leading, 15)
+                .padding(.trailing, 13)
+                .sketchCard()
+                .padding(.top, 9)
+                .accessibilityIdentifier("liveActivityToggle")
+                .onChange(of: liveActivityOn) { _, _ in UpNextActivity.shared?.refresh() }
+            footnote("Your Up Next task stays on the Lock Screen and in the Dynamic Island, with its circle to finish it.")
                 .padding(.top, 8)
         }
     }

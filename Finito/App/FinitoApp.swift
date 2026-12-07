@@ -48,6 +48,7 @@ struct FinitoApp: App {
             WidgetTickListener.start { store.applyWidgetTicks() }
             FinitoAppDelegate.onRemoteNotification = { await sync.fetchNow() }
             IntentServices.register(store: store, sync: sync)
+            UpNextActivity.start(store: store, sync: sync)
             _store = State(initialValue: store)
             _sync = State(initialValue: sync)
             _reminders = State(initialValue: ReminderBridge(store: store))
@@ -87,6 +88,7 @@ struct FinitoApp: App {
             case .active:
                 reminders?.recheckAccess()
                 reminders?.refreshSoon()
+                UpNextActivity.shared?.refresh()
                 Task { await sync?.fetchNow() }
             case .background:
                 FinitoPersistence.flush()

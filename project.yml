@@ -51,6 +51,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
         INFOPLIST_KEY_UIBackgroundModes: remote-notification
+        INFOPLIST_KEY_NSSupportsLiveActivities: YES
         # Apple Reminders on Today (Settings → Apple Reminders); asked only when it's turned on.
         INFOPLIST_KEY_NSRemindersFullAccessUsageDescription: "Finito shows the reminders from the lists you pick on Today, and completes a reminder when you tick it off."
         TARGETED_DEVICE_FAMILY: "1"
@@ -125,6 +126,7 @@ targets:
         buildPhase: resources
       # The Control Center button runs it; the app does the work.
       - path: Finito/Intents/QuickAddIntent.swift
+      - path: Shared/LiveActivity/UpNextAttributes.swift
     info:
       path: FinitoWidget/Info-iOS.plist
       properties:

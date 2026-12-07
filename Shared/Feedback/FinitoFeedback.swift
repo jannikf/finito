@@ -12,6 +12,8 @@ enum SettingsKey {
     static let holdDuration = "holdToCompleteDuration"
     /// Light, dark, or follow the system. See `AppAppearance`.
     static let appearance = "appearance"
+    /// iPhone: Up Next as a Live Activity on the Lock Screen and in the Dynamic Island.
+    static let upNextLiveActivity = "upNextLiveActivity"
     /// macOS: seconds the cursor must rest on the right edge before the panel slides in.
     static let edgeDelay = "edgeDelay"
     /// macOS: keep the panel open even when the cursor leaves it.
