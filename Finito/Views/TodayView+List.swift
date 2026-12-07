@@ -228,6 +228,7 @@ extension TodayView {
             repeats: store.repeatRule(for: task.id) != nil,
             // A reminder repeats the way Reminders says.
             onRepeat: task.reminder == nil ? { openRepeat(for: task) } : nil,
+            onFocus: index == 0 ? { openFocus(on: task) } : nil,
             moves: voiceMoves(for: task, at: index)
         )
     }
@@ -246,6 +247,22 @@ extension TodayView {
     func openRepeat(for task: TaskItem) {
         endTyping()
         repeatTarget = RepeatTarget(id: task.id)
+    }
+
+    /// The focus timer for Up Next: started if it isn't running for it yet.
+    func openFocus(on task: TaskItem) {
+        endTyping()
+        let timer = FocusTimer.shared
+        if timer.isFocusing(on: task.id) { timer.retitle(task.title) } else { timer.start(task) }
+        showFocus = true
+    }
+
+    /// Finished from the focus timer: back on the list, where it's ticked off as usual.
+    func finishFocused(_ id: UUID) {
+        showFocus = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+            if let task = store.task(id) { complete(task) }
+        }
     }
 
     /// Deleting a repeating task asks, once it's in the bin, whether its repeat stops too.

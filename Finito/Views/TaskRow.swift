@@ -36,6 +36,8 @@ struct TaskRow: View {
     var repeats = false
     /// The repeat icon at the end of the rename field: choose how the task repeats.
     var onRepeat: (() -> Void)? = nil
+    /// Up Next only: a focus timer for it.
+    var onFocus: (() -> Void)? = nil
     /// VoiceOver's stand-ins for dragging: move up, down, to Up Next.
     var moves: [RowAction] = []
     private var isEditing: Bool { editingID == task.id }
@@ -62,6 +64,12 @@ struct TaskRow: View {
                 .padding(.leading, RowMetrics.checkCentre - 22)
             VStack(alignment: .leading, spacing: 8) {
                 UpNextLabel()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .trailing) {
+                        if let onFocus, !lifted, !isEditing {
+                            FocusChip(task: task, timer: .shared, action: onFocus)
+                        }
+                    }
                 if showsEditor { editorRow } else { titleText }
             }
             .padding(.leading, 6)

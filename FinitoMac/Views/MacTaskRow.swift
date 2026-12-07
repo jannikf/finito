@@ -32,6 +32,8 @@ struct MacTaskRow: View {
     var moves: [RowAction] = []
     /// Planned for later from the menu: off today's list.
     var onPlan: (TaskPlan) -> Void = { _ in }
+    /// Up Next only: a focus timer for it.
+    var onFocus: (() -> Void)? = nil
     @Environment(FinitoStore.self) private var store
     @State private var draft = ""
     /// The field has this task's title to start from. Editing can start from the list
@@ -95,6 +97,12 @@ struct MacTaskRow: View {
                 .padding(.leading, RowMetrics.checkCentre - 19)
             VStack(alignment: .leading, spacing: 8) {
                 UpNextLabel()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .trailing) {
+                        if let onFocus, !lifted, !isEditing {
+                            FocusChip(task: task, timer: .shared, action: onFocus)
+                        }
+                    }
                 title
             }
             .padding(.leading, 9)

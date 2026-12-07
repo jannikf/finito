@@ -14,6 +14,8 @@ final class PanelModel {
         case settings
         /// Tasks planned for a later day or someday.
         case later
+        /// The focus timer for Up Next.
+        case focus
     }
 
     var route: Route? = Launch.has(.showCompleted) ? .completedTasks : nil
@@ -27,6 +29,8 @@ final class PanelModel {
     var holdOpen = false
     /// Bumped each time the panel opens, to move keyboard focus to the add field.
     var focusToken = 0
+    /// Finished from the focus timer: ticked off once Today is back.
+    var finishOnReturn: UUID?
     var close: () -> Void = {}
 }
 

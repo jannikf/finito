@@ -97,6 +97,13 @@ struct MacTodayView: View {
         .onChange(of: draft) { _, _ in updateHold() }
         .onChange(of: editingID) { _, _ in updateHold() }
         .onChange(of: repeatingID) { _, _ in updateHold() }
+        .onAppear {
+            guard let id = model.finishOnReturn else { return }
+            model.finishOnReturn = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                if let task = store.task(id) { complete(task) }
+            }
+        }
         // Planned for later from its popover: the row has gone, and its popover with it.
         .onChange(of: store.later.count) { _, _ in
             if let id = repeatingID, store.task(id) == nil { repeatingID = nil }
@@ -293,7 +300,13 @@ struct MacTodayView: View {
             onPlan: { plan in
                 if editingID == task.id { editingID = nil }
                 withAnimation(.snappy) { store.setPlan(task.id, to: plan) }
-            }
+            },
+            onFocus: index == 0 ? {
+                editingID = nil
+                let timer = FocusTimer.shared
+                if timer.isFocusing(on: task.id) { timer.retitle(task.title) } else { timer.start(task) }
+                model.route = .focus
+            } : nil
         )
     }
 

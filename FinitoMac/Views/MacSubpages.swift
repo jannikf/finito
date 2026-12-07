@@ -31,6 +31,7 @@ struct MacSubpage: View {
                 case .day(let date): DayPage(date: date)
                 case .settings: MacSettingsPage()
                 case .later: MacLaterPage()
+                case .focus: EmptyView()  // PanelRootView shows the timer on its own
                 }
             }
             .fadesUnderHeader(height: titleScrolls ? HeaderFade.underWordmark : HeaderFade.height)
@@ -45,7 +46,7 @@ struct MacSubpage: View {
         switch route {
         case .day: model.route = model.dayFromAllDays ? .allDays : .completedTasks
         case .allDays: model.route = .completedTasks
-        case .completedTasks, .settings, .later: model.route = nil
+        case .completedTasks, .settings, .later, .focus: model.route = nil
         }
     }
 
@@ -56,6 +57,7 @@ struct MacSubpage: View {
         case .day(let date): date.formatted(.dateTime.weekday(.wide))
         case .settings: "Settings"
         case .later: "Later"
+        case .focus: "Focus"
         }
     }
 
@@ -63,7 +65,7 @@ struct MacSubpage: View {
         switch route {
         case .allDays: nil
         case .day(let date): store.archiveDay(date)?.subtitle
-        case .completedTasks, .settings, .later: nil
+        case .completedTasks, .settings, .later, .focus: nil
         }
     }
 }

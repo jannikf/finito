@@ -38,6 +38,8 @@ struct TodayView: View {
     @State var showTrash = false
     /// The tasks planned for later, in a sheet.
     @State var showLater = false
+    /// The focus timer, over everything.
+    @State var showFocus = false
     /// `hasSidebar`, held through a blip: as the Duo opens or shuts, the screen can report
     /// its new size before its new insets, and for a moment there's no column. Trash and
     /// Settings would be pushed or covered over the book then, and stay so once it's back.
@@ -214,6 +216,11 @@ struct TodayView: View {
         .fullScreenCover(isPresented: coversWithSettings) { SettingsView() }
         .sheet(item: $repeatTarget) { RepeatSheet(taskID: $0.id) }
         .sheet(isPresented: $showLater) { LaterSheet() }
+        .fullScreenCover(isPresented: $showFocus) {
+            FocusView(timer: .shared, onHide: { showFocus = false }, onFinished: finishFocused)
+                .background { SketchPaper().ignoresSafeArea() }
+        }
+        .endsFocusWhenGone(store)
         .askStopRepeating($stopRepeatAsk, store: store)
         .onChange(of: columnPlace) { _, place in moveRing(to: place) }
         .onChange(of: hasSidebar, initial: true) { _, column in
