@@ -9706,13 +9706,13 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Call mum tomorrow”, “pay rent every 1st”, “write report 2h” (på engelsk): opgaven bliver planlagt, gentaget eller estimeret, og ordene fjernes fra titlen."
+            "value" : "“Ring til mor i morgen”, “betal husleje hver 1.”, “skriv rapport 2 t”: opgaven bliver planlagt, gentaget eller estimeret, og ordene fjernes fra titlen."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: l’attività viene pianificata, ripetuta o stimata, e quelle parole spariscono dal titolo."
+            "value" : "“Chiamare mamma domani”, “pagare l’affitto ogni 1 del mese”, “scrivere il report 2h”: l’attività viene pianificata, ripetuta o stimata, e quelle parole spariscono dal titolo."
           }
         }
       }
@@ -9722,13 +9722,13 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Call mum tomorrow”, “pay rent every 1st”, “write report 2h” (på engelsk): opgaven bliver planlagt, gentaget eller estimeret, og de ord fjernes fra titlen. Foreslå Næste markerer en opgave, der passer bedre til tidspunktet, ud fra uret, estimaterne og, hvis du tillader det, din kalender, alt sammen på denne enhed."
+            "value" : "“Ring til mor i morgen”, “betal husleje hver 1.”, “skriv rapport 2 t”: opgaven bliver planlagt, gentaget eller estimeret, og de ord fjernes fra titlen. Foreslå Næste markerer en opgave, der passer bedre til tidspunktet, ud fra uret, estimaterne og, hvis du tillader det, din kalender, alt sammen på denne enhed."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: l’attività viene pianificata, ripetuta o stimata, e quelle parole spariscono dal titolo. Suggerisci la prossima segna un’attività più adatta al momento, in base all’ora, alle stime e, se lo consenti, al calendario, tutto su questo dispositivo."
+            "value" : "“Chiamare mamma domani”, “pagare l’affitto ogni 1 del mese”, “scrivere il report 2h”: l’attività viene pianificata, ripetuta o stimata, e quelle parole spariscono dal titolo. Suggerisci la prossima segna un’attività più adatta al momento, in base all’ora, alle stime e, se lo consenti, al calendario, tutto su questo dispositivo."
           }
         }
       }
@@ -9738,13 +9738,13 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Call mum tomorrow”, “pay rent every 1st”, “write report 2h” (på engelsk): opgaven bliver planlagt, gentaget eller estimeret, og de ord fjernes fra titlen. Foreslåede trin kommer fra Apple Intelligence, der læser opgavens titel på denne enhed. Foreslå Næste markerer en opgave, der passer bedre til tidspunktet, ud fra uret, estimaterne og, hvis du tillader det, din kalender, alt sammen på denne enhed."
+            "value" : "“Ring til mor i morgen”, “betal husleje hver 1.”, “skriv rapport 2 t”: opgaven bliver planlagt, gentaget eller estimeret, og de ord fjernes fra titlen. Foreslåede trin kommer fra Apple Intelligence, der læser opgavens titel på denne enhed. Foreslå Næste markerer en opgave, der passer bedre til tidspunktet, ud fra uret, estimaterne og, hvis du tillader det, din kalender, alt sammen på denne enhed."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: l’attività viene pianificata, ripetuta o stimata, e quelle parole spariscono dal titolo. I passaggi suggeriti vengono da Apple Intelligence, che legge il titolo su questo dispositivo. Suggerisci la prossima segna un’attività più adatta al momento, in base all’ora, alle stime e, se lo consenti, al calendario, tutto su questo dispositivo."
+            "value" : "“Chiamare mamma domani”, “pagare l’affitto ogni 1 del mese”, “scrivere il report 2h”: l’attività viene pianificata, ripetuta o stimata, e quelle parole spariscono dal titolo. I passaggi suggeriti vengono da Apple Intelligence, che legge il titolo su questo dispositivo. Suggerisci la prossima segna un’attività più adatta al momento, in base all’ora, alle stime e, se lo consenti, al calendario, tutto su questo dispositivo."
           }
         }
       }

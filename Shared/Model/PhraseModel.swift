@@ -24,7 +24,13 @@ enum PhraseModel {
         let cues = "\\b(every|each|next|after|before|until|by|end of|weekend|week|month|year|morning|afternoon|evening|"
             + "tonight|noon|midnight|minutes?|hours?|days?|christmas|new year|easter|birthday|"
             + "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|"
-            + "mon|tue|wed|thu|fri|sat|sun|\\d{1,2}(st|nd|rd|th))"
+            + "mon|tue|wed|thu|fri|sat|sun|\\d{1,2}(st|nd|rd|th)|"
+            // Danish.
+            + "hver|næste|efter|før|inden|senest|uge|måned|år|morgen|aften|minutter|timer?|dage?|jul|påske|fødselsdag|"
+            + "maj|okt|mandag|tirs|onsdag|tors|fredag|lør|søndag|\\d{1,2}\\.|"
+            // Italian.
+            + "ogni|prossim[oa]|dopo|prima|entro|settimana|mese|anno|mattina|pomeriggio|stasera|minuti|giorni|"
+            + "natale|pasqua|compleanno|gen|giu|lug|ago|ott|dic|lun|mer|gio|ven|sab|domenica)"
         return text.range(of: cues, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
@@ -91,7 +97,7 @@ struct ModelPhrase {
         var phrase = TaskPhrase(title: title)
         let start = calendar.startOfDay(for: today)
         let days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
-        if let w = days.firstIndex(of: weekday), says(String(weekday.prefix(3))) {
+        if let w = days.firstIndex(of: weekday), PhraseWords.all.contains(where: { says(String($0.weekdayNames[w].prefix(3))) }) {
             let first = TaskPhrase.next(weekday: w + 1, after: start, calendar: calendar, allowingToday: false)
             phrase.plan = .on(weekAfter ? calendar.date(byAdding: .day, value: 7, to: first) ?? first : first, calendar: calendar)
         } else if (1...31).contains(dayOfMonth), says("\\b\\d{1,2}") || (1...12).contains(month) {
@@ -104,12 +110,13 @@ struct ModelPhrase {
                 }
                 phrase.plan = .on(date, calendar: calendar)
             }
-        } else if (1...366).contains(inDays), says("\\bin\\b"),
+        } else if (1...366).contains(inDays), says("\\b(in|om|tra|fra)\\b"),
                   let day = calendar.date(byAdding: .day, value: inDays, to: start) {
             phrase.plan = .on(day, calendar: calendar)
         }
         // "Every other day" has no repeat to match it: better none than daily.
-        if says("\\b(every|each|daily|weekly|monthly|weekdays)\\b"), !says("\\bevery\\s+(other|second|few|couple|\\d)") {
+        if says("\\b(every|each|daily|weekly|monthly|weekdays|hver|dagligt|ugentligt|månedligt|hverdage|ogni|tutti|quotidianamente|settimanalmente|mensilmente|feriali)\\b"),
+           !says("\\b(every\\s+(other|second|few|couple|\\d)|hver\\s+(anden|tredje|\\d)|ogni\\s+(due|tre|\\d))") {
             switch repeats {
             case "daily": phrase.rule = .daily
             case "weekdays": phrase.rule = .weekdays
@@ -123,7 +130,7 @@ struct ModelPhrase {
             default: break
             }
         }
-        if (1...(12 * 60)).contains(minutes), says("\\b(hours?|hrs?|minutes?|mins?|\\d+\\s?[hm])\\b") {
+        if (1...(12 * 60)).contains(minutes), says("\\b(hours?|hrs?|minutes?|mins?|timer?|minutter|ore|ora|minuti|\\d+\\s?[hmt])\\b") {
             phrase.estimate = minutes
         }
         return phrase.understoodSomething ? phrase : nil
