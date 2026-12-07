@@ -62,7 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             sync?.start()
             store.refreshDay()
             // A task ticked off in the widget is filed as soon as the widget says so.
-            WidgetTickListener.start { [weak self] in self?.store.applyWidgetTicks() }
+            WidgetTickListener.start { [weak self] in self?.store.applyWidgetTicks(); self?.store.applySharedTasks() }
         }
 
         let edge = EdgeWatcher { [weak self] screen in self?.panel.show(on: screen) }

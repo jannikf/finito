@@ -38,6 +38,7 @@ targets:
         com.apple.security.application-groups: [group.app.finito.Finito]
     dependencies:
       - target: FinitoWidget
+      - target: FinitoShare
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.finito.Finito
@@ -146,6 +147,53 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.finito.Finito.widget
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+
+  # The share sheet's Finito: a link or some text becomes a task at the end of Today.
+  FinitoShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: FinitoShare
+        excludes: ["*.entitlements", "*.plist"]
+      - path: Shared/App/SharedContainer.swift
+      - path: Shared/Model/Models.swift
+      - path: Shared/Model/Recurrence.swift
+      - path: Shared/Model/FinitoPersistence.swift
+      - path: Shared/Model/WidgetTicks.swift
+      - path: Shared/Model/SharedTasks.swift
+      - path: FinitoWidget/WidgetTasks.swift
+      - path: Shared/Sync/SyncedRecord.swift
+      - path: Shared/Sync/RecordMapper.swift
+      - path: Shared/Views/Theme.swift
+      - path: Shared/Views/SketchShapes.swift
+      - path: Shared/Views/SketchGlyph.swift
+      - path: Shared/Views/SketchControls.swift
+      - path: Shared/Fonts/Caveat.ttf
+        buildPhase: resources
+    info:
+      path: FinitoShare/Info.plist
+      properties:
+        CFBundleDisplayName: Finito
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+    entitlements:
+      path: FinitoShare/FinitoShare.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers: [iCloud.app.finito.Finito]
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.security.application-groups: [group.app.finito.Finito]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.finito.Finito.share
         TARGETED_DEVICE_FAMILY: "1,2"
         SKIP_INSTALL: YES
 

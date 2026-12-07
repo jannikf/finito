@@ -45,7 +45,7 @@ struct FinitoApp: App {
             let sync = CloudSync(store: store)
             sync.start()
             store.refreshDay()
-            WidgetTickListener.start { store.applyWidgetTicks() }
+            WidgetTickListener.start { store.applyWidgetTicks(); store.applySharedTasks() }
             FinitoAppDelegate.onRemoteNotification = { await sync.fetchNow() }
             let reminders = ReminderBridge(store: store)
             IntentServices.register(store: store, sync: sync, reminders: reminders)

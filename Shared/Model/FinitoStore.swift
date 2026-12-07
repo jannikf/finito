@@ -62,6 +62,7 @@ final class FinitoStore {
     /// too long. Run as the app comes forward, once sync is listening, so purges reach iCloud.
     func refreshDay() {
         applyWidgetTicks()
+        applySharedTasks()
         let start = calendar.startOfDay(for: now())
         if start != today { today = start }
         purgeExpiredTrash()
@@ -229,6 +230,20 @@ final class FinitoStore {
         filed.sort { $0.filedAt < $1.filedAt }
         commit(syncs ? [.delete(task.id), .save(item.id)] : [])
         return FileReceipt(task: task, index: index, filedID: item.id)
+    }
+
+    /// A task added elsewhere (the share sheet), at the end of the list under its own id.
+    /// The extension chose a key after the last task it saw; if the list has grown since, the
+    /// task gets a new one, and iCloud hears of it even if it had the first.
+    func appendShared(_ item: TaskItem, syncs: Bool) {
+        var item = item
+        var changed = false
+        if let last = tasks.last?.sortKey, item.sortKey <= last {
+            item.sortKey = last + 1
+            changed = true
+        }
+        tasks.append(item)
+        commit(syncs || changed ? [.save(item.id)] : [])
     }
 
     /// Puts the task back where it was and removes its tile.

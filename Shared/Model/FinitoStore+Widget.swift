@@ -22,6 +22,21 @@ extension FinitoStore {
     }
 }
 
+extension FinitoStore {
+    /// Puts the tasks added from the share sheet at the end of Today. One iCloud already has
+    /// isn't sent again; one that arrived from iCloud first is already here and just cleared.
+    func applySharedTasks() {
+        guard hasPersistence else { return }
+        let shared = SharedTasks.all().sorted { $0.task.createdAt < $1.task.createdAt }
+        guard !shared.isEmpty else { return }
+        for item in shared where task(item.task.id) == nil {
+            appendShared(item.task, syncs: !item.sent)
+        }
+        FinitoPersistence.flush()
+        for item in shared { SharedTasks.remove(item.task.id) }
+    }
+}
+
 /// Asks the widgets to redraw after the task file changes, a moment later so a burst of
 /// changes redraws them once.
 @MainActor
