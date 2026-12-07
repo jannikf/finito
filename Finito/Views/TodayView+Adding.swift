@@ -83,6 +83,28 @@ extension TodayView {
         }
     }
 
+    /// A new task asked for from outside the app, by the Action button or a shortcut: what
+    /// the + does, from wherever the app was left. On the iPhone's own pages, Today comes
+    /// forward first, so the field opens where the task will go.
+    func quickAddFromOutside() {
+        guard QuickAddRequest.shared.take(), !typing else { return }
+        // In the book the + works on every page: the field comes up over the keyboard.
+        if hasSidebar {
+            if columnPlace == .today { startDraft() } else { startQuickAdd() }
+            return
+        }
+        showSettings = false
+        showTrash = false
+        openDay = nil
+        showAllDays = false
+        guard page != .today else { startDraft(); return }
+        turn(to: .today)
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            if !typing { startDraft() }
+        }
+    }
+
     func startDraft() {
         if hapticsOn { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
         // Room for the keyboard before it comes. Made only once it had risen, the room

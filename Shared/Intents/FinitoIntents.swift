@@ -263,6 +263,17 @@ struct FinitoShortcuts: AppShortcutsProvider {
             shortTitle: "Add Task",
             systemImageName: "plus.circle"
         )
+        #if os(iOS)
+        AppShortcut(
+            intent: QuickAddIntent(),
+            phrases: [
+                "Quick add in \(.applicationName)",
+                "Open \(.applicationName) to add a task",
+            ],
+            shortTitle: "Quick Add",
+            systemImageName: "square.and.pencil"
+        )
+        #endif
         AppShortcut(
             intent: UpNextIntent(),
             phrases: [

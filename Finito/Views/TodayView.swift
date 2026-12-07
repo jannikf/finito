@@ -205,6 +205,8 @@ struct TodayView: View {
         }
         .onChange(of: handingOver) { _, leaving in settleHandOver(of: leaving) }
         .onChange(of: scenePhase) { _, phase in if phase == .active { store.refreshDay() } }
+        // The Action button (or a shortcut) asked for a new task.
+        .onChange(of: QuickAddRequest.shared.number, initial: true) { _, _ in quickAddFromOutside() }
         // Away from Today the list isn't there to hear the keyboard: Done and the field from
         // the + ride on it all the same.
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) {
