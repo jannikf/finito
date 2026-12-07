@@ -167,7 +167,8 @@ struct MacTodayView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 0) {
-                    TodayOverture(reaction: reaction, openCount: store.tasks.count, compact: true)
+                    TodayOverture(reaction: reaction, openCount: store.tasks.count, compact: true,
+                                  plannedMinutes: store.estimatedMinutes)
                         .padding(.horizontal, inset)
                         // The opaque note covers the portrait’s cropped lower edge.
                         .padding(.bottom, -6)

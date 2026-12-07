@@ -28,6 +28,8 @@ enum SettingsKey {
     static let skippedUpdateVersion = "skippedUpdateVersion"
     /// The version an update replaced, kept across the restart so the new one can say so.
     static let updatedFrom = "updatedFromVersion"
+    /// Hours of work a day holds: past this, Today says the estimates won't fit.
+    static let dayHours = "dayHours"
 }
 
 /// What plays as the last open task lands at today's sun: sounds from Gazza's opera house,

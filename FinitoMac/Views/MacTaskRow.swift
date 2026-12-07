@@ -182,14 +182,15 @@ struct MacTaskRow: View {
 
     private var titleText: some View {
         TaskTitleText(title: task.title, isFirst: isFirst, isStruck: isStruck, strikeWidth: 1.6, repeats: repeats,
-                      fromReminders: task.reminder != nil)
+                      fromReminders: task.reminder != nil, estimate: task.estimate)
             .contentShape(Rectangle())
             .onTapGesture { beginEditing() }
             .textPointer(!isStruck && !isEditing)
             .help("Click to edit")
             .accessibilityValue([isFirst ? String(localized: "Up next") : nil,
                                  repeats ? String(localized: "Repeats") : nil,
-                                 task.reminder != nil ? String(localized: "From Reminders") : nil].compactMap { $0 }.joined(separator: ", "))
+                                 task.reminder != nil ? String(localized: "From Reminders") : nil,
+                                 task.estimate.map { String(localized: "About \(Estimate.spoken($0))") }].compactMap { $0 }.joined(separator: ", "))
             .accessibilityHint("Edits the task")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { beginEditing() }

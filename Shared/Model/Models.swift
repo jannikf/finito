@@ -94,9 +94,11 @@ struct TaskItem: Codable, Identifiable, Equatable, Sendable {
     var reminder: ReminderLink?
     /// Not for today: the day it's for, or someday. Such a task waits in `FinitoStore.later`.
     var plan: TaskPlan?
+    /// About how long it takes, in minutes, if the user has said.
+    var estimate: Int?
 
     init(id: UUID = UUID(), title: String, createdAt: Date, sortKey: Double = 0, recurrenceID: UUID? = nil,
-         reminder: ReminderLink? = nil, plan: TaskPlan? = nil) {
+         reminder: ReminderLink? = nil, plan: TaskPlan? = nil, estimate: Int? = nil) {
         self.id = id
         self.title = title
         self.createdAt = createdAt
@@ -104,9 +106,12 @@ struct TaskItem: Codable, Identifiable, Equatable, Sendable {
         self.recurrenceID = recurrenceID
         self.reminder = reminder
         self.plan = plan
+        self.estimate = estimate
     }
 
-    private enum CodingKeys: String, CodingKey { case id, title, createdAt, sortKey, recurrenceID, reminder, plan }
+    private enum CodingKeys: String, CodingKey {
+        case id, title, createdAt, sortKey, recurrenceID, reminder, plan, estimate
+    }
 
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -117,6 +122,7 @@ struct TaskItem: Codable, Identifiable, Equatable, Sendable {
         try c.encodeIfPresent(recurrenceID, forKey: .recurrenceID)
         try c.encodeIfPresent(reminder, forKey: .reminder)
         try c.encodeIfPresent(plan?.storedValue, forKey: .plan)
+        try c.encodeIfPresent(estimate, forKey: .estimate)
     }
 
     init(from decoder: Decoder) throws {
@@ -129,6 +135,7 @@ struct TaskItem: Codable, Identifiable, Equatable, Sendable {
         recurrenceID = try c.decodeIfPresent(UUID.self, forKey: .recurrenceID)
         reminder = try c.decodeIfPresent(ReminderLink.self, forKey: .reminder)
         plan = try c.decodeIfPresent(String.self, forKey: .plan).flatMap(TaskPlan.init(storedValue:))
+        estimate = try c.decodeIfPresent(Int.self, forKey: .estimate)
     }
 }
 

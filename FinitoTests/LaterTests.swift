@@ -125,3 +125,40 @@ final class LaterTests: XCTestCase {
         XCTAssertEqual(TaskItem(record: record, id: task.id)?.plan, .day("2026-12-24"))
     }
 }
+
+@MainActor
+final class EstimateTests: XCTestCase {
+    func testEstimatesAddUpForTodayOnly() {
+        let s = FinitoStore(persistence: nil)
+        let a = s.add("A")!
+        let b = s.add("B")!
+        let c = s.add("C")!
+        var log: [RecordChange] = []
+        s.onLocalChange = { log += $0 }
+        s.setEstimate(a.id, minutes: 30)
+        s.setEstimate(b.id, minutes: 90)
+        s.setEstimate(c.id, minutes: 60)
+        s.setPlan(c.id, to: .someday)
+        XCTAssertEqual(s.estimatedMinutes, 120)
+        XCTAssertEqual(s.laterTask(c.id)?.estimate, 60)
+        s.setEstimate(a.id, minutes: nil)
+        s.setEstimate(a.id, minutes: 0)
+        XCTAssertEqual(s.estimatedMinutes, 90)
+        XCTAssertEqual(log, [.save(a.id), .save(b.id), .save(c.id), .save(c.id), .save(a.id)])
+    }
+
+    func testEstimateSurvivesICloud() {
+        let task = TaskItem(title: "A", createdAt: Date(), estimate: 45)
+        let record = CKRecord(recordType: RecordMapper.taskType, recordID: RecordMapper.recordID(task.id))
+        RecordMapper.fill(record, with: task)
+        XCTAssertEqual(TaskItem(record: record, id: task.id)?.estimate, 45)
+    }
+
+    func testShortLabels() {
+        XCTAssertEqual(Estimate.short(15), "15m")
+        XCTAssertEqual(Estimate.short(60), "1h")
+        XCTAssertEqual(Estimate.short(90), "1h 30m")
+        XCTAssertTrue(DayLoadNote(minutes: 7 * 60, dayHours: 6).isOver)
+        XCTAssertFalse(DayLoadNote(minutes: 6 * 60, dayHours: 6).isOver)
+    }
+}

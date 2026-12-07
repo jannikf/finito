@@ -7,6 +7,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.sound) private var soundOn = true
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
     @AppStorage(SettingsKey.holdDuration) private var holdDuration = HoldCheck.defaultHold
+    @AppStorage(SettingsKey.dayHours) private var dayHours = Estimate.defaultDayHours
     @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
     @AppStorage(SettingsKey.upNextLiveActivity) private var liveActivityOn = false
     @Environment(\.dismiss) private var dismiss
@@ -50,6 +51,7 @@ struct SettingsView: View {
             page {
                 completing
                 tileLands
+                planning
                 lockScreenSection
                 remindersSection
             }
@@ -77,6 +79,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 completing
                 tileLands
+                planning
                 lockScreenSection
                 remindersSection
                 syncSection
@@ -121,6 +124,34 @@ struct SettingsView: View {
             .sketchCard()
             .padding(.top, 9)
             footnote("How long you hold a task’s circle to finish it. All the way left, a tap does it.")
+                .padding(.top, 8)
+        }
+    }
+
+    private var planning: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SketchSectionLabel(title: "Planning")
+                .padding(.top, 23)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    rowTitle("A full day", icon: "clock")
+                    Spacer(minLength: 8)
+                    Text(Estimate.short(Int(dayHours * 60)))
+                        .font(Theme.text(14))
+                        .foregroundStyle(Theme.faded)
+                        .monospacedDigit()
+                }
+                .accessibilityHidden(true)
+                SketchSlider(value: $dayHours, range: 2...12, step: 0.5)
+                    .accessibilityLabel("A full day")
+                    .accessibilityValue(Estimate.spoken(Int(dayHours * 60)))
+            }
+            .padding(.top, 15).padding(.bottom, 12)
+            .padding(.leading, 15)
+            .padding(.trailing, 13)
+            .sketchCard()
+            .padding(.top, 9)
+            footnote("Give a task an estimate from its repeat button. When today’s add up to more than this, Today says so.")
                 .padding(.top, 8)
         }
     }

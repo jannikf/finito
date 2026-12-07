@@ -29,6 +29,8 @@ struct TaskTitleText: View {
     var repeats = false
     /// A small bell after the title: the task comes from Apple Reminders.
     var fromReminders = false
+    /// About how long it takes, pencilled after the title.
+    var estimate: Int? = nil
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 7) {
@@ -42,6 +44,13 @@ struct TaskTitleText: View {
                 SketchGlyph(kind: .bell, size: isFirst ? 16 : 13, color: Theme.faded)
                     .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
                     .accessibilityIdentifier("reminderMark")
+            }
+            if let estimate {
+                Text(Estimate.short(estimate))
+                    .font(Theme.text(isFirst ? 15 : 13, .medium))
+                    .foregroundStyle(Theme.faded)
+                    .fixedSize()
+                    .accessibilityHidden(true)
             }
         }
     }

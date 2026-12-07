@@ -179,6 +179,24 @@ final class FinitoStore {
         commit([.save(id)])
     }
 
+    /// How long the task takes, in minutes, or nil to say nothing. On today's list or later.
+    func setEstimate(_ id: UUID, minutes: Int?) {
+        let minutes = minutes.flatMap { $0 > 0 ? $0 : nil }
+        if let i = tasks.firstIndex(where: { $0.id == id }) {
+            guard tasks[i].estimate != minutes else { return }
+            tasks[i].estimate = minutes
+        } else if let i = later.firstIndex(where: { $0.id == id }) {
+            guard later[i].estimate != minutes else { return }
+            later[i].estimate = minutes
+        } else {
+            return
+        }
+        commit([.save(id)])
+    }
+
+    /// The minutes today's open tasks add up to, counting only those with an estimate.
+    var estimatedMinutes: Int { tasks.reduce(0) { $0 + ($1.estimate ?? 0) } }
+
     /// The task planned for later, if it is.
     func laterTask(_ id: UUID) -> TaskItem? { later.first { $0.id == id } }
 

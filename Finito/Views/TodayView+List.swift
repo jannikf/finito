@@ -8,7 +8,8 @@ extension TodayView {
     func taskList() -> some View {
         ScrollViewReader { proxy in
             List {
-                TodayOverture(reaction: reaction, openCount: store.tasks.count, withGazza: !isSpread)
+                TodayOverture(reaction: reaction, openCount: store.tasks.count, withGazza: !isSpread,
+                              plannedMinutes: store.estimatedMinutes)
                     .padding(.horizontal, rowInset)
                     .padding(.bottom, -6)
                     .zIndex(0)

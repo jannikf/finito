@@ -21,13 +21,17 @@ struct MacRepeatPopover: View {
                            if let plan { withAnimation(.snappy) { store.setPlan(taskID, to: plan) } }
                        }),
                        calendar: store.calendar, today: store.today)
+            heading("How long")
+            EstimatePicker(minutes: Binding(get: { store.task(taskID)?.estimate },
+                                            set: { store.setEstimate(taskID, minutes: $0) }))
+                .padding(.top, 6)
             heading("Repeat")
             RepeatPicker(rule: Binding(get: { store.repeatRule(for: taskID) },
                                        set: { store.setRepeat(taskID, to: $0) }),
                          calendar: store.calendar, today: store.today)
         }
         .padding(18)
-        .frame(width: 300)
+        .frame(width: 340)
         .background { SketchPaper() }
     }
 

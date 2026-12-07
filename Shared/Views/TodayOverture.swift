@@ -22,14 +22,39 @@ struct TodayOverture: View {
     var compact = false
     /// False where Gazza has a page of his own (the Duo opened up): then it's only the title.
     var withGazza = true
+    /// What today's estimates add up to, for the note above the title.
+    var plannedMinutes = 0
+    @AppStorage(SettingsKey.dayHours) private var dayHours = Estimate.defaultDayHours
     @Environment(\.dynamicTypeSize) private var textSize
     /// Theme.text follows Dynamic Type, so the stage that holds Gazza's line grows with it.
     /// Within one text size it stays fixed, so a new quip never moves the task controls.
     @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 1
 
+    /// In the room above the title, so the title never moves when it appears: what the
+    /// estimates add up to, or how many tasks there are once there are many.
+    @ViewBuilder
+    private var aboveTitle: some View {
+        Group {
+            if plannedMinutes > 0 {
+                DayLoadNote(minutes: plannedMinutes, dayHours: dayHours)
+            } else if openCount >= 10 {
+                Text("\(openCount) tasks")
+                    .font(Theme.text(13, .medium))
+                    .foregroundStyle(Theme.faded)
+                    .fixedSize()
+            }
+        }
+        // Hung from a zero-height strip at the title's top edge, so it always sits just
+        // above "Today", never on it.
+        .frame(height: 0, alignment: .bottom)
+        .offset(y: 4)
+        .swapVeiled()
+    }
+
     var body: some View {
         if textSize.isAccessibilitySize || !withGazza {
             NotebookTitle(title: "Today", size: SketchNavHeader.titleSize)
+                .overlay(alignment: .topLeading) { aboveTitle }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 16)
                 .padding(.top, compact ? 0 : SketchNavHeader.titleDrop)
@@ -47,19 +72,7 @@ struct TodayOverture: View {
                         }
                     }
                         // In the room above the title, so the title never moves when it appears.
-                        .overlay(alignment: .topLeading) {
-                            if openCount >= 10 {
-                                Text("\(openCount) tasks")
-                                    .font(Theme.text(13, .medium))
-                                    .foregroundStyle(Theme.faded)
-                                    .fixedSize()
-                                    // Hung from a zero-height strip at the title's top edge,
-                                    // so it always sits just above "Today", never on it.
-                                    .frame(height: 0, alignment: .bottom)
-                                    .offset(y: 4)
-                                    .swapVeiled()
-                            }
-                        }
+                        .overlay(alignment: .topLeading) { aboveTitle }
                     Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

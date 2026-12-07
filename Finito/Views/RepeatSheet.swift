@@ -34,6 +34,13 @@ struct RepeatSheet: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .sketchCard()
+            heading("How long")
+            EstimatePicker(minutes: Binding(get: { store.task(taskID)?.estimate },
+                                            set: { store.setEstimate(taskID, minutes: $0) }))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .sketchCard()
             heading("Repeat")
             RepeatPicker(rule: Binding(get: { store.repeatRule(for: taskID) },
                                        set: { store.setRepeat(taskID, to: $0) }),
