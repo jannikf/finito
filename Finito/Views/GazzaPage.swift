@@ -11,6 +11,11 @@ struct GazzaPage: View {
     let scene: Scene
     /// The page's side margin, as the list's on the right page.
     let inset: CGFloat
+    /// A task carried from the right page is over this one: let go, it's finished.
+    var isDropTarget = false
+    /// Where the finished rows are, and the one being carried back across.
+    var doneFrames: FrameBook? = nil
+    var carriedID: UUID? = nil
     @Environment(FinitoStore.self) private var store
 
     private var asset: String {
@@ -30,7 +35,7 @@ struct GazzaPage: View {
                                   : String(localized: "Done today · \(store.filedToday.count)"), size: SketchNavHeader.titleSize)
                         .padding(.top, 16 + SketchNavHeader.titleDrop)
                         .padding(.bottom, 14)
-                    DoneTodayList()
+                    DoneTodayList(frames: doneFrames, carriedID: carriedID)
                 }
                 .padding(.horizontal, inset)
                 .padding(.bottom, 20)
@@ -39,6 +44,15 @@ struct GazzaPage: View {
             .scrollIndicators(.hidden)
             gazza
         }
+        .background {
+            if isDropTarget {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(Theme.highlight.opacity(0.7))
+                    .padding(10)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.15), value: isDropTarget)
     }
 
     /// Gazza at the foot of the page with his line beside him.

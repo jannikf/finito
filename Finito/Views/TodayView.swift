@@ -89,6 +89,15 @@ struct TodayView: View {
     /// How far the list is scrolled now, while a task is carried; it scrolls by itself near
     /// its edges. The drag's `stackTop` is how far it was scrolled at the lift.
     @State var dragScroll: CGFloat = 0
+    /// Across, too: opened up, a carried task can cross the fold.
+    @State var dragStartX: CGFloat = 0
+    @State var dragPointX: CGFloat = 0
+    /// The left page, opened up: a task let go over it is finished.
+    @State var donePageBox = FrameBox()
+    @State var overDonePage = false
+    /// A finished task being carried back from the left page.
+    @State var doneFrames = FrameBook()
+    @State var carriedDone: CarriedDone?
 
     let inset: CGFloat = 23
     /// The list's own side margin. The rows' insets are that much less, so the tasks sit
@@ -191,6 +200,14 @@ struct TodayView: View {
         }
         .gazzaSettles(finisher.gazza)
         .overlay { FlightLayer(finisher: finisher, store: store).ignoresSafeArea() }
+        .overlay { carriedFinishedSlip }
+        // Over the book's own layers (grain, spine, curl), which would otherwise catch it: a
+        // finished task dragged across from the left page comes back; text dropped from
+        // another app (iPad, side by side) becomes a task. Only on Today's side of the fold.
+        .dropDestination(for: String.self) { items, point in
+            guard showingToday, !(isSpread && point.x < pageFold + screenInsets.leading) else { return false }
+            return takeDrop(items)
+        }
         .finishing(finisher, store: store, showingToday: showingToday)
         .fullScreenCover(isPresented: coversWithSettings) { SettingsView() }
         .sheet(item: $repeatTarget) { RepeatSheet(taskID: $0.id) }
@@ -281,8 +298,11 @@ struct TodayView: View {
             header
             HStack(spacing: 0) {
                 if isSpread {
-                    GazzaPage(reaction: reaction, scene: gazzaScene, inset: inset)
+                    GazzaPage(reaction: reaction, scene: gazzaScene, inset: inset, isDropTarget: overDonePage,
+                              doneFrames: doneFrames, carriedID: carriedDone?.item.id)
+                        .modifier(TaskReorderPress.Attach(canBegin: { finishedItem(at: $0) != nil }, onPress: carryFinished))
                         .frame(width: pageFold)
+                        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { donePageBox.frame = $0 }
                 }
                 GeometryReader { _ in
                     content()

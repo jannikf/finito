@@ -184,6 +184,26 @@ extension TodayView {
         }
     }
 
+    // MARK: Dropping
+
+    /// A finished task carried across from the left page comes back to Today; anything else
+    /// dropped here (text from another app) becomes a task.
+    func takeDrop(_ items: [String]) -> Bool {
+        var took = false
+        for item in items {
+            if let id = UUID(uuidString: item), let filed = store.filedItem(id) {
+                withAnimation(.snappy(duration: 0.3)) { _ = store.reopen(filed.id) }
+                Announce.say(String(localized: "\(filed.title) is back on today’s list"))
+                took = true
+            } else if let task = withAnimation(.snappy(duration: 0.3), { store.add(SharedTasks.title(text: item, url: nil)) }) {
+                Announce.say(String(localized: "Added \(task.title)"))
+                took = true
+            }
+        }
+        if took && hapticsOn { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+        return took
+    }
+
     // MARK: Finishing
 
     func complete(_ task: TaskItem) {

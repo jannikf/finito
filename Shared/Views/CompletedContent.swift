@@ -274,6 +274,10 @@ struct DayContent: View {
 /// Today's finished tasks on a card, newest first, each reopened with a tap on its check: the
 /// left page of the Duo opened up. Before anything is finished, a line saying where they'll go.
 struct DoneTodayList: View {
+    /// Opened up, where each row is, so a finished task can be carried back across to Today;
+    /// and the one being carried, shown faint where it was.
+    var frames: FrameBook? = nil
+    var carriedID: UUID? = nil
     @Environment(FinitoStore.self) private var store
 
     var body: some View {
@@ -283,7 +287,7 @@ struct DoneTodayList: View {
                 .foregroundStyle(Theme.faded)
                 .padding(.top, 4)
         } else {
-            FinishedList(items: store.filedToday, metrics: .iPhone(inset: 0), tight: true)
+            FinishedList(items: store.filedToday, metrics: .iPhone(inset: 0), tight: true, frames: frames, carriedID: carriedID)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .notebookCard(tilted: false)
@@ -297,6 +301,8 @@ private struct FinishedList: View {
     let metrics: CompletedMetrics
     /// Today's card, where the iPhone's rows sit closer together.
     var tight = false
+    var frames: FrameBook? = nil
+    var carriedID: UUID? = nil
     @Environment(FinitoStore.self) private var store
 
     var body: some View {
@@ -304,13 +310,19 @@ private struct FinishedList: View {
             // Ruled between tasks only: the card's own edge closes the last one.
             ForEach(items.reversed()) { item in
                 let ruled = item.id != items.first?.id
-                if metrics.compact {
-                    ArchivedTaskRow(title: item.title, time: item.filedAt, showsRule: ruled, onReopen: { reopen(item) })
-                        .padding(.leading, 5)
-                        .padding(.bottom, 2)
-                } else {
-                    ArchivedTaskRow(title: item.title, time: item.filedAt, showsRule: ruled,
-                                    verticalPadding: tight ? 7 : 10, onReopen: { reopen(item) })
+                Group {
+                    if metrics.compact {
+                        ArchivedTaskRow(title: item.title, time: item.filedAt, showsRule: ruled, onReopen: { reopen(item) })
+                            .padding(.leading, 5)
+                            .padding(.bottom, 2)
+                    } else {
+                        ArchivedTaskRow(title: item.title, time: item.filedAt, showsRule: ruled,
+                                        verticalPadding: tight ? 7 : 10, onReopen: { reopen(item) })
+                    }
+                }
+                .opacity(carriedID == item.id ? 0.3 : 1)
+                .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { frame in
+                    frames?.frames[item.id] = frame
                 }
             }
         }
