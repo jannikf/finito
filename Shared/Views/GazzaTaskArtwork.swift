@@ -43,7 +43,8 @@ struct GazzaTaskPortrait: View {
     var body: some View {
         let artwork = GazzaTaskArtwork(pose: pose)
         GeometryReader { geometry in
-            Image(decorative: artwork.rawValue)
+            // A costume must be drawn to the same size and pose as the picture it dresses.
+            Image(decorative: GazzaWardrobe.asset(artwork.rawValue))
                 .resizable()
                 .frame(width: artwork.height * artwork.size.width / artwork.size.height,
                        height: artwork.height)

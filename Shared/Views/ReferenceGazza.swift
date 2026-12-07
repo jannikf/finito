@@ -5,7 +5,8 @@ struct ReferenceGazza: View {
     let asset: String
 
     var body: some View {
-        Image(decorative: asset)
+        // In costume for the season, where there's a picture of it.
+        Image(decorative: GazzaWardrobe.asset(asset))
             .resizable()
             .scaledToFit()
             .accessibilityHidden(true)

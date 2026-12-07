@@ -11,6 +11,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.understandPhrases) private var understandsPhrases = true
     @AppStorage(SettingsKey.suggestSteps) private var suggestsSteps = false
     @AppStorage(SettingsKey.suggestUpNext) private var suggestsUpNext = false
+    @AppStorage(SettingsKey.seasonalCostumes) private var seasonalCostumes = true
     @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
     @AppStorage(SettingsKey.upNextLiveActivity) private var liveActivityOn = false
     @Environment(\.dismiss) private var dismiss
@@ -289,6 +290,17 @@ struct SettingsView: View {
                 .padding(9)
                 .sketchCard()
                 .padding(.top, 8)
+            // Only once a costume has been drawn.
+            if GazzaWardrobe.hasAnyCostume {
+                Toggle(isOn: $seasonalCostumes) { rowTitle("Gazza dresses for the season", icon: "theatermasks") }
+                    .toggleStyle(SketchToggleStyle())
+                    .padding(.vertical, 12)
+                    .padding(.leading, 15)
+                    .padding(.trailing, 13)
+                    .sketchCard()
+                    .padding(.top, 9)
+                    .accessibilityIdentifier("costumesToggle")
+            }
         }
     }
 

@@ -140,6 +140,7 @@ private struct MacSettingsPage: View {
     @AppStorage(SettingsKey.understandPhrases) private var understandsPhrases = true
     @AppStorage(SettingsKey.suggestSteps) private var suggestsSteps = false
     @AppStorage(SettingsKey.suggestUpNext) private var suggestsUpNext = false
+    @AppStorage(SettingsKey.seasonalCostumes) private var seasonalCostumes = true
     @AppStorage(SettingsKey.autoUpdate) private var autoUpdate = true
     @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
     @AppStorage(SettingsKey.panelSide) private var panelSide = PanelSide.right.rawValue
@@ -260,6 +261,10 @@ private struct MacSettingsPage: View {
                         .padding(.vertical, 10)
                         .padding(.horizontal, -6)
                         .onChange(of: appearance) { _, _ in AppAppearance.current.apply() }
+                    // Only once a costume has been drawn.
+                    if GazzaWardrobe.hasAnyCostume {
+                        ToggleRow(title: "Gazza dresses for the season", isOn: $seasonalCostumes, height: 44)
+                    }
                 }
 
                 SettingsSection("When all tasks are completed") {
