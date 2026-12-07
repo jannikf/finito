@@ -104,6 +104,21 @@ extension TaskPlan {
     }
 }
 
+/// Where a task or a finished task lives in iCloud, when it's on the shared list: the
+/// record zone and its owner ("__defaultOwner__" for the user's own). Nil: the user's own
+/// list, private.
+struct ListZone: Codable, Hashable, Sendable {
+    var name: String
+    var owner: String
+
+    /// The owner's name for the user's own zones, as CloudKit has it.
+    static let ownOwner = "__defaultOwner__"
+    /// The shared list a user starts: a zone of their own, shared as a whole.
+    static let ownShared = ListZone(name: "Shared", owner: ownOwner)
+
+    var isOwn: Bool { owner == Self.ownOwner }
+}
+
 /// An open task on the workbench.
 struct TaskItem: Codable, Identifiable, Equatable, Sendable {
     var id: UUID
@@ -120,9 +135,11 @@ struct TaskItem: Codable, Identifiable, Equatable, Sendable {
     var plan: TaskPlan?
     /// About how long it takes, in minutes, if the user has said.
     var estimate: Int?
+    /// On the shared list: its zone. Known from where the record is; not a field of it.
+    var list: ListZone?
 
     init(id: UUID = UUID(), title: String, createdAt: Date, sortKey: Double = 0, recurrenceID: UUID? = nil,
-         reminder: ReminderLink? = nil, plan: TaskPlan? = nil, estimate: Int? = nil) {
+         reminder: ReminderLink? = nil, plan: TaskPlan? = nil, estimate: Int? = nil, list: ListZone? = nil) {
         self.id = id
         self.title = title
         self.createdAt = createdAt
@@ -131,10 +148,11 @@ struct TaskItem: Codable, Identifiable, Equatable, Sendable {
         self.reminder = reminder
         self.plan = plan
         self.estimate = estimate
+        self.list = list
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, createdAt, sortKey, recurrenceID, reminder, plan, estimate
+        case id, title, createdAt, sortKey, recurrenceID, reminder, plan, estimate, list
     }
 
     func encode(to encoder: Encoder) throws {
@@ -147,6 +165,7 @@ struct TaskItem: Codable, Identifiable, Equatable, Sendable {
         try c.encodeIfPresent(reminder, forKey: .reminder)
         try c.encodeIfPresent(plan?.storedValue, forKey: .plan)
         try c.encodeIfPresent(estimate, forKey: .estimate)
+        try c.encodeIfPresent(list, forKey: .list)
     }
 
     init(from decoder: Decoder) throws {
@@ -160,6 +179,7 @@ struct TaskItem: Codable, Identifiable, Equatable, Sendable {
         reminder = try c.decodeIfPresent(ReminderLink.self, forKey: .reminder)
         plan = try c.decodeIfPresent(String.self, forKey: .plan).flatMap(TaskPlan.init(storedValue:))
         estimate = try c.decodeIfPresent(Int.self, forKey: .estimate)
+        list = try c.decodeIfPresent(ListZone.self, forKey: .list)
     }
 }
 
@@ -178,6 +198,8 @@ struct FiledItem: Codable, Identifiable, Equatable, Sendable {
     var filedAt: Date
     /// The reminder it was, so Reminders hears it's done (from whichever device can tell it).
     var reminder: ReminderLink? = nil
+    /// Finished from the shared list: its zone, so both people see it done.
+    var list: ListZone? = nil
 }
 
 /// A deleted task, kept in the trash until it is restored.
@@ -219,18 +241,21 @@ struct FinitoSnapshot: Codable, Sendable {
     var later: [TaskItem] = []
     /// The days ("yyyy-MM-dd") whose list was cleared, for the encores.
     var clearedDays: [String] = []
+    /// The shared list this user is on (started or joined), if any.
+    var sharedList: ListZone?
 
     init(tasks: [TaskItem], filed: [FiledItem], trashed: [TrashedItem] = [], recurrences: [Recurrence] = [],
-         later: [TaskItem] = [], clearedDays: [String] = []) {
+         later: [TaskItem] = [], clearedDays: [String] = [], sharedList: ListZone? = nil) {
         self.tasks = tasks
         self.filed = filed
         self.trashed = trashed
         self.recurrences = recurrences
         self.later = later
         self.clearedDays = clearedDays
+        self.sharedList = sharedList
     }
 
-    private enum CodingKeys: String, CodingKey { case tasks, filed, trashed, recurrences, later, clearedDays }
+    private enum CodingKeys: String, CodingKey { case tasks, filed, trashed, recurrences, later, clearedDays, sharedList }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -242,6 +267,7 @@ struct FinitoSnapshot: Codable, Sendable {
         recurrences = try c.decodeIfPresent([Recurrence].self, forKey: .recurrences) ?? []
         later = try c.decodeIfPresent([TaskItem].self, forKey: .later) ?? []
         clearedDays = try c.decodeIfPresent([String].self, forKey: .clearedDays) ?? []
+        sharedList = try c.decodeIfPresent(ListZone.self, forKey: .sharedList)
     }
 }
 

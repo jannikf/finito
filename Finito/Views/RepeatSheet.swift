@@ -48,6 +48,13 @@ struct RepeatSheet: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .sketchCard()
+            if store.canShare(taskID) {
+                heading("Shared list")
+                SharedListChoice(taskID: taskID, onMoved: { dismiss() })
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 4)
+                    .sketchCard()
+            }
             if StepsModel.isAvailable, store.repeatRule(for: taskID) == nil, store.task(taskID) != nil {
                 heading("Steps")
                 StepsSuggester(taskID: taskID, onBrokenUp: { dismiss() })

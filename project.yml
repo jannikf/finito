@@ -46,6 +46,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.finito.Finito
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Finito
+        # Extra keys the generated Info.plist has no setting for (CKSharingSupported).
+        INFOPLIST_FILE: Finito/Info.plist
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         # Only Apple's own HTTPS and CloudKit: exempt, so no export questions per upload.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
@@ -95,6 +97,8 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Finito
         INFOPLIST_KEY_LSUIElement: YES
+        # Extra keys the generated Info.plist has no setting for (CKSharingSupported).
+        INFOPLIST_FILE: FinitoMac/Info.plist
         # Only Apple's own HTTPS and CloudKit: exempt, so no export questions per upload.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity

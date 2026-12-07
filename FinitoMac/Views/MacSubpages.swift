@@ -309,6 +309,11 @@ private struct MacSettingsPage: View {
                 }
 
                 #if DIRECT_DISTRIBUTION
+
+                SettingsSection("Shared list") {
+                    SharedListControls(sync: sync, compact: true)
+                        .padding(.vertical, 10)
+                }
                 SettingsSection("Updates") {
                     ToggleRow(title: "Check automatically", isOn: $autoUpdate, height: 53)
                     SettingsRule()

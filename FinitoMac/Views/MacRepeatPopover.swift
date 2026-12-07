@@ -30,6 +30,11 @@ struct MacRepeatPopover: View {
             RepeatPicker(rule: Binding(get: { store.repeatRule(for: taskID) },
                                        set: { store.setRepeat(taskID, to: $0) }),
                          calendar: store.calendar, today: store.today)
+            if store.canShare(taskID) {
+                heading("Shared list")
+                SharedListChoice(taskID: taskID, compact: true, onMoved: { dismiss() })
+                    .padding(.top, 4)
+            }
             if StepsModel.isAvailable, store.repeatRule(for: taskID) == nil, store.task(taskID) != nil {
                 heading("Steps")
                 StepsSuggester(taskID: taskID, onBrokenUp: { dismiss() }, compact: true)

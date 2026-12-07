@@ -279,6 +279,14 @@ struct SettingsView: View {
             .padding(.top, 8)
             footnote("Tasks and history sync through your private iCloud.")
                 .padding(.top, 8)
+            SketchSectionLabel(title: "Shared list")
+                .padding(.top, 25)
+            SharedListControls(sync: sync)
+                .padding(.leading, 15)
+                .padding(.trailing, 14)
+                .padding(.vertical, 12)
+                .sketchCard()
+                .padding(.top, 8)
         }
     }
 

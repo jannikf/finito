@@ -1,4 +1,5 @@
 import AppKit
+import CloudKit
 import ServiceManagement
 import SwiftUI
 
@@ -113,6 +114,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
         Task { await sync?.fetchNow() }
+    }
+
+    /// An invitation to a shared list was opened: join it, and show Today with it.
+    func application(_ application: NSApplication, userDidAcceptCloudKitShareWith metadata: CKShare.Metadata) {
+        Task {
+            await sync?.accept(metadata)
+            if let screen = NSScreen.main ?? NSScreen.screens.first { panel.show(on: screen) }
+        }
     }
 
     /// The quick-capture shortcut, kept in step with Settings.

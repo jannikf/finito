@@ -31,6 +31,8 @@ struct TaskTitleText: View {
     var fromReminders = false
     /// About how long it takes, pencilled after the title.
     var estimate: Int? = nil
+    /// On the shared list: two small figures after the title.
+    var shared = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 7) {
@@ -44,6 +46,13 @@ struct TaskTitleText: View {
                 SketchGlyph(kind: .bell, size: isFirst ? 16 : 13, color: Theme.faded)
                     .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
                     .accessibilityIdentifier("reminderMark")
+            }
+            if shared {
+                Image(systemName: "person.2")
+                    .font(.system(size: isFirst ? 13 : 11, weight: .semibold))
+                    .foregroundStyle(Theme.faded)
+                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+                    .accessibilityIdentifier("sharedMark")
             }
             if let estimate {
                 Text(Estimate.short(estimate))

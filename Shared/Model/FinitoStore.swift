@@ -27,6 +27,8 @@ final class FinitoStore {
     /// The days ("yyyy-MM-dd") whose list was cleared: kept on this device, and noted here too
     /// when another device's ticks clear it.
     private(set) var clearedDays: Set<String>
+    /// The shared list this user started or joined, if any: tasks can be put on it.
+    private(set) var sharedList: ListZone?
 
     @ObservationIgnored private let persistence: FinitoPersistence?
     @ObservationIgnored let now: () -> Date
@@ -52,6 +54,7 @@ final class FinitoStore {
         self.recurrences = snapshot.recurrences
         self.later = snapshot.later
         self.clearedDays = Set(snapshot.clearedDays)
+        self.sharedList = snapshot.sharedList
         self.today = calendar.startOfDay(for: now())
         if tasks.contains(where: { $0.sortKey.isNaN }) {
             // Older file without sort keys: keep the saved order.
@@ -278,8 +281,10 @@ final class FinitoStore {
     func reopen(_ filedID: UUID) -> TaskItem? {
         guard let i = filed.firstIndex(where: { $0.id == filedID }) else { return nil }
         let item = filed.remove(at: i)
+        // Back on the shared list it was finished from, while this user is still on it.
         let task = TaskItem(id: freshID(for: item.reminder), title: item.title, createdAt: item.createdAt,
-                            sortKey: (tasks.last?.sortKey ?? -1) + 1, reminder: item.reminder)
+                            sortKey: (tasks.last?.sortKey ?? -1) + 1, reminder: item.reminder,
+                            list: item.list.flatMap { $0 == sharedList ? $0 : nil })
         tasks.append(task)
         if let link = item.reminder { onReminderEdit?(.reopened(link)) }
         commit([.delete(item.id), .save(task.id)])
@@ -323,7 +328,7 @@ final class FinitoStore {
         guard let index = tasks.firstIndex(where: { $0.id == id }) else { return nil }
         let task = tasks.remove(at: index)
         let item = FiledItem(id: filedID, title: task.title, createdAt: task.createdAt, filedAt: date ?? now(),
-                             reminder: task.reminder)
+                             reminder: task.reminder, list: task.list)
         filed.append(item)
         filed.sort { $0.filedAt < $1.filedAt }
         noteClearedToday()
@@ -492,6 +497,95 @@ final class FinitoStore {
         save()
     }
 
+    // MARK: Shared list
+
+    /// Started or joined a shared list: tasks can be put on it from now on.
+    func joinSharedList(_ zone: ListZone) {
+        guard sharedList != zone else { return }
+        // Only one at a time: what came from another one goes.
+        if let old = sharedList { forgetList(old) }
+        sharedList = zone
+        save()
+    }
+
+    /// Stopped sharing or left: the shared tasks go from this device (not from iCloud: the
+    /// others keep theirs), and nothing more can be put on it.
+    func leaveSharedList() {
+        guard let zone = sharedList else { return }
+        sharedList = nil
+        forgetList(zone)
+    }
+
+    /// The owner stops sharing: what's on the shared list comes back to their own, as new
+    /// records there (the shared zone, with the old ones, is about to go).
+    func bringHomeSharedList() {
+        guard let zone = sharedList else { return }
+        var changes: [RecordChange] = []
+        for i in tasks.indices where tasks[i].list == zone {
+            tasks[i].id = UUID()
+            tasks[i].list = nil
+            changes.append(.save(tasks[i].id))
+        }
+        for i in later.indices where later[i].list == zone {
+            later[i].id = UUID()
+            later[i].list = nil
+            changes.append(.save(later[i].id))
+        }
+        for i in filed.indices where filed[i].list == zone {
+            filed[i].id = UUID()
+            filed[i].list = nil
+            changes.append(.save(filed[i].id))
+        }
+        commit(changes)
+    }
+
+    /// Takes everything from the zone off this device, quietly.
+    func forgetList(_ zone: ListZone) {
+        tasks.removeAll { $0.list == zone }
+        later.removeAll { $0.list == zone }
+        filed.removeAll { $0.list == zone }
+        save()
+    }
+
+    /// Puts the task on the shared list, or takes it back to the user's own. A record can't
+    /// move between zones, so it goes as a new task, in the same place. Not a repeating task
+    /// or one from Reminders: those belong to this user's own list. Returns the new id.
+    @discardableResult
+    func setShared(_ id: UUID, _ shared: Bool) -> UUID? {
+        let target = shared ? sharedList : nil
+        if shared, target == nil { return nil }
+        if let i = tasks.firstIndex(where: { $0.id == id }) {
+            guard tasks[i].list != target, tasks[i].reminder == nil, tasks[i].recurrenceID == nil else { return nil }
+            var moved = tasks[i]
+            moved.id = UUID()
+            moved.list = target
+            tasks[i] = moved
+            commit([.delete(id), .save(moved.id)])
+            return moved.id
+        }
+        if let i = later.firstIndex(where: { $0.id == id }) {
+            guard later[i].list != target, later[i].reminder == nil, later[i].recurrenceID == nil else { return nil }
+            var moved = later[i]
+            moved.id = UUID()
+            moved.list = target
+            later[i] = moved
+            commit([.delete(id), .save(moved.id)])
+            return moved.id
+        }
+        return nil
+    }
+
+    /// Whether the task can go on the shared list (or come off it).
+    func canShare(_ id: UUID) -> Bool {
+        guard sharedList != nil, let task = task(id) ?? laterTask(id) else { return false }
+        return task.reminder == nil && task.recurrenceID == nil
+    }
+
+    /// Where a record lives, for sync: the shared list's zone, or nil for the user's own.
+    func listZone(of id: UUID) -> ListZone? {
+        task(id)?.list ?? laterTask(id)?.list ?? filedItem(id)?.list
+    }
+
     // MARK: Encores
 
     /// Today's list is empty and something on it was finished: an encore for today.
@@ -572,7 +666,7 @@ final class FinitoStore {
     private func save() {
         guard let persistence else { return }
         persistence.save(FinitoSnapshot(tasks: tasks, filed: filed, trashed: trashed, recurrences: recurrences,
-                                         later: later, clearedDays: clearedDays.sorted()))
+                                         later: later, clearedDays: clearedDays.sorted(), sharedList: sharedList))
         WidgetRefresh.soon()
     }
 
