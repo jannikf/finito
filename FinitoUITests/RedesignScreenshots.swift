@@ -48,7 +48,17 @@ final class RedesignScreenshots: XCTestCase {
         shot(app, "07-day-detail")
         app.buttons["Back"].tap()
         let allDays = app.buttons["allDays"]
-        if !allDays.isHittable { app.swipeUp() }
+        // It can sit just over the bottom edge, where XCUITest still calls it hittable: scroll
+        // until all of it is on screen. A tap while the page still coasts only stops it, so
+        // wait for the link to stand still first.
+        let bottom = app.windows.firstMatch.frame.maxY - 40
+        for _ in 0..<3 where allDays.frame.maxY > bottom { app.swipeUp() }
+        var last = allDays.frame
+        for _ in 0..<20 {
+            usleep(150_000)
+            if allDays.frame == last { break }
+            last = allDays.frame
+        }
         allDays.tap()
         XCTAssertTrue(app.descendants(matching: .any)["allDaysHeader"].waitForExistence(timeout: 5))
         shot(app, "08-all-days")
