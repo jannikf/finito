@@ -37,6 +37,7 @@ struct FinitoApp: App {
         UserDefaults.standard.register(defaults: [SettingsKey.sound: true, SettingsKey.haptics: true])
         let store = FinitoStore.forLaunch()
         if Launch.isEphemeral {
+            IntentServices.register(store: store, sync: nil)
             _store = State(initialValue: store)
             _sync = State(initialValue: nil)
             _reminders = State(initialValue: nil)
@@ -46,6 +47,7 @@ struct FinitoApp: App {
             store.refreshDay()
             WidgetTickListener.start { store.applyWidgetTicks() }
             FinitoAppDelegate.onRemoteNotification = { await sync.fetchNow() }
+            IntentServices.register(store: store, sync: sync)
             _store = State(initialValue: store)
             _sync = State(initialValue: sync)
             _reminders = State(initialValue: ReminderBridge(store: store))
