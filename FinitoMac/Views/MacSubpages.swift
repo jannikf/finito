@@ -149,6 +149,8 @@ private struct MacSettingsPage: View {
     @Environment(CloudSync.self) private var sync: CloudSync?
     @Environment(ReminderBridge.self) private var reminders: ReminderBridge?
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var importResult: TaskImport.Result?
+    @AppStorage(SettingsKey.understandPhrases) private var understandsPhrases = true
 
     var body: some View {
         @Bindable var model = model
@@ -288,8 +290,24 @@ private struct MacSettingsPage: View {
                 }
                 .buttonStyle(.plain)
                 .sketchCard(radius: 13)
-                .padding(.bottom, 21)
+                .padding(.bottom, 12)
                 .accessibilityIdentifier("advancedRow")
+
+                Button(action: chooseFile) {
+                    HStack(spacing: 0) {
+                        Text("Import tasks…")
+                            .font(Theme.text(16.5, .medium))
+                            .foregroundStyle(Theme.ink)
+                        Spacer(minLength: 8)
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(height: 51)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .sketchCard(radius: 13)
+                .padding(.bottom, 21)
+                .accessibilityIdentifier("importRow")
 
                 #if DIRECT_DISTRIBUTION
                 SettingsSection(String(localized: "Updates")) {
@@ -326,6 +344,50 @@ private struct MacSettingsPage: View {
             .padding(.bottom, 32)
         }
         .scrollIndicators(.never)
+        .overlay {
+            if let importResult {
+                ZStack {
+                    Color.black.opacity(0.18)
+                        .accessibilityHidden(true)
+                    ImportReview(result: importResult) {
+                        closeImport()
+                    } add: { undated in
+                        store.importTasks(importResult.items, undated: undated)
+                        closeImport()
+                        model.route = nil
+                    }
+                    .padding(.horizontal, 22)
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.18), value: importResult)
+    }
+
+    /// The open panel takes the focus; the Finito panel stays put behind it, and until the
+    /// review is answered.
+    private func chooseFile() {
+        model.choosingFile = true
+        let open = NSOpenPanel()
+        open.allowedContentTypes = TaskImport.fileTypes
+        open.allowsMultipleSelection = false
+        open.canChooseDirectories = false
+        open.message = String(localized: "Choose a Todoist backup, a CSV file or a list of tasks.")
+        open.prompt = String(localized: "Import")
+        NSApp.activate()
+        open.begin { response in
+            MainActor.assumeIsolated {
+                guard response == .OK, let url = open.url else { model.choosingFile = false; return }
+                let data = (try? Data(contentsOf: url)) ?? Data()
+                importResult = TaskImport.read(data, fileName: url.lastPathComponent, understands: understandsPhrases,
+                                               today: store.now(), calendar: store.calendar)
+            }
+        }
+    }
+
+    private func closeImport() {
+        importResult = nil
+        model.choosingFile = false
     }
 }
 

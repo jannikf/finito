@@ -31,6 +31,9 @@ final class PanelModel {
     }
     /// True while the user is typing or editing, so the panel doesn't vanish under them.
     var holdOpen = false
+    /// True while a file is being chosen (Settings → Import tasks): the open panel takes the
+    /// focus, and the panel waits behind it.
+    var choosingFile = false
     /// Bumped each time the panel opens, to move keyboard focus to the add field.
     var focusToken = 0
     /// Finished from the focus timer: ticked off once Today is back.
@@ -224,7 +227,7 @@ final class PanelController: NSObject, NSWindowDelegate {
 
     private func checkCursor() {
         let inside = panel.frame.insetBy(dx: -6, dy: -6).contains(NSEvent.mouseLocation)
-        if inside || model.pinned || model.holdOpen || NSEvent.pressedMouseButtons != 0 {
+        if inside || model.pinned || model.holdOpen || model.choosingFile || NSEvent.pressedMouseButtons != 0 {
             outsideSince = nil
             return
         }
@@ -239,7 +242,7 @@ final class PanelController: NSObject, NSWindowDelegate {
     func windowDidResignKey(_ notification: Notification) {
         // Finish any edit in progress, then close unless pinned.
         panel.makeFirstResponder(nil)
-        if !model.pinned && isShown { hide() }
+        if !model.pinned && !model.choosingFile && isShown { hide() }
     }
 
     private func screenUnderCursor() -> NSScreen {

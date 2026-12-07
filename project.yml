@@ -92,6 +92,8 @@ targets:
         com.apple.security.application-groups: [37GC6X887W.app.finito.Finito]
         # EventKit, for Apple Reminders: the sandbox's Calendars access covers reminders too.
         com.apple.security.personal-information.calendars: true
+        # Settings → Import tasks reads the one file the user picks.
+        com.apple.security.files.user-selected.read-only: true
     dependencies:
       - target: FinitoMacWidget
     settings:

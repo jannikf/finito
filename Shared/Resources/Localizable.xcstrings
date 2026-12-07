@@ -29,6 +29,28 @@
         }
       }
     },
+    "%@ and %lld more" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ og %2$lld mere"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ and %2$lld more"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ e altri %2$lld"
+          }
+        }
+      }
+    },
     "%@ is back on today’s list" : {
       "localizations" : {
         "da" : {
@@ -2628,6 +2650,22 @@
         }
       }
     },
+    "Choose a Todoist backup, a CSV file or a list of tasks." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vælg en backup fra Todoist, en CSV-fil eller en liste med opgaver."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un backup di Todoist, un file CSV o un elenco di attività."
+          }
+        }
+      }
+    },
     "Choose which Apple Reminders show on Today during this Focus." : {
       "localizations" : {
         "da" : {
@@ -4131,6 +4169,22 @@
         }
       }
     },
+    "Finito reads a Todoist backup, a spreadsheet saved as CSV with a column of titles, or a list with a task on each line, such as to-dos copied from Things." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finito læser en backup fra Todoist, et regneark gemt som CSV med en kolonne af titler, eller en liste med én opgave på hver linje, fx opgaver kopieret fra Things."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finito legge un backup di Todoist, un foglio di calcolo salvato come CSV con una colonna di titoli, o un elenco con un’attività per riga, come le cose da fare copiate da Things."
+          }
+        }
+      }
+    },
     "Finito shared list" : {
       "localizations" : {
         "da" : {
@@ -4290,6 +4344,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Timer Focus"
+          }
+        }
+      }
+    },
+    "From %@: %@. They go at the end of Today, or on the day the file gives them." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fra %1$@: %2$@. De kommer nederst på I dag eller på den dag, filen giver dem."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "From %1$@: %2$@. They go at the end of Today, or on the day the file gives them."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da %1$@: %2$@. Vanno in fondo a Oggi, o nel giorno indicato dal file."
           }
         }
       }
@@ -4741,6 +4817,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Io ho fatto i vocalizzi. E tu?"
+          }
+        }
+      }
+    },
+    "Import" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importér"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa"
+          }
+        }
+      }
+    },
+    "Import %lld tasks?" : {
+      "localizations" : {
+        "da" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Importér %lld opgave?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Importér %lld opgaver?"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Import %lld task?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Import %lld tasks?"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Importare %lld attività?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Importare %lld attività?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Import tasks" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importér opgaver"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa attività"
+          }
+        }
+      }
+    },
+    "Import tasks…" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importér opgaver…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa attività…"
           }
         }
       }
@@ -5992,6 +6174,22 @@
         }
       }
     },
+    "Nothing to import" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intet at importere"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niente da importare"
+          }
+        }
+      }
+    },
     "Nothing tonight? Che pace." : {
       "localizations" : {
         "da" : {
@@ -6724,6 +6922,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Metti in lista la prossima cosa."
+          }
+        }
+      }
+    },
+    "Put the ones without a day on Someday" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Læg dem uden en dag under En dag"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metti quelle senza giorno in Un giorno"
           }
         }
       }
@@ -9808,6 +10022,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hai aggiornato Finito alla versione %@.\nUn’esibizione impeccabile."
+          }
+        }
+      }
+    },
+    "a Todoist backup" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en backup fra Todoist"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un backup di Todoist"
+          }
+        }
+      }
+    },
+    "a list" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en liste"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un elenco"
+          }
+        }
+      }
+    },
+    "a spreadsheet" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "et regneark"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un foglio di calcolo"
           }
         }
       }

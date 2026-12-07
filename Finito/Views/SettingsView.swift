@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 // MARK: - Settings (i15, i16, i17)
 
@@ -16,6 +17,9 @@ struct SettingsView: View {
     @Environment(FinitoStore.self) private var store
     @State private var showOnboarding = false
     @State private var showAdvanced = false
+    @State private var showImporter = false
+    @State private var importResult: TaskImport.Result?
+    @AppStorage(SettingsKey.understandPhrases) private var understandsPhrases = true
     @State private var iconName = UIApplication.shared.alternateIconName
     @State private var iconIsChanging = false
     @State private var showIconPicker = false
@@ -40,6 +44,15 @@ struct SettingsView: View {
                 }
                 .transition(reduceMotion ? .opacity : .move(edge: .trailing))
             }
+        }
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: TaskImport.fileTypes) { picked in
+            guard case .success(let url) = picked else { return }
+            let reading = url.startAccessingSecurityScopedResource()
+            defer { if reading { url.stopAccessingSecurityScopedResource() } }
+            let data = (try? Data(contentsOf: url)) ?? Data()
+            let result = TaskImport.read(data, fileName: url.lastPathComponent, understands: understandsPhrases,
+                                         today: store.now(), calendar: store.calendar)
+            withAnimation(.easeOut(duration: 0.18)) { importResult = result }
         }
         .fullScreenCover(isPresented: $showOnboarding) {
             FinitoOnboarding { showOnboarding = false }
@@ -239,6 +252,13 @@ struct SettingsView: View {
                 .padding(.vertical, 2)
                 .accessibilityIdentifier("advancedRow")
                 SketchRule(opacity: 0.57).padding(.trailing, 1)
+                Button { showImporter = true } label: {
+                    linkRow("Import tasks", detail: nil)
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, 2)
+                .accessibilityIdentifier("importRow")
+                SketchRule(opacity: 0.57).padding(.trailing, 1)
                 Button { showOnboarding = true } label: {
                     linkRow("Show welcome guide", detail: nil)
                 }
@@ -314,9 +334,9 @@ struct SettingsView: View {
     @ViewBuilder
     private var overlays: some View {
         ZStack {
-            if showIconPicker || iconError != nil {
+            if showIconPicker || iconError != nil || importResult != nil {
                 SketchScrim()
-                    .onTapGesture { if iconError == nil { closePicker() } }
+                    .onTapGesture { if iconError == nil && importResult == nil { closePicker() } }
                     .transition(.opacity)
             }
             if showIconPicker {
@@ -334,10 +354,22 @@ struct SettingsView: View {
                 }
                 .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
+            if let importResult {
+                ImportReview(result: importResult) {
+                    withAnimation(.easeOut(duration: 0.15)) { self.importResult = nil }
+                } add: { undated in
+                    store.importTasks(importResult.items, undated: undated)
+                    self.importResult = nil
+                    if !inBook { dismiss() }
+                }
+                .padding(.horizontal, 26)
+                .frame(maxHeight: .infinity)
+                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            }
         }
         .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: showIconPicker)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: iconError)
-        .allowsHitTesting(showIconPicker || iconError != nil)
+        .allowsHitTesting(showIconPicker || iconError != nil || importResult != nil)
     }
 
     private func closePicker() {
