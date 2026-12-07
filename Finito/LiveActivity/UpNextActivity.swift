@@ -27,6 +27,9 @@ final class UpNextActivity {
 
     static var isOn: Bool { UserDefaults.standard.bool(forKey: SettingsKey.upNextLiveActivity) }
 
+    /// Whether this device shows Live Activities and they're allowed for Finito.
+    static var isAvailable: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
+
     /// Brings the activity up to date: call as the app comes forward, when only then may
     /// one be started, and when the setting changes.
     func refresh() {

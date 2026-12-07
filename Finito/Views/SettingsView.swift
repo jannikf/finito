@@ -154,7 +154,10 @@ struct SettingsView: View {
         }
     }
 
+    /// Only where Live Activities can show (not every iPad), or while it's on, so it can be turned off.
+    @ViewBuilder
     private var lockScreenSection: some View {
+        if UpNextActivity.isAvailable || liveActivityOn {
         VStack(alignment: .leading, spacing: 0) {
             SketchSectionLabel(title: "Lock Screen")
                 .padding(.top, 23)
@@ -169,6 +172,7 @@ struct SettingsView: View {
                 .onChange(of: liveActivityOn) { _, _ in UpNextActivity.shared?.refresh() }
             footnote("Your Up Next task stays on the Lock Screen and in the Dynamic Island, with its circle to finish it.")
                 .padding(.top, 8)
+        }
         }
     }
 
