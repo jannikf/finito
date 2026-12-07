@@ -410,6 +410,10 @@ private struct IconPickerSheet: View {
             }
             .sketchCard(radius: 22)
             .padding(.horizontal, 9)
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isModal)
+            // VoiceOver's two-finger scrub closes it, as tapping the page behind does.
+            .accessibilityAction(.escape) { close() }
             .padding(.bottom, 9)
         }
         .ignoresSafeArea(edges: .bottom)
@@ -491,6 +495,7 @@ private struct SketchAlert: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape) { dismiss() }
         .accessibilityIdentifier("iconErrorAlert")
     }
 }

@@ -223,10 +223,8 @@ struct HistoryList: View {
                         .overlay(alignment: .bottom) { SketchRule(opacity: 0.5) }
                     }
                     .buttonStyle(.plain)
-                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(day.day.formatted(.dateTime.weekday(.wide).day().month(.wide))), \(day.items.count) completed")
                     .accessibilityIdentifier("historyDay")
-                    .accessibilityAddTraits(.isButton)
                 }
             }
         }

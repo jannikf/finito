@@ -77,7 +77,7 @@ struct SketchToggleStyle: ToggleStyle {
         .contentShape(Rectangle())
         .onTapGesture { configuration.isOn.toggle() }
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(.isToggle)
         .accessibilityValue(configuration.isOn ? "On" : "Off")
         .accessibilityAction { configuration.isOn.toggle() }
     }
