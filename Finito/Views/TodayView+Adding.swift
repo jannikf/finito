@@ -12,7 +12,7 @@ extension TodayView {
     }
 
     func cleared() -> some View {
-        WorkbenchState(cleared: true, completedCount: store.filedToday.count, reaction: reaction, withGazza: !isSpread, encores: store.encores) {
+        WorkbenchState(cleared: true, completedCount: store.filedToday.count, reaction: reaction, withGazza: !isSpread, encores: store.encores, day: store.today) {
             turn(to: .completed)
         }
     }

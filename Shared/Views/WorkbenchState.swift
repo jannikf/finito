@@ -9,6 +9,8 @@ struct WorkbenchState: View {
     var withGazza = true
     /// Days in a row with the list cleared, today's included.
     var encores = 0
+    /// Today, for the card shared from "All done!".
+    var day = Date()
     let openCompleted: () -> Void
 
     private var completedSummary: String {
@@ -70,6 +72,8 @@ struct WorkbenchState: View {
                             .foregroundStyle(Theme.accent)
                             .underline()
                             .padding(.top, 18)
+                        ShareDayButton(day: day, finished: completedCount, encores: encores)
+                            .padding(.top, 14)
                     }
                 }
                 .swapVeiled()
