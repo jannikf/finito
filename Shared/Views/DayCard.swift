@@ -29,7 +29,7 @@ struct DayCard: View {
                 .font(Theme.text(18, .medium))
                 .foregroundStyle(Theme.ink)
                 .padding(.top, 10)
-            Text(encores >= 2 ? "\(day.formatted(.dateTime.weekday(.wide).day().month(.wide))) · Encore! \(encores) days in a row"
+            Text(encores >= 2 ? String(localized: "\(day.formatted(.dateTime.weekday(.wide).day().month(.wide))) · Encore! \(encores) days in a row")
                               : day.formatted(.dateTime.weekday(.wide).day().month(.wide).year()))
                 .font(Theme.text(14, .medium))
                 .foregroundStyle(encores >= 2 ? Theme.accent : Theme.faded)

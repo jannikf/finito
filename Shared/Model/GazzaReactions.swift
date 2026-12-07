@@ -39,9 +39,9 @@ struct GazzaReaction: Equatable, Sendable {
     /// Said when the list was finished and someone reaches for more: the curtain is down,
     /// the bow is taken, and here comes another task.
     static let moreAfterTheBow = [
-        "More… what are you doing?", "More?! The curtain is DOWN.", "Wait. You want MORE?",
-        "I was taking off my makeup!", "After my bow? Che cosa?!", "The roses aren't even swept up.",
-        "You're not finished? I was."
+        String(localized: "More… what are you doing?"), String(localized: "More?! The curtain is DOWN."), String(localized: "Wait. You want MORE?"),
+        String(localized: "I was taking off my makeup!"), String(localized: "After my bow? Che cosa?!"), String(localized: "The roses aren't even swept up."),
+        String(localized: "You're not finished? I was.")
     ]
 
     /// What Gazza says when nothing has just happened, for the whole situation: how many
@@ -52,36 +52,36 @@ struct GazzaReaction: Equatable, Sendable {
         switch (open, completed) {
         case (0, 0):
             switch hour {
-            case .morning: (["Buongiorno! Nothing planned? Bold.", "Well? I cleared my schedule.",
-                             "The stage is set. Where is the show?"], .sceptical)
-            case .afternoon: (["Well? I cleared my schedule.", "An empty stage. How avant-garde.",
-                               "I'm warmed up. Are you?"], .sceptical)
-            case .evening: (["A quiet evening? Perfetto.", "Nothing tonight? Che pace.",
-                             "The house lights are low, caro."], .sceptical)
-            case .lateNight: (["Go to bed, caro. I insist.", "Even divas sleep, darling."], .sceptical)
+            case .morning: ([String(localized: "Buongiorno! Nothing planned? Bold."), String(localized: "Well? I cleared my schedule."),
+                             String(localized: "The stage is set. Where is the show?")], .sceptical)
+            case .afternoon: ([String(localized: "Well? I cleared my schedule."), String(localized: "An empty stage. How avant-garde."),
+                               String(localized: "I'm warmed up. Are you?")], .sceptical)
+            case .evening: ([String(localized: "A quiet evening? Perfetto."), String(localized: "Nothing tonight? Che pace."),
+                             String(localized: "The house lights are low, caro.")], .sceptical)
+            case .lateNight: ([String(localized: "Go to bed, caro. I insist."), String(localized: "Even divas sleep, darling.")], .sceptical)
             }
         // Everything is done, and a new task is being typed: no more applause.
         case (0, _) where drafting:
             (moreAfterTheBow, .sceptical)
         case (0, _):
-            (["Magnifico. I'll take the credit.", "Finito! The house lights are up.",
-              "Take a bow. I already did.", "Bravissimo. Roses by the door."], .satisfied)
+            ([String(localized: "Magnifico. I'll take the credit."), String(localized: "Finito! The house lights are up."),
+              String(localized: "Take a bow. I already did."), String(localized: "Bravissimo. Roses by the door.")], .satisfied)
         case (1, 0):
-            (["A solo! Very avant-garde.", "Just one? Bellissimo.", "One task. A monologue, si?"], .excited)
+            ([String(localized: "A solo! Very avant-garde."), String(localized: "Just one? Bellissimo."), String(localized: "One task. A monologue, si?")], .excited)
         case (1, _) where afterCurtain:
-            (["Fine. One encore. ONE.", "An encore, for the fans.", "Back on stage? For you, si.",
-              "One more bow. Then I leave."], .excited)
+            ([String(localized: "Fine. One encore. ONE."), String(localized: "An encore, for the fans."), String(localized: "Back on stage? For you, si."),
+              String(localized: "One more bow. Then I leave.")], .excited)
         case (1, _):
-            (["The finale approaches!", "One more. Make it dramatic.", "The last act, darling."], .excited)
+            ([String(localized: "The finale approaches!"), String(localized: "One more. Make it dramatic."), String(localized: "The last act, darling.")], .excited)
         case (2...5, _) where afterCurtain:
-            (["This encore has encores.", "So much for my curtain call.", "The fans won't let me leave.",
-              "A second show? Nobody told me."], .sceptical)
+            ([String(localized: "This encore has encores."), String(localized: "So much for my curtain call."), String(localized: "The fans won't let me leave."),
+              String(localized: "A second show? Nobody told me.")], .sceptical)
         case (2...5, _):
-            (["One at a time, darling.", "Andiamo! Piano, piano.", "Allora… which one first?"], .confident)
+            ([String(localized: "One at a time, darling."), String(localized: "Andiamo! Piano, piano."), String(localized: "Allora… which one first?")], .confident)
         case (6...9, _):
-            (["Piano, piano. Breathe.", "A big show today, eh?", "Mamma mia, what a programme."], .confident)
+            ([String(localized: "Piano, piano. Breathe."), String(localized: "A big show today, eh?"), String(localized: "Mamma mia, what a programme.")], .confident)
         default:
-            (["Ten tasks?! Have mercy!", "Mamma mia, the programme!", "Fetch my fainting couch."], .overwhelmed)
+            ([String(localized: "Ten tasks?! Have mercy!"), String(localized: "Mamma mia, the programme!"), String(localized: "Fetch my fainting couch.")], .overwhelmed)
         }
     }
 
@@ -140,78 +140,78 @@ final class GazzaDirector {
         var lines: [String] {
             switch self {
             case .firstTask: [
-                "Ecco! The curtain rises.", "Andiamo! Act one.", "Finalmente, a plot!",
-                "Places, everyone! Presto!", "Ah, the overture. Bellissimo."
+                String(localized: "Ecco! The curtain rises."), String(localized: "Andiamo! Act one."), String(localized: "Finalmente, a plot!"),
+                String(localized: "Places, everyone! Presto!"), String(localized: "Ah, the overture. Bellissimo.")
             ]
             case .encore: [
-                "Mamma mia, an encore?!", "But I already took my bow!", "Again? Fine. For the fans.",
-                "The curtain was DOWN, darling.", "Che sorpresa! A second act.", "I had my coat on!",
-                "More? What are you doing?!"
+                String(localized: "Mamma mia, an encore?!"), String(localized: "But I already took my bow!"), String(localized: "Again? Fine. For the fans."),
+                String(localized: "The curtain was DOWN, darling."), String(localized: "Che sorpresa! A second act."), String(localized: "I had my coat on!"),
+                String(localized: "More? What are you doing?!")
             ]
             case .encoreGrows: [
-                "Another? This encore has encores.", "I'm calling my agent.", "The fans are insatiable.",
-                "Still more? Bravo… I suppose.", "The curtain is a suggestion now?"
+                String(localized: "Another? This encore has encores."), String(localized: "I'm calling my agent."), String(localized: "The fans are insatiable."),
+                String(localized: "Still more? Bravo… I suppose."), String(localized: "The curtain is a suggestion now?")
             ]
             case .added: [
-                "Another one? Ma dai…", "Si, si. Add it to my tab.", "The programme grows. Again.",
-                "More? I'm an artist, not a mule.", "Bene. I'll pencil it in."
+                String(localized: "Another one? Ma dai…"), String(localized: "Si, si. Add it to my tab."), String(localized: "The programme grows. Again."),
+                String(localized: "More? I'm an artist, not a mule."), String(localized: "Bene. I'll pencil it in.")
             ]
             case .piling: [
-                "Basta! My schedule weeps.", "This opera is getting long.", "Mamma mia, the paperwork!",
-                "Someone fetch my fan.", "So many roles, so little me."
+                String(localized: "Basta! My schedule weeps."), String(localized: "This opera is getting long."), String(localized: "Mamma mia, the paperwork!"),
+                String(localized: "Someone fetch my fan."), String(localized: "So many roles, so little me.")
             ]
             case .crowded: [
-                "Ten?! Madonna mia, mercy!", "Fetch my fainting couch!", "My agent will hear of this!",
-                "An opera in far too many acts.", "Che disastro! I need a nap."
+                String(localized: "Ten?! Madonna mia, mercy!"), String(localized: "Fetch my fainting couch!"), String(localized: "My agent will hear of this!"),
+                String(localized: "An opera in far too many acts."), String(localized: "Che disastro! I need a nap.")
             ]
             case .lateShift: [
-                "At this hour? Mamma mia.", "The theatre is closed, caro!", "Midnight rehearsals? Tragico."
+                String(localized: "At this hour? Mamma mia."), String(localized: "The theatre is closed, caro!"), String(localized: "Midnight rehearsals? Tragico.")
             ]
             case .firstWin: [
-                "Uno! The applause begins.", "Bravo! A modest triumph.", "The first bow. Molto elegante."
+                String(localized: "Uno! The applause begins."), String(localized: "Bravo! A modest triumph."), String(localized: "The first bow. Molto elegante.")
             ]
             case .completed: [
-                "Bene! I'll allow it.", "Another bow. Effortless.", "Bravissimo. Mostly my doing.",
-                "Perfetto. Next!", "Ciao, little task!", "Arrivederci, task!"
+                String(localized: "Bene! I'll allow it."), String(localized: "Another bow. Effortless."), String(localized: "Bravissimo. Mostly my doing."),
+                String(localized: "Perfetto. Next!"), String(localized: "Ciao, little task!"), String(localized: "Arrivederci, task!")
             ]
             case .momentum: [
-                "Presto, presto! Look at us!", "Now THIS is tempo!", "A crescendo! Don't stop!",
-                "Fantastico! Keep going!", "The crowd goes wild!"
+                String(localized: "Presto, presto! Look at us!"), String(localized: "Now THIS is tempo!"), String(localized: "A crescendo! Don't stop!"),
+                String(localized: "Fantastico! Keep going!"), String(localized: "The crowd goes wild!")
             ]
             case .finale: [
-                "One left! The grand finale!", "Ecco, the last act!", "Save your best for the bow!",
-                "I can hear the applause…"
+                String(localized: "One left! The grand finale!"), String(localized: "Ecco, the last act!"), String(localized: "Save your best for the bow!"),
+                String(localized: "I can hear the applause…")
             ]
             case .cleared: [
-                "FINITO! Bravissimo!", "Magnifico! I'll take the credit.", "Throw the roses! Throw them!",
-                "A standing ovation, per favore.", "The critics weep with joy!"
+                String(localized: "FINITO! Bravissimo!"), String(localized: "Magnifico! I'll take the credit."), String(localized: "Throw the roses! Throw them!"),
+                String(localized: "A standing ovation, per favore."), String(localized: "The critics weep with joy!")
             ]
             case .grandFinale: [
-                "A whole opera! I need a lie-down.", "Stupendo! A legendary run!", "Verdi himself would weep."
+                String(localized: "A whole opera! I need a lie-down."), String(localized: "Stupendo! A legendary run!"), String(localized: "Verdi himself would weep.")
             ]
             case .undone: [
-                "Che cosa?! I'd taken my bow!", "An unrequested encore.", "Back from the dead? Dramatic.",
-                "The curtain rises… again?"
+                String(localized: "Che cosa?! I'd taken my bow!"), String(localized: "An unrequested encore."), String(localized: "Back from the dead? Dramatic."),
+                String(localized: "The curtain rises… again?")
             ]
             case .reordered: [
-                "A new leading role!", "Recasting! How scandalous.", "As director, I approve.",
-                "Shuffle the cast, si."
+                String(localized: "A new leading role!"), String(localized: "Recasting! How scandalous."), String(localized: "As director, I approve."),
+                String(localized: "Shuffle the cast, si.")
             ]
             case .removed: [
-                "Cut! We never speak of it.", "Arrivederci. Nobody liked you.", "A tighter show. Bellissimo.",
-                "Into the bin, con amore."
+                String(localized: "Cut! We never speak of it."), String(localized: "Arrivederci. Nobody liked you."), String(localized: "A tighter show. Bellissimo."),
+                String(localized: "Into the bin, con amore.")
             ]
             case .cutToCurtain: [
-                "Cut! And that's a wrap.", "Finito… by editing. Clever.", "A short show is still a show."
+                String(localized: "Cut! And that's a wrap."), String(localized: "Finito… by editing. Clever."), String(localized: "A short show is still a show.")
             ]
             case .moreAfterTheBow: GazzaReaction.moreAfterTheBow
             case .drafting: []
             case .cancelledShow: [
-                "We cancel the whole show?!", "No show? Tragico… and restful.", "Cancelled! The scandal!"
+                String(localized: "We cancel the whole show?!"), String(localized: "No show? Tragico… and restful."), String(localized: "Cancelled! The scandal!")
             ]
             case .edited: [
-                "A rewrite! Very professional.", "Le mot giusto, finalmente.", "Better diction. Bravo.",
-                "The libretto improves."
+                String(localized: "A rewrite! Very professional."), String(localized: "Le mot giusto, finalmente."), String(localized: "Better diction. Bravo."),
+                String(localized: "The libretto improves.")
             ]
             }
         }

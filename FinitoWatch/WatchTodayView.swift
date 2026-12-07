@@ -73,7 +73,7 @@ struct WatchTodayView: View {
             .background(WatchTheme.slip, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(ticked.contains(task.id) ? "\(task.title), done" : task.title)
+        .accessibilityLabel(ticked.contains(task.id) ? String(localized: "\(task.title), done") : task.title)
         .accessibilityHint(ticked.contains(task.id) ? "Tap to undo" : "Tap to finish")
     }
 
@@ -92,7 +92,7 @@ struct WatchTodayView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(ticked.contains(task.id) ? "\(task.title), done" : task.title)
+        .accessibilityLabel(ticked.contains(task.id) ? String(localized: "\(task.title), done") : task.title)
         .accessibilityHint(ticked.contains(task.id) ? "Tap to undo" : "Tap to finish")
     }
 

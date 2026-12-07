@@ -15,7 +15,7 @@ struct FinitoMacApp: App {
             Button("Settings…") { appDelegate.showSettings() }
                 .keyboardShortcut(",")
             #if DIRECT_DISTRIBUTION
-            Button("Check for Updates…") { Updater.shared.check(userInitiated: true) }
+            Button(String(localized: "Check for Updates…")) { Updater.shared.check(userInitiated: true) }
             #endif
             Divider()
             Button("Quit Finito") { NSApp.terminate(nil) }

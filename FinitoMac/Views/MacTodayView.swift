@@ -137,14 +137,14 @@ struct MacTodayView: View {
             Spacer()
             HStack(spacing: 10) {
                 GlyphButton(kind: model.pinned ? .pinFilled : .pin, size: 18, active: model.pinned,
-                            help: model.pinned ? "Unpin: hide when the pointer leaves" : "Pin: keep the panel open") {
+                            help: model.pinned ? String(localized: "Unpin: hide when the pointer leaves") : String(localized: "Pin: keep the panel open")) {
                     model.pinned.toggle()
                 }
                 CompletedButton(done: finisher.doneShown(in: store), landings: finisher.landings, frame: finisher.completedFrame) {
                     model.route = .completedTasks
                 }
                     .help("Completed tasks and previous days")
-                GlyphButton(kind: .settings, size: 22, help: "Settings") { model.route = .settings }
+                GlyphButton(kind: .settings, size: 22, help: String(localized: "Settings")) { model.route = .settings }
             }
         }
         .padding(.leading, inset)

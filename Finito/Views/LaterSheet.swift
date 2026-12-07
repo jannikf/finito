@@ -9,7 +9,7 @@ struct LaterSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 HStack(alignment: .firstTextBaseline) {
-                    NotebookTitle(title: "Later", size: 30)
+                    NotebookTitle(title: String(localized: "Later"), size: 30)
                     Spacer()
                     Button("Done") { dismiss() }
                         .buttonStyle(.plain)

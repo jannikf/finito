@@ -9,7 +9,7 @@ struct MacRepeatPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            NotebookTitle(title: "Plan", size: 24)
+            NotebookTitle(title: String(localized: "Plan"), size: 24)
             if let title = store.task(taskID)?.title {
                 Text(title)
                     .font(Theme.text(13, .medium))

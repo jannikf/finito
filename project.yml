@@ -6,6 +6,7 @@ options:
     macOS: "14.0"
     watchOS: "10.0"
   createIntermediateGroups: true
+  developmentLanguage: en
 
 # Release-Direct is the Mac build published on GitHub: signed with Developer ID, outside the
 # App Sandbox, with the self-updater. The App Store build is plain Release.
@@ -22,6 +23,9 @@ settings:
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "1.4.0"
     CURRENT_PROJECT_VERSION: "5"
+    # Danish and Italian (Shared/Resources/*.xcstrings); builds list the strings they find.
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
 
 targets:
   Finito:
@@ -124,6 +128,7 @@ targets:
     sources:
       - path: FinitoWidget
         excludes: ["*.entitlements", "*.plist"]
+      - path: Shared/Resources/Localizable.xcstrings
       - path: Shared/App/SharedContainer.swift
       - path: Shared/Model/Models.swift
       - path: Shared/Model/Recurrence.swift
@@ -167,6 +172,7 @@ targets:
     sources:
       - path: FinitoShare
         excludes: ["*.entitlements", "*.plist"]
+      - path: Shared/Resources/Localizable.xcstrings
       - path: Shared/App/SharedContainer.swift
       - path: Shared/Model/Models.swift
       - path: Shared/Model/Recurrence.swift
@@ -214,6 +220,7 @@ targets:
     sources:
       - path: FinitoWatch
         excludes: ["*.entitlements"]
+      - path: Shared/Resources/Localizable.xcstrings
       - path: Shared/App/SharedContainer.swift
       - path: Shared/App/Launch.swift
       - path: Shared/Model/Models.swift
@@ -258,6 +265,7 @@ targets:
     sources:
       - path: FinitoWatchWidget
         excludes: ["*.entitlements", "*.plist"]
+      - path: Shared/Resources/Localizable.xcstrings
       - path: Shared/App/SharedContainer.swift
       - path: Shared/Model/Models.swift
       - path: Shared/Model/Recurrence.swift
@@ -286,6 +294,7 @@ targets:
     sources:
       - path: FinitoWidget
         excludes: ["*.entitlements", "*.plist"]
+      - path: Shared/Resources/Localizable.xcstrings
       - path: Shared/App/SharedContainer.swift
       - path: Shared/Model/Models.swift
       - path: Shared/Model/Recurrence.swift

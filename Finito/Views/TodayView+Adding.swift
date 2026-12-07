@@ -51,7 +51,7 @@ extension TodayView {
         // Scaled like Theme.text, so the words don't change size when the row becomes a task.
         let base = UIFont(name: Theme.avenirName(card ? .semibold : .medium), size: size) ?? .systemFont(ofSize: size)
         let font = UIFontMetrics(forTextStyle: .body).scaledFont(for: base)
-        return AddTaskField(placeholder: "New task", font: font,
+        return AddTaskField(placeholder: String(localized: "New task"), font: font,
                             onClose: { committed in endDraft(animated: !committed) },
                             onBackspaceEmpty: editTaskAboveDraft) { title in
             // The typed row becomes the task where it stands, and a fresh empty row takes

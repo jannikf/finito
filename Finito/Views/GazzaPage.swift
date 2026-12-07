@@ -41,7 +41,7 @@ struct GazzaPage: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     // Where "Today" sits on the right page, so the two titles face each other.
-                    NotebookTitle(title: store.filedToday.isEmpty ? "Done today"
+                    NotebookTitle(title: store.filedToday.isEmpty ? String(localized: "Done today")
                                   : String(localized: "Done today · \(store.filedToday.count)"), size: SketchNavHeader.titleSize)
                         .padding(.top, 16 + SketchNavHeader.titleDrop)
                         .padding(.bottom, 14)

@@ -14,10 +14,10 @@ struct CompletedTasksView: View {
         // Today is the page to the left, so the way back sits on the left too. The wordmark
         // stays on Today: after "‹ Today" it would read as part of the link.
         // With the sun in a column to turn back, the page wears the wordmark like every other.
-        SketchPage(title: "Completed", back: sunTurnsBack ? nil : onToday, backTitle: "Today",
+        SketchPage(title: String(localized: "Completed"), back: sunTurnsBack ? nil : onToday, backTitle: "Today",
                    headerID: "completedTasksHeader", showsWordmark: sunTurnsBack, titleScrolls: true) {
             CompletedContent(metrics: .iPhone(inset: sketchInset), onOpenDay: onOpenDay, onOpenAllDays: onOpenAllDays,
-                             foldX: foldX, scrollingTitle: "Completed")
+                             foldX: foldX, scrollingTitle: String(localized: "Completed"))
         }
     }
 }
@@ -28,7 +28,7 @@ struct AllDaysView: View {
     @State private var season: Int?
 
     var body: some View {
-        SketchPage(title: "All days", back: { dismiss() }, headerID: "allDaysHeader") {
+        SketchPage(title: String(localized: "All days"), back: { dismiss() }, headerID: "allDaysHeader") {
             AllDaysContent(metrics: .iPhone(inset: sketchInset), onOpenDay: { openDay = $0 },
                            onOpenSeason: { season = $0 })
         }
@@ -43,7 +43,7 @@ struct SeasonView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        SketchPage(title: "La Stagione", back: { dismiss() }, headerID: "seasonHeader") {
+        SketchPage(title: String(localized: "La Stagione"), back: { dismiss() }, headerID: "seasonHeader") {
             SeasonContent(year: year, metrics: .iPhone(inset: sketchInset))
         }
     }

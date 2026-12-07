@@ -43,8 +43,8 @@ struct TasksProvider: TimelineProvider {
     }
 
 /// For the widget gallery, before there are tasks of your own.
-    static let samples: [TaskItem] = ["Call Mom", "Book a haircut", "Do laundry", "Reply to Anna about Saturday",
-                                      "Return library books"].enumerated().map { index, title in
+    static let samples: [TaskItem] = [String(localized: "Call Mom"), String(localized: "Book a haircut"), String(localized: "Do laundry"), String(localized: "Reply to Anna about Saturday"),
+                                      String(localized: "Return library books")].enumerated().map { index, title in
         TaskItem(title: String(localized: String.LocalizationValue(title)), createdAt: .distantPast, sortKey: Double(index))
     }
 }

@@ -36,25 +36,25 @@ struct SeasonContent: View {
                 VStack(alignment: .leading, spacing: 0) {
                     if let busiest = season.busiestDay {
                         act("The big night",
-                            "\(busiest.day.formatted(.dateTime.weekday(.wide).day().month(.wide))): \(busiest.count) finished")
+                            String(localized: "\(busiest.day.formatted(.dateTime.weekday(.wide).day().month(.wide))): \(busiest.count) finished"))
                     }
                     if let best = season.bestMonth {
-                        act("Best month", "\(calendar.standaloneMonthSymbols[best.month - 1]), with \(best.count)")
+                        act("Best month", String(localized: "\(calendar.standaloneMonthSymbols[best.month - 1]), with \(best.count)"))
                     }
                     if let favourite = season.favouriteWeekday {
-                        act("Favourite day", "\(calendar.weekdaySymbols[favourite.weekday - 1]), with \(favourite.count)")
+                        act("Favourite day", String(localized: "\(calendar.weekdaySymbols[favourite.weekday - 1]), with \(favourite.count)"))
                     }
                     act("Days on stage",
-                        season.daysOnStage == 1 ? "1 day with something finished" : "\(season.daysOnStage) days with something finished")
+                        season.daysOnStage == 1 ? String(localized: "1 day with something finished") : String(localized: "\(season.daysOnStage) days with something finished"))
                     if season.clearedDays > 0 {
                         act("Curtain calls",
                             season.longestEncore >= 2
-                                ? "\(season.clearedDays) days cleared · longest encore \(season.longestEncore) days"
-                                : "\(season.clearedDays) days cleared")
+                                ? String(localized: "\(season.clearedDays) days cleared · longest encore \(season.longestEncore) days")
+                                : String(localized: "\(season.clearedDays) days cleared"))
                     }
                     if let opening = season.opening {
                         act("Opening night",
-                            "“\(opening.title)”, \(opening.filedAt.formatted(.dateTime.day().month(.wide)))", last: true)
+                            String(localized: "“\(opening.title)”, \(opening.filedAt.formatted(.dateTime.day().month(.wide)))"), last: true)
                     }
                 }
                 .padding(.horizontal, metrics.compact ? 14 : 16)

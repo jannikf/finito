@@ -110,7 +110,7 @@ struct PopButtonStyle: ButtonStyle {
 /// "Finished “…”  Undo", the brown slip that follows a finished task.
 struct UndoToast: View {
     let title: String
-    var verb = "Finished"
+    var verb = String(localized: "Finished")
     var onUndo: () -> Void
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = 47
 

@@ -14,7 +14,7 @@ struct WorkbenchState: View {
     let openCompleted: () -> Void
 
     private var completedSummary: String {
-        completedCount == 1 ? "1 task completed today" : "\(completedCount) tasks completed today"
+        completedCount == 1 ? String(localized: "1 task completed today") : String(localized: "\(completedCount) tasks completed today")
     }
 
     var body: some View {
@@ -23,9 +23,9 @@ struct WorkbenchState: View {
                 HStack(alignment: .top, spacing: 8) {
                     Group {
                         if compact {
-                            NotebookTitle(title: "Today", size: 36, weight: .bold, brush: true)
+                            NotebookTitle(title: String(localized: "Today"), size: 36, weight: .bold, brush: true)
                         } else {
-                            NotebookTitle(title: "Today", size: SketchNavHeader.titleSize)
+                            NotebookTitle(title: String(localized: "Today"), size: SketchNavHeader.titleSize)
                         }
                     }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -56,7 +56,7 @@ struct WorkbenchState: View {
                         .padding(.top, 22)
                         .accessibilityIdentifier("workbenchStatus")
                     if cleared { NotebookUnderline(width: 145).padding(.top, 4) }
-                    Text(cleared ? completedSummary : "Tap + to add your first task.")
+                    Text(cleared ? completedSummary : String(localized: "Tap + to add your first task."))
                         .font(Theme.text(compact ? 16 : 18))
                         .foregroundStyle(Theme.ink)
                         .multilineTextAlignment(.center)

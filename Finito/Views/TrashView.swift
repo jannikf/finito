@@ -17,8 +17,8 @@ struct TrashView: View {
     var binTurnsBack = false
 
     var body: some View {
-        SketchPage(title: "Trash", subtitle: subtitle, back: binTurnsBack ? nil : { dismiss() },
-                   trailing: store.trashed.isEmpty ? nil : (title: "Empty Trash", action: { confirmingEmpty = true }),
+        SketchPage(title: String(localized: "Trash"), subtitle: subtitle, back: binTurnsBack ? nil : { dismiss() },
+                   trailing: store.trashed.isEmpty ? nil : (title: String(localized: "Empty Trash"), action: { confirmingEmpty = true }),
                    headerID: "trashHeader", showsWordmark: binTurnsBack, titleScrolls: titleBesideGazza) {
             if let foldX, !store.trashed.isEmpty {
                 spread(foldX: foldX)
@@ -38,7 +38,7 @@ struct TrashView: View {
     private func gazzaSays(size: CGFloat, width: CGFloat, height: CGFloat,
                            alignment: Alignment = .center) -> some View {
         VStack(spacing: 0) {
-            GazzaSpeech(text: "Kept for \(FinitoStore.trashKeepsDays) days, darling.", size: size,
+            GazzaSpeech(text: String(localized: "Kept for \(FinitoStore.trashKeepsDays) days, darling."), size: size,
                         pointer: SpeechPointer(at: 0.4, to: CGSize(width: 4, height: 22), bow: 5))
                 .frame(width: width)
                 // The line ends a little way into the portrait, just over his beak.
@@ -68,7 +68,7 @@ struct TrashView: View {
     /// The title and count, where the header would put them.
     private var pageTitle: some View {
         VStack(alignment: .leading, spacing: 7) {
-            NotebookTitle(title: "Trash", size: SketchNavHeader.titleSize)
+            NotebookTitle(title: String(localized: "Trash"), size: SketchNavHeader.titleSize)
             if let subtitle {
                 Text(subtitle)
                     .font(Theme.text(14, .medium))
@@ -134,18 +134,18 @@ struct TrashView: View {
 
     private var emptyTitle: String {
         let count = store.trashed.count
-        return count == 1 ? "Delete 1 task for good?" : "Delete \(count) tasks for good?"
+        return count == 1 ? String(localized: "Delete 1 task for good?") : String(localized: "Delete \(count) tasks for good?")
     }
 
     private func emptyTrash() {
         if hapticsOn { UINotificationFeedbackGenerator().notificationOccurred(.success) }
         withAnimation(reduceMotion ? nil : .snappy) { store.emptyTrash() }
-        UIAccessibility.post(notification: .announcement, argument: "Trash emptied")
+        UIAccessibility.post(notification: .announcement, argument: String(localized: "Trash emptied"))
     }
 
     private var subtitle: String? {
         let count = store.trashed.count
-        return count == 0 ? nil : count == 1 ? "1 deleted task" : "\(count) deleted tasks"
+        return count == 0 ? nil : count == 1 ? String(localized: "1 deleted task") : String(localized: "\(count) deleted tasks")
     }
 
     private var empty: some View {
@@ -166,7 +166,7 @@ struct TrashView: View {
     private func restore(_ item: TrashedItem) {
         if hapticsOn { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
         withAnimation(reduceMotion ? nil : .snappy) { _ = store.restoreFromTrash(item.id) }
-        UIAccessibility.post(notification: .announcement, argument: "\(item.title) restored to today")
+        UIAccessibility.post(notification: .announcement, argument: String(localized: "\(item.title) restored to today"))
     }
 }
 
@@ -208,9 +208,9 @@ private struct TrashedRow: View {
     private var deleted: String {
         let calendar = Calendar.current
         let time = item.trashedAt.formatted(.dateTime.hour().minute())
-        if calendar.isDateInToday(item.trashedAt) { return "Deleted today, \(time)" }
-        if calendar.isDateInYesterday(item.trashedAt) { return "Deleted yesterday, \(time)" }
-        return "Deleted \(item.trashedAt.formatted(.dateTime.day().month(.abbreviated)))"
+        if calendar.isDateInToday(item.trashedAt) { return String(localized: "Deleted today, \(time)") }
+        if calendar.isDateInYesterday(item.trashedAt) { return String(localized: "Deleted yesterday, \(time)") }
+        return String(localized: "Deleted \(item.trashedAt.formatted(.dateTime.day().month(.abbreviated)))")
     }
 }
 

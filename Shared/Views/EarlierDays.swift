@@ -45,13 +45,13 @@ struct CompletedGazza: View {
 
     /// What he says of the day.
     static func review(_ count: Int) -> String {
-        count == 0 ? "The reviews are not in yet." : "A respectable performance."
+        count == 0 ? String(localized: "The reviews are not in yet.") : String(localized: "A respectable performance.")
     }
 
     var body: some View {
         if beside {
             HStack(alignment: .top, spacing: 2) {
-                GazzaSpeech(text: count == 0 ? "The reviews are not in yet." : "A respectable performance.", size: 21,
+                GazzaSpeech(text: count == 0 ? String(localized: "The reviews are not in yet.") : String(localized: "A respectable performance."), size: 21,
                             pointer: SpeechPointer(to: CGSize(width: 22, height: 14), bow: 6))
                     .frame(width: 130)
                     .zIndex(1)
@@ -98,7 +98,7 @@ struct CompletedEmptyState: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            GazzaSpeech(text: "The reviews are not in yet.", size: compact ? 22 : 26,
+            GazzaSpeech(text: String(localized: "The reviews are not in yet."), size: compact ? 22 : 26,
                         pointer: SpeechPointer(at: 0.62, to: CGSize(width: 44, height: 34), bow: -8))
                 .frame(width: compact ? 190 : 220)
                 // The line reaches a little way into the portrait, toward his beak.
@@ -168,7 +168,7 @@ struct EarlierSection: View {
 
     private func dayTitle(_ date: Date) -> String {
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: today),
-           calendar.isDate(date, inSameDayAs: yesterday) { return "Yesterday" }
+           calendar.isDate(date, inSameDayAs: yesterday) { return String(localized: "Yesterday") }
         return date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
     }
 }
@@ -238,7 +238,7 @@ struct ArchiveSpot: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 0) {
-            GazzaSpeech(text: "The reviews were excellent.", size: compact ? 21 : 24,
+            GazzaSpeech(text: String(localized: "The reviews were excellent."), size: compact ? 21 : 24,
                         pointer: SpeechPointer(to: CGSize(width: 14, height: 30), bow: 7))
                 .frame(width: 165)
                 .padding(.trailing, 60)

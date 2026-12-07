@@ -10,7 +10,7 @@ struct MacSubpage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SketchNavHeader(title: title, subtitle: subtitle, back: goBack, inset: MacPage.inset, inlineTitle: title == "Settings",
+            SketchNavHeader(title: title, subtitle: subtitle, back: goBack, inset: MacPage.inset, inlineTitle: title == String(localized: "Settings"),
                             showsTitle: !titleScrolls)
                 .padding(.top, 24)
                 // With the title scrolling, the header ends a fade's height under the back row.
@@ -54,13 +54,13 @@ struct MacSubpage: View {
 
     private var title: String {
         switch route {
-        case .completedTasks: "Completed"
-        case .allDays: "All days"
+        case .completedTasks: String(localized: "Completed")
+        case .allDays: String(localized: "All days")
         case .day(let date): date.formatted(.dateTime.weekday(.wide))
-        case .season: "La Stagione"
-        case .settings: "Settings"
-        case .later: "Later"
-        case .focus: "Focus"
+        case .season: String(localized: "La Stagione")
+        case .settings: String(localized: "Settings")
+        case .later: String(localized: "Later")
+        case .focus: String(localized: "Focus")
         }
     }
 
@@ -90,7 +90,7 @@ private struct CompletedTasksPage: View {
                              model.route = .day(day.day)
                          },
                          onOpenAllDays: { model.route = .allDays },
-                         scrollingTitle: "Completed")
+                         scrollingTitle: String(localized: "Completed"))
     }
 }
 
@@ -155,7 +155,7 @@ private struct MacSettingsPage: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                SettingsSection("Panel") {
+                SettingsSection(String(localized: "Panel")) {
                     HStack(spacing: 12) {
                         Text("Side")
                             .font(Theme.text(16, .medium))
@@ -168,13 +168,13 @@ private struct MacSettingsPage: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityLabel("Side")
                     SettingsRule()
-                    SliderRow(title: "Reveal delay", value: $edgeDelay, range: 0.1...1.5, step: 0.05,
+                    SliderRow(title: String(localized: "Reveal delay"), value: $edgeDelay, range: 0.1...1.5, step: 0.05,
                               detail: edgeDelay.formatted(.number.precision(.fractionLength(2))) + " s")
                         .accessibilityLabel("Reveal delay")
                     SettingsRule()
-                    ToggleRow(title: "Keep panel open", isOn: $model.pinned, height: 41)
+                    ToggleRow(title: String(localized: "Keep panel open"), isOn: $model.pinned, height: 41)
                     SettingsRule()
-                    ToggleRow(title: "Open at login", isOn: $launchAtLogin, height: 45)
+                    ToggleRow(title: String(localized: "Open at login"), isOn: $launchAtLogin, height: 45)
                         .onChange(of: launchAtLogin) { _, on in
                             do {
                                 if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
@@ -184,7 +184,7 @@ private struct MacSettingsPage: View {
                         }
                 }
 
-                SettingsSection("Quick add") {
+                SettingsSection(String(localized: "Quick add")) {
                     HStack(spacing: 12) {
                         Text("Shortcut")
                             .font(Theme.text(16, .medium))
@@ -207,8 +207,8 @@ private struct MacSettingsPage: View {
                         .padding(.bottom, 10)
                 }
 
-                SettingsSection("Completing a task") {
-                    SliderRow(title: "Hold for", value: $holdDuration, range: 0...HoldCheck.longestHold, step: 0.05,
+                SettingsSection(String(localized: "Completing a task")) {
+                    SliderRow(title: String(localized: "Hold for"), value: $holdDuration, range: 0...HoldCheck.longestHold, step: 0.05,
                               detail: HoldCheck.holdLabel(holdDuration), top: 14, bottom: 4)
                         .accessibilityLabel("Hold to complete")
                     Text("How long you press a task’s circle to finish it. All the way left, a click does it.")
@@ -219,8 +219,8 @@ private struct MacSettingsPage: View {
                         .padding(.bottom, 10)
                 }
 
-                SettingsSection("Planning") {
-                    ToggleRow(title: "Understand dates as you type", isOn: $understandsPhrases, height: 44)
+                SettingsSection(String(localized: "Planning")) {
+                    ToggleRow(title: String(localized: "Understand dates as you type"), isOn: $understandsPhrases, height: 44)
                     Text("“Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and the words come off its title.")
                         .font(Theme.text(12.5))
                         .italic()
@@ -228,7 +228,7 @@ private struct MacSettingsPage: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.bottom, 6)
                     if StepsModel.isAvailable {
-                        ToggleRow(title: "Suggest steps for big tasks", isOn: $suggestsSteps, height: 44)
+                        ToggleRow(title: String(localized: "Suggest steps for big tasks"), isOn: $suggestsSteps, height: 44)
                         Text("Apple Intelligence reads a task’s title on this Mac to suggest smaller tasks, from Plan or Repeat…. Nothing leaves the Mac.")
                             .font(Theme.text(12.5))
                             .italic()
@@ -236,7 +236,7 @@ private struct MacSettingsPage: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.bottom, 6)
                     }
-                    ToggleRow(title: "Suggest Up Next", isOn: $suggestsUpNext, height: 44)
+                    ToggleRow(title: String(localized: "Suggest Up Next"), isOn: $suggestsUpNext, height: 44)
                         .onChange(of: suggestsUpNext) { _, on in
                             if on { Task { await UpNextCalendar.shared.requestAccess() } }
                         }
@@ -246,7 +246,7 @@ private struct MacSettingsPage: View {
                         .foregroundStyle(Theme.faded)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.bottom, 6)
-                    SliderRow(title: "A full day", value: $dayHours, range: 2...12, step: 0.5,
+                    SliderRow(title: String(localized: "A full day"), value: $dayHours, range: 2...12, step: 0.5,
                               detail: Estimate.short(Int(dayHours * 60)), top: 14, bottom: 4)
                     Text("Give tasks an estimate from Plan or Repeat…. When today’s add up to more than this, Today says so.")
                         .font(Theme.text(12.5))
@@ -256,19 +256,19 @@ private struct MacSettingsPage: View {
                         .padding(.bottom, 10)
                 }
 
-                SettingsSection("Appearance") {
+                SettingsSection(String(localized: "Appearance")) {
                     PencilChoice.appearance($appearance, height: 32, outline: 0.6)
                         .padding(.vertical, 10)
                         .padding(.horizontal, -6)
                         .onChange(of: appearance) { _, _ in AppAppearance.current.apply() }
                     // Only once a costume has been drawn.
                     if GazzaWardrobe.hasAnyCostume {
-                        ToggleRow(title: "Gazza dresses for the season", isOn: $seasonalCostumes, height: 44)
+                        ToggleRow(title: String(localized: "Gazza dresses for the season"), isOn: $seasonalCostumes, height: 44)
                     }
                 }
 
-                SettingsSection("When all tasks are completed") {
-                    ToggleRow(title: "Sound", isOn: $soundOn, height: 52)
+                SettingsSection(String(localized: "When all tasks are completed")) {
+                    ToggleRow(title: String(localized: "Sound"), isOn: $soundOn, height: 52)
                     if soundOn {
                         FinishSoundPicker(rowHeight: 32)
                             .padding(.horizontal, -6)
@@ -278,7 +278,7 @@ private struct MacSettingsPage: View {
 
                 if let reminders {
                     VStack(alignment: .leading, spacing: 0) {
-                        SettingsSection("Apple Reminders", bottom: 7) {
+                        SettingsSection(String(localized: "Apple Reminders"), bottom: 7) {
                             RemindersSettingsRows(bridge: reminders, rowHeight: 50, listRowHeight: 36)
                         }
                         RemindersFootnote(bridge: reminders, size: 12.5)
@@ -287,7 +287,7 @@ private struct MacSettingsPage: View {
                     .onAppear { reminders.recheckAccess() }
                 }
 
-                SettingsSection("Sync") {
+                SettingsSection(String(localized: "Sync")) {
                     VStack(alignment: .leading, spacing: 11) {
                         HStack(alignment: .firstTextBaseline) {
                             Text("iCloud")
@@ -310,20 +310,20 @@ private struct MacSettingsPage: View {
 
                 #if DIRECT_DISTRIBUTION
 
-                SettingsSection("Shared list") {
+                SettingsSection(String(localized: "Shared list")) {
                     SharedListControls(sync: sync, compact: true)
                         .padding(.vertical, 10)
                 }
-                SettingsSection("Updates") {
-                    ToggleRow(title: "Check automatically", isOn: $autoUpdate, height: 53)
+                SettingsSection(String(localized: "Updates")) {
+                    ToggleRow(title: String(localized: "Check automatically"), isOn: $autoUpdate, height: 53)
                     SettingsRule()
                     Button { Updater.shared.check(userInitiated: true) } label: {
                         HStack(spacing: 0) {
-                            Text("Check for Updates…")
+                            Text(String(localized: "Check for Updates…"))
                                 .font(Theme.text(16.5, .medium))
                                 .foregroundStyle(Theme.ink)
                             Spacer(minLength: 8)
-                            Text("Version \(Updater.shared.currentVersion)")
+                            Text(String(localized: "Version \(Updater.shared.currentVersion)"))
                                 .font(Theme.text(13.5))
                                 .foregroundStyle(Theme.faded)
                                 .padding(.trailing, 6)

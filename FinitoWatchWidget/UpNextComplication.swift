@@ -11,7 +11,7 @@ struct UpNextEntry: TimelineEntry {
 
 struct UpNextProvider: TimelineProvider {
     func placeholder(in context: Context) -> UpNextEntry {
-        UpNextEntry(date: Date(), first: "Call Mom", open: 3)
+        UpNextEntry(date: Date(), first: String(localized: "Call Mom"), open: 3)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (UpNextEntry) -> Void) {

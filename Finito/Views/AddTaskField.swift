@@ -4,7 +4,7 @@ import UIKit
 /// The "Add a task" field. Backed by UITextField so Return adds the task
 /// *without* dismissing the keyboard, letting you add several in one pass.
 struct AddTaskField: UIViewRepresentable {
-    var placeholder = "Add a task"
+    var placeholder = String(localized: "Add a task")
     var font: UIFont = UIFont(name: "AvenirNext-Medium", size: 17) ?? .preferredFont(forTextStyle: .body)
     /// The field is done. `committed` says whether the text in it was just added as a task.
     var onClose: (_ committed: Bool) -> Void

@@ -263,7 +263,7 @@ struct TodayView: View {
         }
         .onChange(of: finisher.isCleared(store)) { _, closed in
             if closed {
-                UIAccessibility.post(notification: .announcement, argument: "All done")
+                UIAccessibility.post(notification: .announcement, argument: String(localized: "All done"))
             }
         }
     }

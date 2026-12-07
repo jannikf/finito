@@ -287,7 +287,7 @@ private struct QuickAddCard: View {
                 SketchCheck(size: 20)
                     .opacity(0.4)
                     .frame(width: 44, height: 44)
-                AddTaskField(placeholder: "New task", font: font, onClose: { _ in onClose() }, onSubmit: onAdd)
+                AddTaskField(placeholder: String(localized: "New task"), font: font, onClose: { _ in onClose() }, onSubmit: onAdd)
                     .frame(minHeight: 30)
             }
         }

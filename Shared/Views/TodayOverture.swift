@@ -53,7 +53,7 @@ struct TodayOverture: View {
 
     var body: some View {
         if textSize.isAccessibilitySize || !withGazza {
-            NotebookTitle(title: "Today", size: SketchNavHeader.titleSize)
+            NotebookTitle(title: String(localized: "Today"), size: SketchNavHeader.titleSize)
                 .overlay(alignment: .topLeading) { aboveTitle }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 16)
@@ -66,9 +66,9 @@ struct TodayOverture: View {
                     // On the iPhone, every page's title alike; the Mac keeps its big brushed one.
                     Group {
                         if compact {
-                            NotebookTitle(title: "Today", size: 36, weight: .bold, brush: true)
+                            NotebookTitle(title: String(localized: "Today"), size: 36, weight: .bold, brush: true)
                         } else {
-                            NotebookTitle(title: "Today", size: SketchNavHeader.titleSize)
+                            NotebookTitle(title: String(localized: "Today"), size: SketchNavHeader.titleSize)
                         }
                     }
                         // In the room above the title, so the title never moves when it appears.

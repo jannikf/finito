@@ -12,7 +12,7 @@ struct RepeatSheet: View {
         ScrollView {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                NotebookTitle(title: "Plan", size: 30)
+                NotebookTitle(title: String(localized: "Plan"), size: 30)
                 Spacer()
                 Button("Done") { dismiss() }
                     .buttonStyle(.plain)

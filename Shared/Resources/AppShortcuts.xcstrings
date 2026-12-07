@@ -1,0 +1,175 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Add a task to ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "da" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Tilføj en opgave i ${applicationName}",
+              "Tilføj til ${applicationName}",
+              "Ny opgave i ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Add a task to ${applicationName}",
+              "Add to ${applicationName}",
+              "New ${applicationName} task"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Aggiungi un’attività a ${applicationName}",
+              "Aggiungi a ${applicationName}",
+              "Nuova attività in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Finish up next in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "da" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Afslut næste i ${applicationName}",
+              "Markér næste som klaret i ${applicationName}",
+              "Jeg er færdig med min opgave i ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Finish up next in ${applicationName}",
+              "Mark up next as done in ${applicationName}",
+              "I finished my ${applicationName} task"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Completa la prossima in ${applicationName}",
+              "Segna come fatta la prossima in ${applicationName}",
+              "Ho finito la mia attività di ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Quick add in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "da" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Lyntilføj i ${applicationName}",
+              "Åbn ${applicationName} for at tilføje en opgave"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Quick add in ${applicationName}",
+              "Open ${applicationName} to add a task"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Aggiunta rapida in ${applicationName}",
+              "Apri ${applicationName} per aggiungere un’attività"
+            ]
+          }
+        }
+      }
+    },
+    "What’s on my ${applicationName} list" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "da" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Hvad står der på min liste i ${applicationName}",
+              "Læs min liste i ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "What’s on my ${applicationName} list",
+              "Read my ${applicationName} list"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Cosa c’è nella mia lista di ${applicationName}",
+              "Leggi la mia lista di ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "What’s up next in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "da" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Hvad er det næste i ${applicationName}",
+              "Hvad er næste opgave i ${applicationName}",
+              "Næste opgave i ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "What’s up next in ${applicationName}",
+              "What’s next in ${applicationName}",
+              "${applicationName} up next"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Qual è la prossima in ${applicationName}",
+              "Cosa devo fare dopo in ${applicationName}",
+              "Prossima attività di ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

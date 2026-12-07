@@ -32,7 +32,7 @@ struct SettingsView: View {
     var inBook = false
 
     var body: some View {
-        SketchPage(title: "Settings", trailing: inBook ? nil : ("Done", { dismiss() }), headerID: "settingsHeader") {
+        SketchPage(title: String(localized: "Settings"), trailing: inBook ? nil : (String(localized: "Done"), { dismiss() }), headerID: "settingsHeader") {
             if let foldX { spread(foldX: foldX) } else { column }
         }
         .overlay { overlays }
@@ -104,7 +104,7 @@ struct SettingsView: View {
 
     private var completing: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SketchSectionLabel(title: "Completing a task")
+            SketchSectionLabel(title: String(localized: "Completing a task"))
                 .padding(.top, 23)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
@@ -134,7 +134,7 @@ struct SettingsView: View {
 
     private var planning: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SketchSectionLabel(title: "Planning")
+            SketchSectionLabel(title: String(localized: "Planning"))
                 .padding(.top, 23)
             VStack(alignment: .leading, spacing: 0) {
                 Toggle(isOn: $understandsPhrases) { rowTitle("Understand dates as you type", icon: "text.magnifyingglass") }
@@ -191,7 +191,7 @@ struct SettingsView: View {
 
     private var tileLands: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SketchSectionLabel(title: "When a task is completed")
+            SketchSectionLabel(title: String(localized: "When a task is completed"))
                 .padding(.top, 23)
             VStack(spacing: 0) {
                 Toggle(isOn: $soundOn) { rowTitle("Sound", icon: "speaker.wave.2") }
@@ -223,7 +223,7 @@ struct SettingsView: View {
     private var lockScreenSection: some View {
         if UpNextActivity.isAvailable || liveActivityOn {
         VStack(alignment: .leading, spacing: 0) {
-            SketchSectionLabel(title: "Lock Screen")
+            SketchSectionLabel(title: String(localized: "Lock Screen"))
                 .padding(.top, 23)
             Toggle(isOn: $liveActivityOn) { rowTitle("Up Next on the Lock Screen", icon: "lock.iphone") }
                 .toggleStyle(SketchToggleStyle())
@@ -244,7 +244,7 @@ struct SettingsView: View {
     private var remindersSection: some View {
         if let reminders {
             VStack(alignment: .leading, spacing: 0) {
-                SketchSectionLabel(title: "Apple Reminders")
+                SketchSectionLabel(title: String(localized: "Apple Reminders"))
                     .padding(.top, 25)
                 RemindersSettingsRows(bridge: reminders, rowHeight: 55, icon: "checklist")
                     .padding(.leading, 15)
@@ -260,7 +260,7 @@ struct SettingsView: View {
 
     private var syncSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SketchSectionLabel(title: "Sync")
+            SketchSectionLabel(title: String(localized: "Sync"))
                 .padding(.top, 25)
             AdaptiveRow { stacked in
                 rowTitle("iCloud", icon: "icloud")
@@ -279,7 +279,7 @@ struct SettingsView: View {
             .padding(.top, 8)
             footnote("Tasks and history sync through your private iCloud.")
                 .padding(.top, 8)
-            SketchSectionLabel(title: "Shared list")
+            SketchSectionLabel(title: String(localized: "Shared list"))
                 .padding(.top, 25)
             SharedListControls(sync: sync)
                 .padding(.leading, 15)
@@ -292,7 +292,7 @@ struct SettingsView: View {
 
     private var appearanceSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SketchSectionLabel(title: "Appearance")
+            SketchSectionLabel(title: String(localized: "Appearance"))
                 .padding(.top, 25)
             PencilChoice.appearance($appearance, height: 37, outline: 0.8)
                 .padding(9)
@@ -314,7 +314,7 @@ struct SettingsView: View {
 
     private var finito: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SketchSectionLabel(title: "Finito")
+            SketchSectionLabel(title: String(localized: "Finito"))
                 .padding(.top, 25)
             VStack(spacing: 0) {
                 Button { showOnboarding = true } label: {
@@ -485,7 +485,7 @@ private struct IconPickerSheet: View {
             Spacer(minLength: 0)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
-                    NotebookTitle(title: "App icon", size: 27)
+                    NotebookTitle(title: String(localized: "App icon"), size: 27)
                     Spacer()
                     Button(action: close) { SketchGlyph(kind: .close, size: 20).padding(6) }
                         .buttonStyle(.plain)

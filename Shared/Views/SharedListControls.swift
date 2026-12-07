@@ -17,7 +17,7 @@ struct SharedListControls: View {
             if let sync {
                 content(sync)
             } else {
-                note("Off in demo mode")
+                note(String(localized: "Off in demo mode"))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -28,7 +28,7 @@ struct SharedListControls: View {
     private func content(_ sync: CloudSync) -> some View {
         switch store.sharedList {
         case nil:
-            note("Share a list with a partner or your household. What you put on it shows on Today for each of you; everything else stays private.")
+            note(String(localized: "Share a list with a partner or your household. What you put on it shows on Today for each of you; everything else stays private."))
             ShareLink(item: sync.invite, preview: SharePreview(Text("Finito shared list"))) {
                 label("Share a list…", icon: "person.2")
             }

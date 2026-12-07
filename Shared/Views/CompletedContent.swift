@@ -18,7 +18,7 @@ struct CompletedMetrics {
 extension ArchiveDay {
     /// "12 March · 4 completed": under a past day's title.
     var subtitle: String {
-        "\(day.formatted(.dateTime.day().month(.wide))) · \(items.count) completed"
+        String(localized: "\(day.formatted(.dateTime.day().month(.wide))) · \(items.count) completed")
     }
 }
 
