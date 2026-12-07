@@ -217,17 +217,20 @@ struct FinitoSnapshot: Codable, Sendable {
     /// Tasks for a later day or someday, kept apart so the widgets, which read `tasks`, show
     /// only today's.
     var later: [TaskItem] = []
+    /// The days ("yyyy-MM-dd") whose list was cleared, for the encores.
+    var clearedDays: [String] = []
 
     init(tasks: [TaskItem], filed: [FiledItem], trashed: [TrashedItem] = [], recurrences: [Recurrence] = [],
-         later: [TaskItem] = []) {
+         later: [TaskItem] = [], clearedDays: [String] = []) {
         self.tasks = tasks
         self.filed = filed
         self.trashed = trashed
         self.recurrences = recurrences
         self.later = later
+        self.clearedDays = clearedDays
     }
 
-    private enum CodingKeys: String, CodingKey { case tasks, filed, trashed, recurrences, later }
+    private enum CodingKeys: String, CodingKey { case tasks, filed, trashed, recurrences, later, clearedDays }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -238,6 +241,7 @@ struct FinitoSnapshot: Codable, Sendable {
         // Nor repeats, before 1.4.
         recurrences = try c.decodeIfPresent([Recurrence].self, forKey: .recurrences) ?? []
         later = try c.decodeIfPresent([TaskItem].self, forKey: .later) ?? []
+        clearedDays = try c.decodeIfPresent([String].self, forKey: .clearedDays) ?? []
     }
 }
 

@@ -7,6 +7,8 @@ struct WorkbenchState: View {
     var compact = false
     /// False where Gazza has a page of his own (the Duo opened up).
     var withGazza = true
+    /// Days in a row with the list cleared, today's included.
+    var encores = 0
     let openCompleted: () -> Void
 
     private var completedSummary: String {
@@ -57,6 +59,10 @@ struct WorkbenchState: View {
                         .foregroundStyle(Theme.ink)
                         .multilineTextAlignment(.center)
                         .padding(.top, 16)
+                    if cleared, encores >= 2 {
+                        EncoreNote(count: encores)
+                            .padding(.top, 10)
+                    }
                     if cleared {
                         Button("View completed", action: openCompleted)
                             .buttonStyle(.plain)
@@ -73,5 +79,27 @@ struct WorkbenchState: View {
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
+    }
+}
+
+/// Under "All done!": the days in a row the list has been cleared, as encores.
+struct EncoreNote: View {
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "star.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.butter)
+            Text("Encore! \(count) days in a row")
+                .font(Theme.text(16, .semibold))
+                .foregroundStyle(Theme.accent)
+        }
+        .padding(.horizontal, 12)
+        .frame(minHeight: 32)
+        .sketchCard(radius: 16, strength: 0.5)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Encore: \(count) days in a row with the list cleared"))
+        .accessibilityIdentifier("encores")
     }
 }

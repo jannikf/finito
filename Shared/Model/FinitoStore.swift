@@ -24,6 +24,9 @@ final class FinitoStore {
     private(set) var recurrences: [Recurrence]
     /// Tasks that aren't for today: for a later day, or someday. Not on today's list.
     private(set) var later: [TaskItem]
+    /// The days ("yyyy-MM-dd") whose list was cleared: kept on this device, and noted here too
+    /// when another device's ticks clear it.
+    private(set) var clearedDays: Set<String>
 
     @ObservationIgnored private let persistence: FinitoPersistence?
     @ObservationIgnored let now: () -> Date
@@ -48,6 +51,7 @@ final class FinitoStore {
         self.trashed = snapshot.trashed.sorted { $0.trashedAt > $1.trashedAt }
         self.recurrences = snapshot.recurrences
         self.later = snapshot.later
+        self.clearedDays = Set(snapshot.clearedDays)
         self.today = calendar.startOfDay(for: now())
         if tasks.contains(where: { $0.sortKey.isNaN }) {
             // Older file without sort keys: keep the saved order.
@@ -322,6 +326,7 @@ final class FinitoStore {
                              reminder: task.reminder)
         filed.append(item)
         filed.sort { $0.filedAt < $1.filedAt }
+        noteClearedToday()
         commit(syncs ? [.delete(task.id), .save(item.id)] : [])
         return FileReceipt(task: task, index: index, filedID: item.id)
     }
@@ -348,6 +353,8 @@ final class FinitoStore {
             tasks.append(receipt.task) // its sortKey puts it back where it was
             sortTasks()
         }
+        // The last tick taken back: the list wasn't cleared after all.
+        if let key = Self.dayKey(today, calendar: calendar), !tasks.isEmpty { clearedDays.remove(key) }
         commit([.delete(receipt.filedID), .save(receipt.task.id)])
     }
 
@@ -481,7 +488,50 @@ final class FinitoStore {
         self.recurrences = recurrences
         self.later = later
         sortTasks()
+        noteClearedToday()
         save()
+    }
+
+    // MARK: Encores
+
+    /// Today's list is empty and something on it was finished: an encore for today.
+    private func noteClearedToday() {
+        guard tasks.isEmpty, !filedToday.isEmpty, let key = Self.dayKey(today, calendar: calendar) else { return }
+        clearedDays.insert(key)
+    }
+
+    static func dayKey(_ date: Date, calendar: Calendar) -> String? {
+        if case .day(let key) = TaskPlan.on(date, calendar: calendar) { return key }
+        return nil
+    }
+
+    /// Days in a row with the list cleared, up to today. Today not cleared yet doesn't break
+    /// the run: it counts back from yesterday until the day is over.
+    var encores: Int {
+        var day = today
+        if let key = Self.dayKey(day, calendar: calendar), !clearedDays.contains(key) {
+            day = calendar.date(byAdding: .day, value: -1, to: day) ?? day
+        }
+        var count = 0
+        while let key = Self.dayKey(day, calendar: calendar), clearedDays.contains(key) {
+            count += 1
+            guard let before = calendar.date(byAdding: .day, value: -1, to: day) else { break }
+            day = before
+        }
+        return count
+    }
+
+    /// The longest run of cleared days there has been.
+    var longestEncores: Int {
+        let days = clearedDays.compactMap { TaskPlan(storedValue: $0)?.date(calendar: calendar) }.sorted()
+        var best = 0, run = 0
+        var last: Date?
+        for day in days {
+            if let last, calendar.date(byAdding: .day, value: 1, to: last) == day { run += 1 } else { run = 1 }
+            best = max(best, run)
+            last = day
+        }
+        return best
     }
 
     // MARK: Archive
@@ -522,7 +572,7 @@ final class FinitoStore {
     private func save() {
         guard let persistence else { return }
         persistence.save(FinitoSnapshot(tasks: tasks, filed: filed, trashed: trashed, recurrences: recurrences,
-                                         later: later))
+                                         later: later, clearedDays: clearedDays.sorted()))
         WidgetRefresh.soon()
     }
 
