@@ -135,6 +135,7 @@ private struct MacSettingsPage: View {
     @AppStorage(SettingsKey.holdDuration) private var holdDuration = HoldCheck.defaultHold
     @AppStorage(SettingsKey.dayHours) private var dayHours = Estimate.defaultDayHours
     @AppStorage(SettingsKey.understandPhrases) private var understandsPhrases = true
+    @AppStorage(SettingsKey.suggestSteps) private var suggestsSteps = false
     @AppStorage(SettingsKey.autoUpdate) private var autoUpdate = true
     @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
     @AppStorage(SettingsKey.panelSide) private var panelSide = PanelSide.right.rawValue
@@ -221,6 +222,15 @@ private struct MacSettingsPage: View {
                         .foregroundStyle(Theme.faded)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.bottom, 6)
+                    if StepsModel.isAvailable {
+                        ToggleRow(title: "Suggest steps for big tasks", isOn: $suggestsSteps, height: 44)
+                        Text("Apple Intelligence reads a task’s title on this Mac to suggest smaller tasks, from Plan or Repeat…. Nothing leaves the Mac.")
+                            .font(Theme.text(12.5))
+                            .italic()
+                            .foregroundStyle(Theme.faded)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.bottom, 6)
+                    }
                     SliderRow(title: "A full day", value: $dayHours, range: 2...12, step: 0.5,
                               detail: Estimate.short(Int(dayHours * 60)), top: 14, bottom: 4)
                     Text("Give tasks an estimate from Plan or Repeat…. When today’s add up to more than this, Today says so.")

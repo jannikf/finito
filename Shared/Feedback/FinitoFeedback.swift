@@ -32,6 +32,8 @@ enum SettingsKey {
     static let dayHours = "dayHours"
     /// Read "tomorrow", "every Monday", "30m" in a typed task as its plan, repeat and estimate.
     static let understandPhrases = "understandPhrases"
+    /// The on-device model may read a task's title to suggest steps for it. Off until allowed.
+    static let suggestSteps = "suggestSteps"
 }
 
 /// What plays as the last open task lands at today's sun: sounds from Gazza's opera house,

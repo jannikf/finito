@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.holdDuration) private var holdDuration = HoldCheck.defaultHold
     @AppStorage(SettingsKey.dayHours) private var dayHours = Estimate.defaultDayHours
     @AppStorage(SettingsKey.understandPhrases) private var understandsPhrases = true
+    @AppStorage(SettingsKey.suggestSteps) private var suggestsSteps = false
     @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
     @AppStorage(SettingsKey.upNextLiveActivity) private var liveActivityOn = false
     @Environment(\.dismiss) private var dismiss
@@ -138,12 +139,21 @@ struct SettingsView: View {
                     .toggleStyle(SketchToggleStyle())
                     .padding(.top, 13).padding(.bottom, 12)
                     .accessibilityIdentifier("phrasesToggle")
+                if StepsModel.isAvailable {
+                    SketchRule(opacity: 0.61).padding(.trailing, 1)
+                    Toggle(isOn: $suggestsSteps) { rowTitle("Suggest steps for big tasks", icon: "list.bullet.indent") }
+                        .toggleStyle(SketchToggleStyle())
+                        .padding(.top, 13).padding(.bottom, 12)
+                        .accessibilityIdentifier("stepsToggle")
+                }
             }
             .padding(.leading, 15)
             .padding(.trailing, 13)
             .sketchCard()
             .padding(.top, 9)
-            footnote("“Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title.")
+            footnote(StepsModel.isAvailable
+                     ? "“Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title. Suggested steps come from Apple Intelligence reading the task’s title on this device."
+                     : "“Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title.")
                 .padding(.top, 8)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {

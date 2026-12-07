@@ -48,6 +48,13 @@ struct RepeatSheet: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .sketchCard()
+            if StepsModel.isAvailable, store.repeatRule(for: taskID) == nil, store.task(taskID) != nil {
+                heading("Steps")
+                StepsSuggester(taskID: taskID, onBrokenUp: { dismiss() })
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .sketchCard()
+            }
         }
         .padding(.horizontal, sketchInset)
         .padding(.top, 24)

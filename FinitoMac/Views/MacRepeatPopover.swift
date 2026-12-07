@@ -5,6 +5,7 @@ import SwiftUI
 struct MacRepeatPopover: View {
     let taskID: UUID
     @Environment(FinitoStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -29,6 +30,11 @@ struct MacRepeatPopover: View {
             RepeatPicker(rule: Binding(get: { store.repeatRule(for: taskID) },
                                        set: { store.setRepeat(taskID, to: $0) }),
                          calendar: store.calendar, today: store.today)
+            if StepsModel.isAvailable, store.repeatRule(for: taskID) == nil, store.task(taskID) != nil {
+                heading("Steps")
+                StepsSuggester(taskID: taskID, onBrokenUp: { dismiss() }, compact: true)
+                    .padding(.top, 6)
+            }
         }
         .padding(18)
         .frame(width: 340)
