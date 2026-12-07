@@ -4,6 +4,7 @@ options:
   deploymentTarget:
     iOS: "17.0"
     macOS: "14.0"
+    watchOS: "10.0"
   createIntermediateGroups: true
 
 # Release-Direct is the Mac build published on GitHub: signed with Developer ID, outside the
@@ -39,6 +40,7 @@ targets:
     dependencies:
       - target: FinitoWidget
       - target: FinitoShare
+      - target: FinitoWatch
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.finito.Finito
@@ -195,6 +197,79 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.finito.Finito.share
         TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+
+  # The watch app: today's list, Up Next first, kept in step with iCloud on its own.
+  FinitoWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: FinitoWatch
+        excludes: ["*.entitlements"]
+      - path: Shared/App/SharedContainer.swift
+      - path: Shared/App/Launch.swift
+      - path: Shared/Model/Models.swift
+      - path: Shared/Model/Recurrence.swift
+      - path: Shared/Model/FinitoPersistence.swift
+      - path: Shared/Model/FinitoStore.swift
+      - path: Shared/Model/FinitoStore+Demo.swift
+      - path: Shared/Model/FinitoStore+Repeats.swift
+      - path: Shared/Model/FinitoStore+Widget.swift
+      - path: Shared/Model/WidgetTicks.swift
+      - path: Shared/Model/SharedTasks.swift
+      - path: Shared/Sync
+    entitlements:
+      path: FinitoWatch/FinitoWatch.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers: [iCloud.app.finito.Finito]
+        com.apple.developer.icloud-services: [CloudKit]
+        aps-environment: development
+        com.apple.security.application-groups: [group.app.finito.Finito]
+    dependencies:
+      - target: FinitoWatchWidget
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.finito.Finito.watchkitapp
+        PRODUCT_NAME: Finito
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Finito
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: app.finito.Finito
+        # It syncs with iCloud itself, so it works without the iPhone nearby.
+        INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: YES
+        INFOPLIST_KEY_UIBackgroundModes: remote-notification
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+  # Up Next as a complication on the watch face.
+  FinitoWatchWidget:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: FinitoWatchWidget
+        excludes: ["*.entitlements", "*.plist"]
+      - path: Shared/App/SharedContainer.swift
+      - path: Shared/Model/Models.swift
+      - path: Shared/Model/Recurrence.swift
+      - path: Shared/Model/FinitoPersistence.swift
+    info:
+      path: FinitoWatchWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Finito
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: FinitoWatchWidget/FinitoWatchWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.finito.Finito]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.finito.Finito.watchkitapp.widget
+        TARGETED_DEVICE_FAMILY: "4"
         SKIP_INSTALL: YES
 
   FinitoMacWidget:
