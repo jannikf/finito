@@ -25,12 +25,27 @@ struct CompletedTasksView: View {
 struct AllDaysView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var openDay: ArchiveDay?
+    @State private var season: Int?
 
     var body: some View {
         SketchPage(title: "All days", back: { dismiss() }, headerID: "allDaysHeader") {
-            AllDaysContent(metrics: .iPhone(inset: sketchInset)) { openDay = $0 }
+            AllDaysContent(metrics: .iPhone(inset: sketchInset), onOpenDay: { openDay = $0 },
+                           onOpenSeason: { season = $0 })
         }
         .navigationDestination(item: $openDay) { ArchiveDayView(day: $0) }
+        .navigationDestination(item: $season) { SeasonView(year: $0) }
+    }
+}
+
+/// La Stagione for a year, pushed from All days.
+struct SeasonView: View {
+    let year: Int
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        SketchPage(title: "La Stagione", back: { dismiss() }, headerID: "seasonHeader") {
+            SeasonContent(year: year, metrics: .iPhone(inset: sketchInset))
+        }
     }
 }
 

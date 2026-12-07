@@ -11,6 +11,8 @@ final class PanelModel {
         /// Every earlier day, by month.
         case allDays
         case day(Date)
+        /// La Stagione: a year looked back on, from All days.
+        case season(Int)
         case settings
         /// Tasks planned for a later day or someday.
         case later

@@ -29,6 +29,7 @@ struct MacSubpage: View {
                 case .completedTasks: CompletedTasksPage()
                 case .allDays: AllDaysPage()
                 case .day(let date): DayPage(date: date)
+                case .season(let year): SeasonContent(year: year, metrics: .mac(inset: MacPage.inset))
                 case .settings: MacSettingsPage()
                 case .later: MacLaterPage()
                 case .focus: EmptyView()  // PanelRootView shows the timer on its own
@@ -46,6 +47,7 @@ struct MacSubpage: View {
         switch route {
         case .day: model.route = model.dayFromAllDays ? .allDays : .completedTasks
         case .allDays: model.route = .completedTasks
+        case .season: model.route = .allDays
         case .completedTasks, .settings, .later, .focus: model.route = nil
         }
     }
@@ -55,6 +57,7 @@ struct MacSubpage: View {
         case .completedTasks: "Completed"
         case .allDays: "All days"
         case .day(let date): date.formatted(.dateTime.weekday(.wide))
+        case .season: "La Stagione"
         case .settings: "Settings"
         case .later: "Later"
         case .focus: "Focus"
@@ -63,7 +66,7 @@ struct MacSubpage: View {
 
     private var subtitle: String? {
         switch route {
-        case .allDays: nil
+        case .allDays, .season: nil
         case .day(let date): store.archiveDay(date)?.subtitle
         case .completedTasks, .settings, .later, .focus: nil
         }
@@ -95,10 +98,10 @@ private struct AllDaysPage: View {
     @Environment(PanelModel.self) private var model
 
     var body: some View {
-        AllDaysContent(metrics: .mac(inset: MacPage.inset)) { day in
+        AllDaysContent(metrics: .mac(inset: MacPage.inset), onOpenDay: { day in
             model.dayFromAllDays = true
             model.route = .day(day.day)
-        }
+        }, onOpenSeason: { model.route = .season($0) })
     }
 }
 

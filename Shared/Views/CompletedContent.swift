@@ -230,11 +230,14 @@ struct CompletedContent: View {
 struct AllDaysContent: View {
     let metrics: CompletedMetrics
     let onOpenDay: (ArchiveDay) -> Void
+    /// A year's look back, La Stagione, from the links at the top.
+    var onOpenSeason: ((Int) -> Void)? = nil
     @Environment(FinitoStore.self) private var store
 
     var body: some View {
         ScrollView {
             VStack(spacing: 28) {
+                if let onOpenSeason { SeasonLinks(open: onOpenSeason) }
                 HistoryList(days: store.earlierDays, calendar: store.calendar,
                             rowHeight: metrics.compact ? 40 : 50, open: onOpenDay)
                 ReferenceGazza(asset: "GazzaLounging").frame(height: 110)
