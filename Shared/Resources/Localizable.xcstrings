@@ -1332,6 +1332,28 @@
         }
       }
     },
+    "Add a task: %@, before your meeting at %@" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilføj en opgave: %1$@, før dit møde kl. %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add a task: %1$@, before your meeting at %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi un’attività: %1$@, prima della riunione alle %2$@"
+          }
+        }
+      }
+    },
     "Add to Finito" : {
       "localizations" : {
         "da" : {
@@ -5218,34 +5240,34 @@
         }
       }
     },
-    "Later days and Someday are the choices in a task’s Plan. “Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title. Suggest Up Next marks a task that suits the time better, from the clock, the estimates and, if you allow it, your calendar, all on this device." : {
+    "Later days and Someday are the choices in a task’s Plan. “Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title. Suggest Up Next marks a task that suits the time better, from the clock, the estimates and, if you allow it, your calendar, all on this device. Prep for meetings offers today’s next meeting with others invited as a task, at the end of the list." : {
       "localizations" : {
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senere dage og En dag er valgene i en opgaves Planlæg. “Ring til mor i morgen”, “betal husleje hver 1.”, “skriv rapport 2 t”: opgaven bliver planlagt, gentaget eller estimeret, og de ord fjernes fra titlen. Foreslå Næste markerer en opgave, der passer bedre til tidspunktet, ud fra uret, estimaterne og, hvis du tillader det, din kalender, alt sammen på denne enhed."
+            "value" : "Senere dage og En dag er valgene i en opgaves Planlæg. “Ring til mor i morgen”, “betal husleje hver 1.”, “skriv rapport 2 t”: opgaven bliver planlagt, gentaget eller estimeret, og de ord fjernes fra titlen. Foreslå Næste markerer en opgave, der passer bedre til tidspunktet, ud fra uret, estimaterne og, hvis du tillader det, din kalender, alt sammen på denne enhed. Forbered møder tilbyder dagens næste møde med andre inviterede som en opgave nederst på listen."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Giorni futuri e Un giorno sono le scelte in Pianifica. “Chiamare mamma domani”, “pagare l’affitto ogni 1 del mese”, “scrivere il report 2h”: l’attività viene pianificata, ripetuta o stimata, e quelle parole spariscono dal titolo. Suggerisci la prossima segna un’attività più adatta al momento, in base all’ora, alle stime e, se lo consenti, al calendario, tutto su questo dispositivo."
+            "value" : "Giorni futuri e Un giorno sono le scelte in Pianifica. “Chiamare mamma domani”, “pagare l’affitto ogni 1 del mese”, “scrivere il report 2h”: l’attività viene pianificata, ripetuta o stimata, e quelle parole spariscono dal titolo. Suggerisci la prossima segna un’attività più adatta al momento, in base all’ora, alle stime e, se lo consenti, al calendario, tutto su questo dispositivo. Preparati alle riunioni propone la prossima riunione di oggi con altri invitati come attività, in fondo all’elenco."
           }
         }
       }
     },
-    "Later days and Someday are the choices in a task’s Plan. “Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title. Suggested steps come from Apple Intelligence reading the task’s title on this device. Suggest Up Next marks a task that suits the time better, from the clock, the estimates and, if you allow it, your calendar, all on this device." : {
+    "Later days and Someday are the choices in a task’s Plan. “Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title. Suggested steps come from Apple Intelligence reading the task’s title on this device. Suggest Up Next marks a task that suits the time better, from the clock, the estimates and, if you allow it, your calendar, all on this device. Prep for meetings offers today’s next meeting with others invited as a task, at the end of the list." : {
       "localizations" : {
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senere dage og En dag er valgene i en opgaves Planlæg. “Ring til mor i morgen”, “betal husleje hver 1.”, “skriv rapport 2 t”: opgaven bliver planlagt, gentaget eller estimeret, og de ord fjernes fra titlen. Foreslåede trin kommer fra Apple Intelligence, der læser opgavens titel på denne enhed. Foreslå Næste markerer en opgave, der passer bedre til tidspunktet, ud fra uret, estimaterne og, hvis du tillader det, din kalender, alt sammen på denne enhed."
+            "value" : "Senere dage og En dag er valgene i en opgaves Planlæg. “Ring til mor i morgen”, “betal husleje hver 1.”, “skriv rapport 2 t”: opgaven bliver planlagt, gentaget eller estimeret, og de ord fjernes fra titlen. Foreslåede trin kommer fra Apple Intelligence, der læser opgavens titel på denne enhed. Foreslå Næste markerer en opgave, der passer bedre til tidspunktet, ud fra uret, estimaterne og, hvis du tillader det, din kalender, alt sammen på denne enhed. Forbered møder tilbyder dagens næste møde med andre inviterede som en opgave nederst på listen."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Giorni futuri e Un giorno sono le scelte in Pianifica. “Chiamare mamma domani”, “pagare l’affitto ogni 1 del mese”, “scrivere il report 2h”: l’attività viene pianificata, ripetuta o stimata, e quelle parole spariscono dal titolo. I passaggi suggeriti vengono da Apple Intelligence, che legge il titolo su questo dispositivo. Suggerisci la prossima segna un’attività più adatta al momento, in base all’ora, alle stime e, se lo consenti, al calendario, tutto su questo dispositivo."
+            "value" : "Giorni futuri e Un giorno sono le scelte in Pianifica. “Chiamare mamma domani”, “pagare l’affitto ogni 1 del mese”, “scrivere il report 2h”: l’attività viene pianificata, ripetuta o stimata, e quelle parole spariscono dal titolo. I passaggi suggeriti vengono da Apple Intelligence, che legge il titolo su questo dispositivo. Suggerisci la prossima segna un’attività più adatta al momento, in base all’ora, alle stime e, se lo consenti, al calendario, tutto su questo dispositivo. Preparati alle riunioni propone la prossima riunione di oggi con altri invitati come attività, in fondo all’elenco."
           }
         }
       }
@@ -6094,6 +6116,22 @@
         }
       }
     },
+    "Not now" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke nu"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ora"
+          }
+        }
+      }
+    },
     "Not shared with anyone yet. Invite someone, then put tasks on it from their Plan." : {
       "localizations" : {
         "da" : {
@@ -6298,6 +6336,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disattivato in modalità demo"
+          }
+        }
+      }
+    },
+    "Offer prep for meetings" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forbered møder"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparati alle riunioni"
           }
         }
       }
@@ -6890,6 +6944,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pomodoro"
+          }
+        }
+      }
+    },
+    "Prep for %@" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forbered %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparare %@"
           }
         }
       }
@@ -9332,6 +9402,22 @@
         }
       }
     },
+    "Today’s next meeting with others invited shows at the end of the list as a task to add, such as “Prep for Design review”. From your calendar, on this Mac." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dagens næste møde med andre inviterede vises nederst på listen som en opgave, du kan tilføje, fx “Forbered Designreview”. Fra din kalender, på denne Mac."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La prossima riunione di oggi con altri invitati compare in fondo all’elenco come attività da aggiungere, ad esempio “Preparare Revisione design”. Dal tuo calendario, su questo Mac."
+          }
+        }
+      }
+    },
     "Tomato" : {
       "localizations" : {
         "da" : {
@@ -10038,6 +10124,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il Focus su “%@” è finito. Completata, o altri cinque minuti?"
+          }
+        }
+      }
+    },
+    "Your meeting at %@" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit møde kl. %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La riunione alle %@"
           }
         }
       }

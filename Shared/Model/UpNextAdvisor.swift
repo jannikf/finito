@@ -77,6 +77,8 @@ final class UpNextCalendar {
     static let shared = UpNextCalendar()
 
     private(set) var nextEvent: Date?
+    /// Today's meetings still to come, soonest first: for prep tasks (#15).
+    private(set) var meetings: [MeetingPrep.Meeting] = []
     @ObservationIgnored private let store = EKEventStore()
     @ObservationIgnored private var observer: NSObjectProtocol?
 
@@ -100,11 +102,20 @@ final class UpNextCalendar {
         }
         guard mayRead, let end = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) else {
             nextEvent = nil
+            if !meetings.isEmpty { meetings = [] }
             return
         }
         let events = store.events(matching: store.predicateForEvents(withStart: now, end: end, calendars: nil))
-        let next = events.filter { !$0.isAllDay && $0.startDate > now && $0.availability != .free }
-            .map(\.startDate).min()
+        let busy = events.filter { !$0.isAllDay && $0.startDate > now && $0.availability != .free }
+        let next = busy.map(\.startDate).min()
         if next != nextEvent { nextEvent = next }
+        // A meeting: someone else is invited.
+        let found = busy.filter(\.hasAttendees).sorted { $0.startDate < $1.startDate }.map {
+            MeetingPrep.Meeting(key: MeetingPrep.key(eventID: $0.eventIdentifier ?? $0.calendarItemIdentifier,
+                                                    start: $0.startDate),
+                                title: ($0.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
+                                start: $0.startDate)
+        }
+        if found != meetings { meetings = found }
     }
 }

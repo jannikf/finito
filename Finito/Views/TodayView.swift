@@ -42,6 +42,9 @@ struct TodayView: View {
     @State var showFocus = false
     @AppStorage(SettingsKey.understandPhrases) var understandsPhrases = true
     @AppStorage(SettingsKey.suggestUpNext) var suggestsUpNext = false
+    @AppStorage(SettingsKey.meetingPrep) var prepsMeetings = false
+    /// Bumped when a prep offer is answered, so the next meeting is looked at.
+    @State var prepAnswers = 0
     /// The time Up Next suggestions are worked out for, moved on each minute.
     @State var hintClock = Date()
     /// `hasSidebar`, held through a blip: as the Duo opens or shuts, the screen can report
@@ -236,7 +239,7 @@ struct TodayView: View {
         }
         .onChange(of: handingOver) { _, leaving in settleHandOver(of: leaving) }
         .onChange(of: scenePhase) { _, phase in if phase == .active { store.refreshDay() } }
-        .upNextHintClock($hintClock, on: suggestsUpNext)
+        .upNextHintClock($hintClock, on: suggestsUpNext || prepsMeetings)
         // The Action button (or a shortcut) asked for a new task.
         .onChange(of: QuickAddRequest.shared.number, initial: true) { _, _ in quickAddFromOutside() }
         // Away from Today the list isn't there to hear the keyboard: Done and the field from

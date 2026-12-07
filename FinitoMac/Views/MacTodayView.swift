@@ -11,6 +11,9 @@ struct MacTodayView: View {
     @State var finisher = Finisher()
     @AppStorage(SettingsKey.understandPhrases) var understandsPhrases = true
     @AppStorage(SettingsKey.suggestUpNext) var suggestsUpNext = false
+    @AppStorage(SettingsKey.meetingPrep) var prepsMeetings = false
+    /// Bumped when a prep offer is answered, so the next meeting is looked at.
+    @State var prepAnswers = 0
     /// The time Up Next suggestions are worked out for, moved on each minute.
     @State var hintClock = Date()
     @State var editingID: UUID?
@@ -113,7 +116,7 @@ struct MacTodayView: View {
             if let id = repeatingID, store.task(id) == nil { repeatingID = nil }
         }
         .onChange(of: stopRepeatAsk) { _, _ in updateHold() }
-        .upNextHintClock($hintClock, on: suggestsUpNext)
+        .upNextHintClock($hintClock, on: suggestsUpNext || prepsMeetings)
         .askStopRepeating($stopRepeatAsk, store: store)
     }
 
@@ -244,6 +247,13 @@ struct MacTodayView: View {
             .id(task.id)
     }
 
+    /// A meeting to prep for, at the end of the list; none while typing or dragging.
+    var prepOffer: MeetingPrep.Meeting? {
+        _ = prepAnswers
+        guard editingID == nil, !drafting, reordering == false, !store.tasks.isEmpty else { return nil }
+        return MeetingPrepOffer.current(on: prepsMeetings, tasks: store.tasks + store.later, now: hintClock)
+    }
+
     func rows() -> some View {
         let shown = Array(displayedTasks.enumerated())
         let split = draftSplit
@@ -258,6 +268,16 @@ struct MacTodayView: View {
             }
             ForEach(Array(shown.dropFirst(split)), id: \.element.id) { index, task in
                 listedTask(task, index: index)
+            }
+            if let meeting = prepOffer {
+                MeetingPrepRow(meeting: meeting, compact: true) {
+                    withAnimation(.snappy) { _ = store.addPrep(for: meeting) }
+                    prepAnswers += 1
+                } dismiss: {
+                    MeetingPrep.answer(meeting)
+                    withAnimation(.snappy) { prepAnswers += 1 }
+                }
+                .transition(.opacity)
             }
         }
         .coordinateSpace(.named(Self.stackSpace))

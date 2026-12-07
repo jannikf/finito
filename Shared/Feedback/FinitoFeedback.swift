@@ -36,6 +36,8 @@ enum SettingsKey {
     static let suggestSteps = "suggestSteps"
     /// Mark a task that suits the time better than Up Next, from the clock and the calendar.
     static let suggestUpNext = "suggestUpNext"
+    /// Offer a prep task for each of today's meetings, from the calendar.
+    static let meetingPrep = "meetingPrep"
     /// Gazza dresses for the season, where his costumes have been drawn. On unless turned off.
     static let seasonalCostumes = "seasonalCostumes"
 }

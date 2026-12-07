@@ -50,6 +50,19 @@ extension TodayView {
                 .onMove(perform: TaskReorderPress.isAvailable ? nil : { from, to in
                     moveTasks(IndexSet(from.map { $0 + split }), to + split)
                 })
+                if let meeting = prepOffer {
+                    MeetingPrepRow(meeting: meeting) {
+                        withAnimation(.snappy) { _ = store.addPrep(for: meeting) }
+                        prepAnswers += 1
+                    } dismiss: {
+                        MeetingPrep.answer(meeting)
+                        withAnimation(.snappy) { prepAnswers += 1 }
+                    }
+                    .listRowInsets(EdgeInsets(top: 0, leading: rowInset, bottom: 0, trailing: rowInset))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .transition(.opacity)
+                }
             }
             .listStyle(.plain)
             // Narrower than the page by listEdge each side: see `listEdge`.
@@ -237,6 +250,13 @@ extension TodayView {
             },
             moves: voiceMoves(for: task, at: index)
         )
+    }
+
+    /// A meeting to prep for, at the end of the list; none while typing or dragging.
+    var prepOffer: MeetingPrep.Meeting? {
+        _ = prepAnswers
+        guard editingID == nil, !drafting, drag == nil, !store.tasks.isEmpty else { return nil }
+        return MeetingPrepOffer.current(on: prepsMeetings, tasks: store.tasks + store.later, now: hintClock)
     }
 
     /// The task suggested for Up Next, if suggestions are on; none while typing or dragging.

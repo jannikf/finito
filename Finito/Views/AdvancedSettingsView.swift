@@ -15,6 +15,7 @@ struct AdvancedSettingsView: View {
     @AppStorage(SettingsKey.understandPhrases) private var understandsPhrases = true
     @AppStorage(SettingsKey.suggestSteps) private var suggestsSteps = false
     @AppStorage(SettingsKey.suggestUpNext) private var suggestsUpNext = false
+    @AppStorage(SettingsKey.meetingPrep) private var prepsMeetings = false
     @AppStorage(SettingsKey.seasonalCostumes) private var seasonalCostumes = true
     @AppStorage(SettingsKey.upNextLiveActivity) private var liveActivityOn = false
 
@@ -71,10 +72,15 @@ struct AdvancedSettingsView: View {
                 .onChange(of: suggestsUpNext) { _, on in
                     if on { Task { await UpNextCalendar.shared.requestAccess() } }
                 }
+            rule
+            toggle("Offer prep for meetings", icon: "person.2.wave.2", isOn: $prepsMeetings, id: "meetingPrepToggle")
+                .onChange(of: prepsMeetings) { _, on in
+                    if on { Task { await UpNextCalendar.shared.requestAccess() } }
+                }
         } note: {
             footnote(StepsModel.isAvailable
-                     ? "Later days and Someday are the choices in a task’s Plan. “Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title. Suggested steps come from Apple Intelligence reading the task’s title on this device. Suggest Up Next marks a task that suits the time better, from the clock, the estimates and, if you allow it, your calendar, all on this device."
-                     : "Later days and Someday are the choices in a task’s Plan. “Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title. Suggest Up Next marks a task that suits the time better, from the clock, the estimates and, if you allow it, your calendar, all on this device.")
+                     ? "Later days and Someday are the choices in a task’s Plan. “Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title. Suggested steps come from Apple Intelligence reading the task’s title on this device. Suggest Up Next marks a task that suits the time better, from the clock, the estimates and, if you allow it, your calendar, all on this device. Prep for meetings offers today’s next meeting with others invited as a task, at the end of the list."
+                     : "Later days and Someday are the choices in a task’s Plan. “Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title. Suggest Up Next marks a task that suits the time better, from the clock, the estimates and, if you allow it, your calendar, all on this device. Prep for meetings offers today’s next meeting with others invited as a task, at the end of the list.")
         }
     }
 

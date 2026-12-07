@@ -408,6 +408,7 @@ private struct MacAdvancedPage: View {
     @AppStorage(SettingsKey.understandPhrases) private var understandsPhrases = true
     @AppStorage(SettingsKey.suggestSteps) private var suggestsSteps = false
     @AppStorage(SettingsKey.suggestUpNext) private var suggestsUpNext = false
+    @AppStorage(SettingsKey.meetingPrep) private var prepsMeetings = false
     @AppStorage(SettingsKey.seasonalCostumes) private var seasonalCostumes = true
 
     var body: some View {
@@ -436,6 +437,12 @@ private struct MacAdvancedPage: View {
                             if on { Task { await UpNextCalendar.shared.requestAccess() } }
                         }
                     note("A task that suits the time better than Up Next gets a mark: one that fits before your next event, a quick one late in the day. From the clock, the estimates and, if you allow it, your calendar, on this Mac.")
+                        .padding(.bottom, 6)
+                    ToggleRow(title: String(localized: "Offer prep for meetings"), isOn: $prepsMeetings, height: 44)
+                        .onChange(of: prepsMeetings) { _, on in
+                            if on { Task { await UpNextCalendar.shared.requestAccess() } }
+                        }
+                    note("Today’s next meeting with others invited shows at the end of the list as a task to add, such as “Prep for Design review”. From your calendar, on this Mac.")
                         .padding(.bottom, 10)
                 }
 
