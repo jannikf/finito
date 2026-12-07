@@ -123,6 +123,8 @@ targets:
       - path: Shared/Views/SketchControls.swift
       - path: Shared/Fonts/Caveat.ttf
         buildPhase: resources
+      # The Control Center button runs it; the app does the work.
+      - path: Finito/Intents/QuickAddIntent.swift
     info:
       path: FinitoWidget/Info-iOS.plist
       properties:

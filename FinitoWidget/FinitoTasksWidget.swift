@@ -66,5 +66,9 @@ struct FinitoTasksWidget: Widget {
 struct FinitoWidgetBundle: WidgetBundle {
     var body: some Widget {
         FinitoTasksWidget()
+        #if os(iOS)
+        FinitoUpNextWidget()
+        if #available(iOS 18.0, *) { QuickAddControl() }
+        #endif
     }
 }
