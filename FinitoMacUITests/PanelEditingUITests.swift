@@ -16,7 +16,7 @@ final class PanelEditingUITests: XCTestCase {
         let completed = app.buttons["completedTasksButton"]
         XCTAssertTrue(completed.waitForExistence(timeout: 10))
         func capture(_ name: String) {
-            let attachment = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+            let attachment = XCTAttachment(screenshot: app.dialogs.firstMatch.screenshot())
             attachment.name = name
             attachment.lifetime = .keepAlways
             add(attachment)
@@ -38,7 +38,7 @@ final class PanelEditingUITests: XCTestCase {
         let app = launch()
 
         // One click opens the editor, and it stays open.
-        let task = app.staticTexts["Book a haircut"]
+        let task = app.buttons["Book a haircut"]
         XCTAssertTrue(task.waitForExistence(timeout: 5))
         task.click()
         let editor = app.textFields["Task"]
@@ -47,11 +47,11 @@ final class PanelEditingUITests: XCTestCase {
         XCTAssertTrue(editor.exists, "editor must not close by itself")
 
         // The caret is at the end, so typing appends rather than replacing the text.
-        editor.typeText(" on Friday")
+        editor.typeText(" and a shave")
 
         // Clicking elsewhere in the panel ends the edit and keeps the change.
         app.buttons["addTaskButton"].coordinate(withNormalizedOffset: CGVector(dx: -3, dy: 0.5)).click()
-        XCTAssertTrue(app.staticTexts["Book a haircut on Friday"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["Book a haircut and a shave"].waitForExistence(timeout: 2))
         XCTAssertFalse(app.textFields["Task"].exists, "editor should close after clicking outside")
 
         // The add field takes text on the first click and keeps focus for the next one.
@@ -60,8 +60,8 @@ final class PanelEditingUITests: XCTestCase {
         XCTAssertTrue(addField.waitForExistence(timeout: 2))
         addField.typeText("Buy stamps\r")
         addField.typeText("Water plants\r")
-        XCTAssertTrue(app.staticTexts["Buy stamps"].waitForExistence(timeout: 2))
-        XCTAssertTrue(app.staticTexts["Water plants"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["Buy stamps"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["Water plants"].waitForExistence(timeout: 2))
         app.terminate()
     }
 
@@ -72,7 +72,7 @@ final class PanelEditingUITests: XCTestCase {
         XCTAssertTrue(complete.waitForExistence(timeout: 5))
         complete.press(forDuration: 1)
         XCTAssertTrue(app.descendants(matching: .any)["Completed tasks, 4 completed today"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["Do laundry"].exists, "the list stays on screen")
+        XCTAssertTrue(app.buttons["Do laundry"].exists, "the list stays on screen")
         XCTAssertTrue(app.buttons["addTaskButton"].exists, "Gazza never blocks the controls")
         app.terminate()
     }
@@ -100,8 +100,8 @@ final class PanelEditingUITests: XCTestCase {
 
     func testEditingUpNextDoesNotMoveTheList() throws {
         let app = launch()
-        let upNext = app.staticTexts["Call Mom"]
-        let below = app.staticTexts["Book a haircut"]
+        let upNext = app.buttons["Call Mom"]
+        let below = app.buttons["Book a haircut"]
         XCTAssertTrue(upNext.waitForExistence(timeout: 5))
         let before = below.frame.minY
 
@@ -119,14 +119,14 @@ final class PanelEditingUITests: XCTestCase {
     /// Hovers a title and holds still briefly, so the I-beam cursor can be checked by eye.
     func testHoverOverTitle() throws {
         let app = launch()
-        let title = app.staticTexts["Do laundry"]
+        let title = app.buttons["Do laundry"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         // Before the panel has been clicked (Finito not active)…
         title.hover()
         Thread.sleep(forTimeInterval: 3)
         // …and after clicking into it.
         app.buttons["addTaskButton"].coordinate(withNormalizedOffset: CGVector(dx: -3, dy: 0.5)).click()
-        app.staticTexts["Book a haircut"].hover()
+        app.buttons["Book a haircut"].hover()
         Thread.sleep(forTimeInterval: 0.5)
         title.hover()
         Thread.sleep(forTimeInterval: 3)
@@ -138,7 +138,7 @@ final class PanelEditingUITests: XCTestCase {
     /// measured pixel by pixel from screen captures.
     func testUpNextEditForMeasurement() throws {
         let app = launch()
-        let upNext = app.staticTexts["Call Mom"]
+        let upNext = app.buttons["Call Mom"]
         XCTAssertTrue(upNext.waitForExistence(timeout: 5))
         app.buttons["addTaskButton"].coordinate(withNormalizedOffset: CGVector(dx: -3, dy: 0.5)).click() // make the panel key, so only the edit changes
         Thread.sleep(forTimeInterval: 2)
@@ -148,7 +148,7 @@ final class PanelEditingUITests: XCTestCase {
         // Then a regular row.
         app.typeKey(.escape, modifierFlags: [])
         Thread.sleep(forTimeInterval: 2)
-        app.staticTexts["Book a haircut"].click()
+        app.buttons["Book a haircut"].click()
         XCTAssertTrue(app.textFields["Task"].waitForExistence(timeout: 2))
         Thread.sleep(forTimeInterval: 2)
         app.terminate()
@@ -156,8 +156,8 @@ final class PanelEditingUITests: XCTestCase {
     func testDragReordersTasks() throws {
         try XCTSkipUnless(CGPreflightPostEventAccess(), "the test runner needs Accessibility access to move the pointer")
         let app = launch()
-        let moving = app.staticTexts["Do laundry"]
-        let target = app.staticTexts["Book a haircut"]
+        let moving = app.buttons["Do laundry"]
+        let target = app.buttons["Book a haircut"]
         XCTAssertTrue(moving.waitForExistence(timeout: 5))
         XCTAssertGreaterThan(moving.frame.minY, target.frame.minY)
 
