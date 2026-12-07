@@ -12,6 +12,8 @@ final class PanelModel {
         case allDays
         case day(Date)
         case settings
+        /// Tasks planned for a later day or someday.
+        case later
     }
 
     var route: Route? = Launch.has(.showCompleted) ? .completedTasks : nil

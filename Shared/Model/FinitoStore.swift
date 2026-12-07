@@ -22,6 +22,8 @@ final class FinitoStore {
     private(set) var trashed: [TrashedItem]
     /// Tasks that come back on a schedule.
     private(set) var recurrences: [Recurrence]
+    /// Tasks that aren't for today: for a later day, or someday. Not on today's list.
+    private(set) var later: [TaskItem]
 
     @ObservationIgnored private let persistence: FinitoPersistence?
     @ObservationIgnored let now: () -> Date
@@ -45,6 +47,7 @@ final class FinitoStore {
         self.filed = snapshot.filed
         self.trashed = snapshot.trashed.sorted { $0.trashedAt > $1.trashedAt }
         self.recurrences = snapshot.recurrences
+        self.later = snapshot.later
         self.today = calendar.startOfDay(for: now())
         if tasks.contains(where: { $0.sortKey.isNaN }) {
             // Older file without sort keys: keep the saved order.
@@ -67,6 +70,7 @@ final class FinitoStore {
         if start != today { today = start }
         purgeExpiredTrash()
         addDueCopies()
+        bringDueTasks()
     }
 
     // MARK: Editing
@@ -100,6 +104,12 @@ final class FinitoStore {
 
     func rename(_ id: UUID, to rawTitle: String) {
         let title = rawTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let i = later.firstIndex(where: { $0.id == id }) {
+            guard !title.isEmpty, later[i].title != title else { return }
+            later[i].title = title
+            commit([.save(id)])
+            return
+        }
         guard !title.isEmpty, let i = tasks.firstIndex(where: { $0.id == id }),
               tasks[i].title != title else { return }
         tasks[i].title = title
@@ -130,13 +140,78 @@ final class FinitoStore {
     /// Moves the task to the trash. Returns the trash entry's id, for Undo.
     @discardableResult
     func delete(_ id: UUID) -> UUID? {
-        guard let task = tasks.first(where: { $0.id == id }) else { return nil }
+        guard let task = tasks.first(where: { $0.id == id }) ?? later.first(where: { $0.id == id }) else { return nil }
         tasks.removeAll { $0.id == id }
+        later.removeAll { $0.id == id }
         let item = TrashedItem(id: UUID(), title: task.title, createdAt: task.createdAt, trashedAt: now(),
                                reminder: task.reminder)
         trashed.insert(item, at: 0)
         commit([.delete(id), .save(item.id)])
         return item.id
+    }
+
+    // MARK: Later
+
+    /// Plans the task for a later day or someday, taking it off today's list; a day that has
+    /// come (or nil) puts it back at the end of today's. Not a reminder's task: Reminders
+    /// says when that's due.
+    func setPlan(_ id: UUID, to plan: TaskPlan?) {
+        var plan = plan
+        if let day = plan?.date(calendar: calendar), day <= today { plan = nil }
+        if let i = tasks.firstIndex(where: { $0.id == id }) {
+            guard let plan, tasks[i].reminder == nil else { return }
+            var task = tasks.remove(at: i)
+            task.plan = plan
+            later.append(task)
+        } else if let i = later.firstIndex(where: { $0.id == id }) {
+            guard later[i].plan != plan else { return }
+            if let plan {
+                later[i].plan = plan
+            } else {
+                var task = later.remove(at: i)
+                task.plan = nil
+                task.sortKey = (tasks.last?.sortKey ?? -1) + 1
+                tasks.append(task)
+            }
+        } else {
+            return
+        }
+        commit([.save(id)])
+    }
+
+    /// The task planned for later, if it is.
+    func laterTask(_ id: UUID) -> TaskItem? { later.first { $0.id == id } }
+
+    /// Tasks planned for a day, soonest first.
+    var scheduled: [TaskItem] {
+        var dated: [(task: TaskItem, day: Date)] = []
+        for task in later {
+            if let day = task.plan?.date(calendar: calendar) { dated.append((task, day)) }
+        }
+        dated.sort { a, b in a.day != b.day ? a.day < b.day : a.task.createdAt < b.task.createdAt }
+        return dated.map(\.task)
+    }
+
+    /// The Someday shelf, oldest first.
+    var someday: [TaskItem] {
+        later.filter { $0.plan == .someday }.sorted { $0.createdAt < $1.createdAt }
+    }
+
+    /// Moves the tasks whose day has come to the end of today's list, soonest first. Every
+    /// device does the same, so iCloud hears the same change from each.
+    func bringDueTasks() {
+        let due = scheduled.filter { ($0.plan?.date(calendar: calendar) ?? .distantFuture) <= today }
+        guard !due.isEmpty else { return }
+        let ids = Set(due.map(\.id))
+        later.removeAll { ids.contains($0.id) }
+        var key = (tasks.last?.sortKey ?? -1) + 1
+        for var task in due {
+            task.plan = nil
+            task.sortKey = key
+            key += 1
+            tasks.append(task)
+        }
+        commit(due.map { .save($0.id) })
     }
 
     // MARK: Trash
@@ -345,9 +420,11 @@ final class FinitoStore {
     func recurrence(_ id: UUID) -> Recurrence? { recurrences.first { $0.id == id } }
     /// The item with this record id, whichever kind it is.
     func syncedItem(_ id: UUID) -> (any SyncedRecord)? {
-        task(id) ?? filedItem(id) ?? trashedItem(id) ?? recurrence(id)
+        task(id) ?? laterTask(id) ?? filedItem(id) ?? trashedItem(id) ?? recurrence(id)
     }
-    var allRecordIDs: [UUID] { tasks.map(\.id) + filed.map(\.id) + trashed.map(\.id) + recurrences.map(\.id) }
+    var allRecordIDs: [UUID] {
+        tasks.map(\.id) + later.map(\.id) + filed.map(\.id) + trashed.map(\.id) + recurrences.map(\.id)
+    }
 
     /// Applies changes from iCloud. Does not echo them back to sync.
     func applyRemote(saved: [RemoteRecord], deleted: [UUID]) {
@@ -358,12 +435,19 @@ final class FinitoStore {
         var filed = self.filed.filter { !gone.contains($0.id) }
         var trashed = self.trashed.filter { !gone.contains($0.id) }
         var recurrences = self.recurrences.filter { !gone.contains($0.id) }
+        var later = self.later.filter { !gone.contains($0.id) }
         func upsert<Item: Identifiable>(_ item: Item, into items: inout [Item]) {
             if let i = items.firstIndex(where: { $0.id == item.id }) { items[i] = item } else { items.append(item) }
         }
         for record in saved {
             switch record {
-            case .task(let t): upsert(t, into: &tasks)
+            // Planned for later on another device, or brought back to today: it moves lists.
+            case .task(let t) where t.plan != nil:
+                tasks.removeAll { $0.id == t.id }
+                upsert(t, into: &later)
+            case .task(let t):
+                later.removeAll { $0.id == t.id }
+                upsert(t, into: &tasks)
             // A task that was completed elsewhere: its Filed record replaces it.
             case .filed(let f): upsert(f, into: &filed)
             case .trashed(let t): upsert(t, into: &trashed)
@@ -376,6 +460,7 @@ final class FinitoStore {
         self.filed = filed
         self.trashed = trashed
         self.recurrences = recurrences
+        self.later = later
         sortTasks()
         save()
     }
@@ -417,7 +502,8 @@ final class FinitoStore {
 
     private func save() {
         guard let persistence else { return }
-        persistence.save(FinitoSnapshot(tasks: tasks, filed: filed, trashed: trashed, recurrences: recurrences))
+        persistence.save(FinitoSnapshot(tasks: tasks, filed: filed, trashed: trashed, recurrences: recurrences,
+                                         later: later))
         WidgetRefresh.soon()
     }
 

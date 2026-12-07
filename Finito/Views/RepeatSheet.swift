@@ -1,15 +1,18 @@
 import SwiftUI
 
-/// The picker the repeat icon opens: how the task comes back. Changes apply as they're picked.
+/// The picker the repeat icon opens: when the task is for, and how it comes back. Changes
+/// apply as they're picked; planning it for later takes it off today's list, so that closes
+/// the sheet too.
 struct RepeatSheet: View {
     let taskID: UUID
     @Environment(FinitoStore.self) private var store
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        ScrollView {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                NotebookTitle(title: "Repeat", size: 30)
+                NotebookTitle(title: "Plan", size: 30)
                 Spacer()
                 Button("Done") { dismiss() }
                     .buttonStyle(.plain)
@@ -25,19 +28,45 @@ struct RepeatSheet: View {
                     .lineLimit(2)
                     .padding(.top, 4)
             }
+            heading("When")
+            PlanPicker(plan: Binding(get: { nil }, set: { plan($0) }),
+                       calendar: store.calendar, today: store.today)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .sketchCard()
+            heading("Repeat")
             RepeatPicker(rule: Binding(get: { store.repeatRule(for: taskID) },
                                        set: { store.setRepeat(taskID, to: $0) }),
                          calendar: store.calendar, today: store.today)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .sketchCard()
-                .padding(.top, 18)
-            Spacer(minLength: 0)
         }
         .padding(.horizontal, sketchInset)
         .padding(.top, 24)
+        .padding(.bottom, 20)
+        }
+        .scrollBounceBehavior(.basedOnSize)
         .background { SketchPaper().ignoresSafeArea() }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+    }
+
+    private func heading(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .font(Theme.text(14, .semibold))
+            .textCase(.uppercase)
+            .foregroundStyle(Theme.faded)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.top, 18)
+            .padding(.bottom, 6)
+    }
+
+    private func plan(_ plan: TaskPlan?) {
+        guard let plan, let task = store.task(taskID) else { return }
+        withAnimation(.snappy) { store.setPlan(taskID, to: plan) }
+        guard store.task(taskID) == nil else { return }
+        Announce.say(String(localized: "\(task.title) moved to \(plan.label(calendar: store.calendar, today: store.today))"))
+        dismiss()
     }
 }

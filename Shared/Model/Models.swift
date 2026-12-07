@@ -40,6 +40,46 @@ struct ReminderLink: Codable, Hashable, Sendable {
     }
 }
 
+/// When a task that isn't for today is for: a later day, or someday.
+enum TaskPlan: Hashable, Sendable {
+    /// "yyyy-MM-dd": it joins today's list that morning.
+    case day(String)
+    /// On the shelf until it's brought back by hand.
+    case someday
+
+    /// Stored on disk and in iCloud as one string.
+    var storedValue: String {
+        switch self {
+        case .day(let day): day
+        case .someday: "someday"
+        }
+    }
+
+    init?(storedValue: String) {
+        if storedValue == "someday" { self = .someday; return }
+        guard Self.components(of: storedValue) != nil else { return nil }
+        self = .day(storedValue)
+    }
+
+    /// The plan for `date`'s day.
+    static func on(_ date: Date, calendar: Calendar) -> TaskPlan {
+        let c = calendar.dateComponents([.year, .month, .day], from: date)
+        return .day(String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0))
+    }
+
+    /// The start of its day, for a day plan.
+    func date(calendar: Calendar) -> Date? {
+        guard case .day(let day) = self, let c = Self.components(of: day) else { return nil }
+        return calendar.date(from: c).map { calendar.startOfDay(for: $0) }
+    }
+
+    private static func components(of day: String) -> DateComponents? {
+        let parts = day.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3, (1...12).contains(parts[1]), (1...31).contains(parts[2]) else { return nil }
+        return DateComponents(year: parts[0], month: parts[1], day: parts[2])
+    }
+}
+
 /// An open task on the workbench.
 struct TaskItem: Codable, Identifiable, Equatable, Sendable {
     var id: UUID
@@ -52,18 +92,32 @@ struct TaskItem: Codable, Identifiable, Equatable, Sendable {
     var recurrenceID: UUID?
     /// The Apple Reminders reminder this task shows, if it came from there.
     var reminder: ReminderLink?
+    /// Not for today: the day it's for, or someday. Such a task waits in `FinitoStore.later`.
+    var plan: TaskPlan?
 
     init(id: UUID = UUID(), title: String, createdAt: Date, sortKey: Double = 0, recurrenceID: UUID? = nil,
-         reminder: ReminderLink? = nil) {
+         reminder: ReminderLink? = nil, plan: TaskPlan? = nil) {
         self.id = id
         self.title = title
         self.createdAt = createdAt
         self.sortKey = sortKey
         self.recurrenceID = recurrenceID
         self.reminder = reminder
+        self.plan = plan
     }
 
-    private enum CodingKeys: String, CodingKey { case id, title, createdAt, sortKey, recurrenceID, reminder }
+    private enum CodingKeys: String, CodingKey { case id, title, createdAt, sortKey, recurrenceID, reminder, plan }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(title, forKey: .title)
+        try c.encode(createdAt, forKey: .createdAt)
+        try c.encode(sortKey, forKey: .sortKey)
+        try c.encodeIfPresent(recurrenceID, forKey: .recurrenceID)
+        try c.encodeIfPresent(reminder, forKey: .reminder)
+        try c.encodeIfPresent(plan?.storedValue, forKey: .plan)
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -74,6 +128,7 @@ struct TaskItem: Codable, Identifiable, Equatable, Sendable {
         sortKey = try c.decodeIfPresent(Double.self, forKey: .sortKey) ?? .nan
         recurrenceID = try c.decodeIfPresent(UUID.self, forKey: .recurrenceID)
         reminder = try c.decodeIfPresent(ReminderLink.self, forKey: .reminder)
+        plan = try c.decodeIfPresent(String.self, forKey: .plan).flatMap(TaskPlan.init(storedValue:))
     }
 }
 
@@ -128,15 +183,20 @@ struct FinitoSnapshot: Codable, Sendable {
     var filed: [FiledItem]
     var trashed: [TrashedItem] = []
     var recurrences: [Recurrence] = []
+    /// Tasks for a later day or someday, kept apart so the widgets, which read `tasks`, show
+    /// only today's.
+    var later: [TaskItem] = []
 
-    init(tasks: [TaskItem], filed: [FiledItem], trashed: [TrashedItem] = [], recurrences: [Recurrence] = []) {
+    init(tasks: [TaskItem], filed: [FiledItem], trashed: [TrashedItem] = [], recurrences: [Recurrence] = [],
+         later: [TaskItem] = []) {
         self.tasks = tasks
         self.filed = filed
         self.trashed = trashed
         self.recurrences = recurrences
+        self.later = later
     }
 
-    private enum CodingKeys: String, CodingKey { case tasks, filed, trashed, recurrences }
+    private enum CodingKeys: String, CodingKey { case tasks, filed, trashed, recurrences, later }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -146,6 +206,7 @@ struct FinitoSnapshot: Codable, Sendable {
         trashed = try c.decodeIfPresent([TrashedItem].self, forKey: .trashed) ?? []
         // Nor repeats, before 1.4.
         recurrences = try c.decodeIfPresent([Recurrence].self, forKey: .recurrences) ?? []
+        later = try c.decodeIfPresent([TaskItem].self, forKey: .later) ?? []
     }
 }
 

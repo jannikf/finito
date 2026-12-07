@@ -36,6 +36,8 @@ struct TodayView: View {
     @State var openDay: ArchiveDay?
     @State var showAllDays = false
     @State var showTrash = false
+    /// The tasks planned for later, in a sheet.
+    @State var showLater = false
     /// `hasSidebar`, held through a blip: as the Duo opens or shuts, the screen can report
     /// its new size before its new insets, and for a moment there's no column. Trash and
     /// Settings would be pushed or covered over the book then, and stay so once it's back.
@@ -211,6 +213,7 @@ struct TodayView: View {
         .finishing(finisher, store: store, showingToday: showingToday)
         .fullScreenCover(isPresented: coversWithSettings) { SettingsView() }
         .sheet(item: $repeatTarget) { RepeatSheet(taskID: $0.id) }
+        .sheet(isPresented: $showLater) { LaterSheet() }
         .askStopRepeating($stopRepeatAsk, store: store)
         .onChange(of: columnPlace) { _, place in moveRing(to: place) }
         .onChange(of: hasSidebar, initial: true) { _, column in
@@ -320,6 +323,14 @@ struct TodayView: View {
                                     .allowsHitTesting(!(drafting || editingID != nil))
                                     .accessibilityHidden(drafting || editingID != nil)
                                     .animation(.easeOut(duration: 0.15), value: drafting || editingID != nil)
+                            }
+                        }
+                        .overlay(alignment: .bottom) {
+                            // Between the trash and the +, while anything waits for later.
+                            if !store.later.isEmpty && !(drafting || editingID != nil) {
+                                LaterLink(count: store.later.count) { showLater = true }
+                                    .padding(.bottom, screenInsets.bottom + (hasSidebar ? 14 : 10))
+                                    .transition(.opacity)
                             }
                         }
                         .overlay(alignment: .bottomTrailing) {

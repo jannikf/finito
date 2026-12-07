@@ -26,6 +26,7 @@ extension TaskItem: SyncedRecord {
         record["sortKey"] = sortKey as NSNumber
         record["recurrenceID"] = recurrenceID?.uuidString as NSString?
         record["reminder"] = reminder?.storedValue as NSString?
+        record["plan"] = plan?.storedValue as NSString?
     }
 
     init?(record: CKRecord, id: UUID) {
@@ -33,8 +34,9 @@ extension TaskItem: SyncedRecord {
         let sortKey = (record["sortKey"] as? NSNumber)?.doubleValue ?? createdAt.timeIntervalSince1970
         let recurrenceID = (record["recurrenceID"] as? String).flatMap(UUID.init(uuidString:))
         let reminder = (record["reminder"] as? String).flatMap(ReminderLink.init(storedValue:))
+        let plan = (record["plan"] as? String).flatMap(TaskPlan.init(storedValue:))
         self.init(id: id, title: title, createdAt: createdAt, sortKey: sortKey, recurrenceID: recurrenceID,
-                  reminder: reminder)
+                  reminder: reminder, plan: plan)
     }
 
     var remote: RemoteRecord { .task(self) }

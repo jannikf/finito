@@ -30,6 +30,9 @@ struct MacTaskRow: View {
     var repeatingID: Binding<UUID?> = .constant(nil)
     /// VoiceOver's stand-ins for dragging: move up, down, to Up Next.
     var moves: [RowAction] = []
+    /// Planned for later from the menu: off today's list.
+    var onPlan: (TaskPlan) -> Void = { _ in }
+    @Environment(FinitoStore.self) private var store
     @State private var draft = ""
     /// The field has this task's title to start from. Editing can start from the list
     /// (Return, Backspace), and the field mustn't open on a stale draft.
@@ -37,6 +40,7 @@ struct MacTaskRow: View {
     @State private var hovering = false
 
     private var isEditing: Bool { editingID == task.id }
+    private var tomorrow: Date { store.calendar.date(byAdding: .day, value: 1, to: store.today) ?? store.today }
     private var choosingRepeat: Binding<Bool> {
         Binding(get: { repeatingID.wrappedValue == task.id },
                 set: { if !$0, repeatingID.wrappedValue == task.id { repeatingID.wrappedValue = nil } })
@@ -59,7 +63,11 @@ struct MacTaskRow: View {
         .contextMenu {
             Button("Edit") { beginEditing() }
             if let onMoveToTop { Button("Move to Top", action: onMoveToTop) }
-            if !lifted, task.reminder == nil { Button("Repeat…") { repeatingID.wrappedValue = task.id } }
+            if !lifted, task.reminder == nil {
+                Button("Do Tomorrow") { onPlan(.on(tomorrow, calendar: store.calendar)) }
+                Button("Move to Someday") { onPlan(.someday) }
+                Button("Plan or Repeat…") { repeatingID.wrappedValue = task.id }
+            }
             Button("Mark as Done", action: onComplete)
             Divider()
             Button("Delete", role: .destructive, action: onDelete)

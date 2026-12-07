@@ -30,6 +30,7 @@ struct MacSubpage: View {
                 case .allDays: AllDaysPage()
                 case .day(let date): DayPage(date: date)
                 case .settings: MacSettingsPage()
+                case .later: MacLaterPage()
                 }
             }
             .fadesUnderHeader(height: titleScrolls ? HeaderFade.underWordmark : HeaderFade.height)
@@ -44,7 +45,7 @@ struct MacSubpage: View {
         switch route {
         case .day: model.route = model.dayFromAllDays ? .allDays : .completedTasks
         case .allDays: model.route = .completedTasks
-        case .completedTasks, .settings: model.route = nil
+        case .completedTasks, .settings, .later: model.route = nil
         }
     }
 
@@ -54,6 +55,7 @@ struct MacSubpage: View {
         case .allDays: "All days"
         case .day(let date): date.formatted(.dateTime.weekday(.wide))
         case .settings: "Settings"
+        case .later: "Later"
         }
     }
 
@@ -61,7 +63,7 @@ struct MacSubpage: View {
         switch route {
         case .allDays: nil
         case .day(let date): store.archiveDay(date)?.subtitle
-        case .completedTasks, .settings: nil
+        case .completedTasks, .settings, .later: nil
         }
     }
 }
@@ -106,6 +108,20 @@ private struct DayPage: View {
         if let day = store.archiveDay(date) {
             DayContent(day: day, metrics: .mac(inset: MacPage.inset))
         }
+    }
+}
+
+// MARK: - Later
+
+private struct MacLaterPage: View {
+    var body: some View {
+        ScrollView {
+            LaterList()
+                .padding(.horizontal, MacPage.inset)
+                .padding(.top, 16)
+                .padding(.bottom, 28)
+        }
+        .scrollIndicators(.never)
     }
 }
 

@@ -49,6 +49,14 @@ struct MacTodayView: View {
             .overlay(alignment: .top) {
                 UndoSlip(finisher: finisher, store: store, inset: inset, hidden: drafting)
             }
+            .overlay(alignment: .bottomLeading) {
+                if !drafting && !store.later.isEmpty {
+                    LaterLink(count: store.later.count) { model.route = .later }
+                        .padding(.leading, inset)
+                        .padding(.bottom, 28)
+                        .transition(.opacity)
+                }
+            }
             .overlay(alignment: .bottomTrailing) {
                 if !drafting {
                     FloatingPlusButton(size: 52, action: startDraft)
@@ -89,6 +97,10 @@ struct MacTodayView: View {
         .onChange(of: draft) { _, _ in updateHold() }
         .onChange(of: editingID) { _, _ in updateHold() }
         .onChange(of: repeatingID) { _, _ in updateHold() }
+        // Planned for later from its popover: the row has gone, and its popover with it.
+        .onChange(of: store.later.count) { _, _ in
+            if let id = repeatingID, store.task(id) == nil { repeatingID = nil }
+        }
         .onChange(of: stopRepeatAsk) { _, _ in updateHold() }
         .askStopRepeating($stopRepeatAsk, store: store)
     }
@@ -276,6 +288,10 @@ struct MacTodayView: View {
             } move: { to in
                 withAnimation(.snappy) { store.move(fromOffsets: [index], toOffset: to) }
                 finisher.react(.reordered, in: store)
+            },
+            onPlan: { plan in
+                if editingID == task.id { editingID = nil }
+                withAnimation(.snappy) { store.setPlan(task.id, to: plan) }
             }
         )
     }
