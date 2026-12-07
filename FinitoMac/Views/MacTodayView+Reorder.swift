@@ -11,6 +11,12 @@ extension MacTodayView {
     /// The tasks in the order shown: during a drag, the dragged task sits at its drop position.
     var displayedTasks: [TaskItem] { TodayOrder.displayed(store.tasks, during: drag) }
 
+    /// The task suggested for Up Next, if suggestions are on; none while typing or dragging.
+    var upNextHint: UpNextAdvisor.Suggestion? {
+        guard editingID == nil, !drafting, drag == nil else { return nil }
+        return UpNextHints.suggestion(on: suggestsUpNext, tasks: displayedTasks, now: hintClock, calendar: store.calendar)
+    }
+
     func startInStack(_ point: CGPoint) -> CGPoint {
         CGPoint(x: point.x - stackOrigin.x, y: point.y - stackOrigin.y)
     }

@@ -41,6 +41,9 @@ struct TodayView: View {
     /// The focus timer, over everything.
     @State var showFocus = false
     @AppStorage(SettingsKey.understandPhrases) var understandsPhrases = true
+    @AppStorage(SettingsKey.suggestUpNext) var suggestsUpNext = false
+    /// The time Up Next suggestions are worked out for, moved on each minute.
+    @State var hintClock = Date()
     /// `hasSidebar`, held through a blip: as the Duo opens or shuts, the screen can report
     /// its new size before its new insets, and for a moment there's no column. Trash and
     /// Settings would be pushed or covered over the book then, and stay so once it's back.
@@ -233,6 +236,7 @@ struct TodayView: View {
         }
         .onChange(of: handingOver) { _, leaving in settleHandOver(of: leaving) }
         .onChange(of: scenePhase) { _, phase in if phase == .active { store.refreshDay() } }
+        .upNextHintClock($hintClock, on: suggestsUpNext)
         // The Action button (or a shortcut) asked for a new task.
         .onChange(of: QuickAddRequest.shared.number, initial: true) { _, _ in quickAddFromOutside() }
         // Away from Today the list isn't there to hear the keyboard: Done and the field from

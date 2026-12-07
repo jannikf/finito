@@ -34,6 +34,8 @@ enum SettingsKey {
     static let understandPhrases = "understandPhrases"
     /// The on-device model may read a task's title to suggest steps for it. Off until allowed.
     static let suggestSteps = "suggestSteps"
+    /// Mark a task that suits the time better than Up Next, from the clock and the calendar.
+    static let suggestUpNext = "suggestUpNext"
 }
 
 /// What plays as the last open task lands at today's sun: sounds from Gazza's opera house,

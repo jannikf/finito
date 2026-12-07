@@ -38,6 +38,9 @@ struct TaskRow: View {
     var onRepeat: (() -> Void)? = nil
     /// Up Next only: a focus timer for it.
     var onFocus: (() -> Void)? = nil
+    /// Suggested for Up Next, and why: a chip at the row's end that moves it there.
+    var hint: UpNextAdvisor.Reason? = nil
+    var onHint: () -> Void = {}
     /// VoiceOver's stand-ins for dragging: move up, down, to Up Next.
     var moves: [RowAction] = []
     private var isEditing: Bool { editingID == task.id }
@@ -98,6 +101,13 @@ struct TaskRow: View {
                 .padding(.trailing, 6)
         }
         .frame(minHeight: 45)
+        .overlay(alignment: .trailing) {
+            if let hint, !showsEditor, !lifted, !isStruck {
+                UpNextHintChip(reason: hint, action: onHint)
+                    .padding(.trailing, 4)
+                    .transition(.opacity)
+            }
+        }
         .clipShape(Rectangle())
     }
 

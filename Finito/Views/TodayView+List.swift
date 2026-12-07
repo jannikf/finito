@@ -229,8 +229,20 @@ extension TodayView {
             // A reminder repeats the way Reminders says.
             onRepeat: task.reminder == nil ? { openRepeat(for: task) } : nil,
             onFocus: index == 0 ? { openFocus(on: task) } : nil,
+            hint: upNextHint?.taskID == task.id ? upNextHint?.reason : nil,
+            onHint: {
+                endTyping()
+                if withAnimation(.snappy, { store.moveToTop(task.id) }) { finisher.react(.reordered, in: store) }
+                Announce.say(String(localized: "\(task.title) is up next"))
+            },
             moves: voiceMoves(for: task, at: index)
         )
+    }
+
+    /// The task suggested for Up Next, if suggestions are on; none while typing or dragging.
+    var upNextHint: UpNextAdvisor.Suggestion? {
+        guard editingID == nil, !drafting, drag == nil else { return nil }
+        return UpNextHints.suggestion(on: suggestsUpNext, tasks: displayedTasks, now: hintClock, calendar: store.calendar)
     }
 
     /// Reordering for VoiceOver, which can't drag.

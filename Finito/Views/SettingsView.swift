@@ -10,6 +10,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.dayHours) private var dayHours = Estimate.defaultDayHours
     @AppStorage(SettingsKey.understandPhrases) private var understandsPhrases = true
     @AppStorage(SettingsKey.suggestSteps) private var suggestsSteps = false
+    @AppStorage(SettingsKey.suggestUpNext) private var suggestsUpNext = false
     @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
     @AppStorage(SettingsKey.upNextLiveActivity) private var liveActivityOn = false
     @Environment(\.dismiss) private var dismiss
@@ -146,14 +147,22 @@ struct SettingsView: View {
                         .padding(.top, 13).padding(.bottom, 12)
                         .accessibilityIdentifier("stepsToggle")
                 }
+                SketchRule(opacity: 0.61).padding(.trailing, 1)
+                Toggle(isOn: $suggestsUpNext) { rowTitle("Suggest Up Next", icon: "sparkles") }
+                    .toggleStyle(SketchToggleStyle())
+                    .padding(.top, 13).padding(.bottom, 12)
+                    .accessibilityIdentifier("upNextToggle")
+                    .onChange(of: suggestsUpNext) { _, on in
+                        if on { Task { await UpNextCalendar.shared.requestAccess() } }
+                    }
             }
             .padding(.leading, 15)
             .padding(.trailing, 13)
             .sketchCard()
             .padding(.top, 9)
             footnote(StepsModel.isAvailable
-                     ? "“Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title. Suggested steps come from Apple Intelligence reading the task’s title on this device."
-                     : "“Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title.")
+                     ? "“Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title. Suggested steps come from Apple Intelligence reading the task’s title on this device. Suggest Up Next marks a task that suits the time better, from the clock, the estimates and, if you allow it, your calendar, all on this device."
+                     : "“Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title. Suggest Up Next marks a task that suits the time better, from the clock, the estimates and, if you allow it, your calendar, all on this device.")
                 .padding(.top, 8)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {

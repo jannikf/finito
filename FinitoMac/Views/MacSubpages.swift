@@ -136,6 +136,7 @@ private struct MacSettingsPage: View {
     @AppStorage(SettingsKey.dayHours) private var dayHours = Estimate.defaultDayHours
     @AppStorage(SettingsKey.understandPhrases) private var understandsPhrases = true
     @AppStorage(SettingsKey.suggestSteps) private var suggestsSteps = false
+    @AppStorage(SettingsKey.suggestUpNext) private var suggestsUpNext = false
     @AppStorage(SettingsKey.autoUpdate) private var autoUpdate = true
     @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
     @AppStorage(SettingsKey.panelSide) private var panelSide = PanelSide.right.rawValue
@@ -231,6 +232,16 @@ private struct MacSettingsPage: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.bottom, 6)
                     }
+                    ToggleRow(title: "Suggest Up Next", isOn: $suggestsUpNext, height: 44)
+                        .onChange(of: suggestsUpNext) { _, on in
+                            if on { Task { await UpNextCalendar.shared.requestAccess() } }
+                        }
+                    Text("A task that suits the time better than Up Next gets a mark: one that fits before your next event, a quick one late in the day. From the clock, the estimates and, if you allow it, your calendar, on this Mac.")
+                        .font(Theme.text(12.5))
+                        .italic()
+                        .foregroundStyle(Theme.faded)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, 6)
                     SliderRow(title: "A full day", value: $dayHours, range: 2...12, step: 0.5,
                               detail: Estimate.short(Int(dayHours * 60)), top: 14, bottom: 4)
                     Text("Give tasks an estimate from Plan or Repeat…. When today’s add up to more than this, Today says so.")

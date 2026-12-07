@@ -59,6 +59,8 @@ targets:
         INFOPLIST_KEY_NSSupportsLiveActivities: YES
         # Apple Reminders on Today (Settings → Apple Reminders); asked only when it's turned on.
         INFOPLIST_KEY_NSRemindersFullAccessUsageDescription: "Finito shows the reminders from the lists you pick on Today, and completes a reminder when you tick it off."
+        # Up Next suggestions (Settings → Planning); asked only when they're turned on.
+        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: "Finito looks at when your next event starts, on this device, to suggest a task that fits before it."
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "FinitoAlternate FinitoDiva FinitoTomato FinitoRoyal FinitoEspresso FinitoCurtain FinitoMasterpiece"
@@ -99,6 +101,8 @@ targets:
         INFOPLIST_KEY_NSHumanReadableCopyright: ""
         # Apple Reminders on Today (Settings → Apple Reminders); asked only when it's turned on.
         INFOPLIST_KEY_NSRemindersFullAccessUsageDescription: "Finito shows the reminders from the lists you pick on Today, and completes a reminder when you tick it off."
+        # Up Next suggestions (Settings → Planning); asked only when they're turned on.
+        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: "Finito looks at when your next event starts, on this device, to suggest a task that fits before it."
         ENABLE_HARDENED_RUNTIME: YES
         COMBINE_HIDPI_IMAGES: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: MacAppIcon

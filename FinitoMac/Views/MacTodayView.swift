@@ -10,6 +10,9 @@ struct MacTodayView: View {
 
     @State var finisher = Finisher()
     @AppStorage(SettingsKey.understandPhrases) var understandsPhrases = true
+    @AppStorage(SettingsKey.suggestUpNext) var suggestsUpNext = false
+    /// The time Up Next suggestions are worked out for, moved on each minute.
+    @State var hintClock = Date()
     @State var editingID: UUID?
     /// The task whose repeat popover is open.
     @State var repeatingID: UUID?
@@ -110,6 +113,7 @@ struct MacTodayView: View {
             if let id = repeatingID, store.task(id) == nil { repeatingID = nil }
         }
         .onChange(of: stopRepeatAsk) { _, _ in updateHold() }
+        .upNextHintClock($hintClock, on: suggestsUpNext)
         .askStopRepeating($stopRepeatAsk, store: store)
     }
 
@@ -307,7 +311,8 @@ struct MacTodayView: View {
                 let timer = FocusTimer.shared
                 if timer.isFocusing(on: task.id) { timer.retitle(task.title) } else { timer.start(task) }
                 model.route = .focus
-            } : nil
+            } : nil,
+            hint: upNextHint?.taskID == task.id ? upNextHint?.reason : nil
         )
     }
 

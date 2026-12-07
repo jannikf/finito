@@ -34,6 +34,8 @@ struct MacTaskRow: View {
     var onPlan: (TaskPlan) -> Void = { _ in }
     /// Up Next only: a focus timer for it.
     var onFocus: (() -> Void)? = nil
+    /// Suggested for Up Next, and why: a chip at the row's end that moves it there.
+    var hint: UpNextAdvisor.Reason? = nil
     @Environment(FinitoStore.self) private var store
     @State private var draft = ""
     /// The field has this task's title to start from. Editing can start from the list
@@ -126,6 +128,13 @@ struct MacTaskRow: View {
                 .padding(.trailing, 6)
         }
         .frame(minHeight: 45)
+        .overlay(alignment: .trailing) {
+            if let hint, let onMoveToTop, !isEditing, !lifted, !isStruck, !hovering {
+                UpNextHintChip(reason: hint, action: onMoveToTop)
+                    .padding(.trailing, 6)
+                    .transition(.opacity)
+            }
+        }
         .background {
             if hovering && !isEditing && !lifted {
                 SketchShape(radius: 9).fill(Theme.slip.opacity(0.7))
