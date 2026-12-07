@@ -299,7 +299,8 @@ struct TodayView: View {
             HStack(spacing: 0) {
                 if isSpread {
                     GazzaPage(reaction: reaction, scene: gazzaScene, inset: inset, isDropTarget: overDonePage,
-                              doneFrames: doneFrames, carriedID: carriedDone?.item.id)
+                              doneFrames: doneFrames, carriedID: carriedDone?.item.id,
+                              onTapGazza: { finisher.gazza.anotherLine() })
                         .modifier(TaskReorderPress.Attach(canBegin: { finishedItem(at: $0) != nil }, onPress: carryFinished))
                         .frame(width: pageFold)
                         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { donePageBox.frame = $0 }

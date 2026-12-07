@@ -239,6 +239,8 @@ final class GazzaDirector {
     /// The quiet line for now, when no reaction is playing. `drafting`: a new task's row is
     /// open and being typed into.
     func resting(open: Int, completed: Int, drafting: Bool = false, now: Date = Date()) -> GazzaReaction {
+        // Read, so a tap asking for another line (`anotherLine`) redraws whoever shows this one.
+        _ = revision
         // Everything done with nothing open is the curtain, even straight after a launch.
         let curtain = afterCurtain || (open == 0 && completed > 0)
         let (lines, pose) = GazzaReaction.repertoire(open: open, completed: completed, afterCurtain: curtain,
@@ -278,6 +280,14 @@ final class GazzaDirector {
         default:
             return event
         }
+    }
+
+    /// Gazza was tapped: whatever he was saying, he moves on to another of the lines for now.
+    func anotherLine() {
+        reaction = nil
+        // Keeps the last line, so the new pick isn't the same one again.
+        restingPick = (situation: "", line: restingPick?.line ?? "")
+        revision += 1
     }
 
     func respond(to event: Event, open: Int, done: Int = 0, now: Date = Date()) {

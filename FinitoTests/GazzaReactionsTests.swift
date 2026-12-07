@@ -5,6 +5,24 @@ import XCTest
 final class GazzaReactionsTests: XCTestCase {
     private let start = Date(timeIntervalSince1970: 1_000)
 
+    func testATapGivesAnotherLine() {
+        let director = GazzaDirector()
+        let first = director.resting(open: 3, completed: 1)
+        XCTAssertEqual(director.resting(open: 3, completed: 1).line, first.line, "The line holds while nothing changes")
+        director.anotherLine()
+        let second = director.resting(open: 3, completed: 1)
+        XCTAssertNotEqual(second.line, first.line)
+        XCTAssertEqual(second.pose, first.pose)
+    }
+
+    func testATapEndsALiveReaction() {
+        let director = GazzaDirector()
+        director.respond(to: .firstTask, open: 1)
+        XCTAssertNotNil(director.reaction)
+        director.anotherLine()
+        XCTAssertNil(director.reaction)
+    }
+
     func testWorkloadPosesCoverEmptyFinaleAndCrowdedStates() {
         XCTAssertEqual(GazzaReaction.resting(open: 0, completed: 0).pose, .sceptical)
         XCTAssertEqual(GazzaReaction.resting(open: 0, completed: 3).pose, .satisfied)
