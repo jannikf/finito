@@ -47,11 +47,12 @@ struct FinitoApp: App {
             store.refreshDay()
             WidgetTickListener.start { store.applyWidgetTicks() }
             FinitoAppDelegate.onRemoteNotification = { await sync.fetchNow() }
-            IntentServices.register(store: store, sync: sync)
+            let reminders = ReminderBridge(store: store)
+            IntentServices.register(store: store, sync: sync, reminders: reminders)
             UpNextActivity.start(store: store, sync: sync)
             _store = State(initialValue: store)
             _sync = State(initialValue: sync)
-            _reminders = State(initialValue: ReminderBridge(store: store))
+            _reminders = State(initialValue: reminders)
         }
     }
 

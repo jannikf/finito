@@ -58,6 +58,22 @@ final class ReminderBridge {
     private(set) var lists: [ReminderList] = []
     private(set) var selectedListIDs: Set<String>
     var isOn: Bool { wantsOn && access == .granted }
+    /// What a Focus filter lets through while that Focus is on; nil when no filter applies.
+    private(set) var focus: FocusLimit?
+
+    /// A Focus filter's say over reminders: none at all, or only these lists (nil: the ones
+    /// picked in Settings). Settings' own choice is left as it is, for when the Focus ends.
+    struct FocusLimit: Codable, Equatable {
+        var showsReminders = true
+        var listIDs: Set<String>?
+    }
+
+    /// The lists Today shows now: Settings' choice, unless a Focus says otherwise.
+    var shownListIDs: Set<String> {
+        guard let focus else { return selectedListIDs }
+        guard focus.showsReminders else { return [] }
+        return focus.listIDs ?? selectedListIDs
+    }
 
     @ObservationIgnored private let store: FinitoStore
     @ObservationIgnored private let eventStore = EKEventStore()
@@ -70,6 +86,8 @@ final class ReminderBridge {
     private static let listsKey = "remindersLists"
     /// Reminders deleted here, kept out of Finito even after the trash forgets them. This device's own.
     private static let dismissedKey = "remindersDismissed"
+    /// The Focus filter in force, kept across launches: the Focus may outlast the app.
+    private static let focusKey = "remindersFocusLimit"
     /// Give Undo time (the slip shows for `UndoWindow.seconds`) before a tick goes to Reminders.
     private static var settle: TimeInterval { UndoWindow.seconds + 1 }
 
@@ -78,6 +96,7 @@ final class ReminderBridge {
         access = Self.currentAccess()
         wantsOn = UserDefaults.standard.bool(forKey: Self.onKey)
         selectedListIDs = Set(UserDefaults.standard.stringArray(forKey: Self.listsKey) ?? [])
+        focus = UserDefaults.standard.data(forKey: Self.focusKey).flatMap { try? JSONDecoder().decode(FocusLimit.self, from: $0) }
         store.onReminderEdit = { [weak self] edit in
             switch edit {
             case .renamed(let link, let title): self?.rename(link, to: title)
@@ -132,6 +151,20 @@ final class ReminderBridge {
         if shown { ids.insert(id) } else { ids.remove(id) }
         setSelected(ids)
         Task { await refresh(pruning: true) }
+    }
+
+    /// A Focus came on or went off. Reminders from lists it hides leave Today; when it ends
+    /// they come back.
+    func setFocus(_ limit: FocusLimit?) async {
+        let limit = limit == FocusLimit() ? nil : limit
+        guard limit != focus else { return }
+        focus = limit
+        if let limit, let data = try? JSONEncoder().encode(limit) {
+            UserDefaults.standard.set(data, forKey: Self.focusKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: Self.focusKey)
+        }
+        await refresh(pruning: true)
     }
 
     /// Settings comes forward: the user may have changed access in the system's Settings.
@@ -205,7 +238,8 @@ final class ReminderBridge {
             if rerun { rerun = false; refreshSoon() }
         }
 
-        let selected = eventStore.calendars(for: .reminder).filter { selectedListIDs.contains($0.calendarIdentifier) }
+        let shown = shownListIDs
+        let selected = eventStore.calendars(for: .reminder).filter { shown.contains($0.calendarIdentifier) }
         let open = selected.isEmpty ? [] : await fetch(
             eventStore.predicateForIncompleteReminders(withDueDateStarting: nil, ending: nil, calendars: selected))
         guard isOn else { return }
@@ -243,7 +277,7 @@ final class ReminderBridge {
                 if r.repeats, (r.dueDay ?? "") > (link.dueDay ?? "") {
                     // A repeating reminder completed in Reminders moves on to its next date.
                     changes.file.append((task.id, now))
-                } else if !selectedListIDs.contains(r.listID) {
+                } else if !shown.contains(r.listID) {
                     if pruning { changes.remove.append(task.id) }
                 } else {
                     // Moved to another day: this day's task goes; the new day brings its own.

@@ -10,15 +10,18 @@ import Foundation
 final class IntentServices {
     let store: FinitoStore
     let sync: CloudSync?
+    /// Apple Reminders on Today, for Focus filters; nil in tests and demos.
+    let reminders: ReminderBridge?
 
-    init(store: FinitoStore, sync: CloudSync?) {
+    init(store: FinitoStore, sync: CloudSync?, reminders: ReminderBridge? = nil) {
         self.store = store
         self.sync = sync
+        self.reminders = reminders
     }
 
     /// Registers the store with App Intents. Call from the app's launch, before any intent runs.
-    static func register(store: FinitoStore, sync: CloudSync?) {
-        let services = IntentServices(store: store, sync: sync)
+    static func register(store: FinitoStore, sync: CloudSync?, reminders: ReminderBridge? = nil) {
+        let services = IntentServices(store: store, sync: sync, reminders: reminders)
         AppDependencyManager.shared.add(dependency: services)
     }
 
@@ -55,6 +58,24 @@ final class IntentServices {
         freshen()
         guard let task = store.task(id) else { throw FinitoIntentError.taskGone }
         return await finish(task)
+    }
+
+    /// Today's open tasks, in order.
+    func todayTasks() -> [TaskItem] {
+        freshen()
+        return store.tasks
+    }
+
+    /// Moves a task to the top of today's list, so it's up next.
+    func makeUpNext(_ id: UUID) async throws -> TaskItem {
+        freshen()
+        guard let index = store.tasks.firstIndex(where: { $0.id == id }) else { throw FinitoIntentError.taskGone }
+        let task = store.tasks[index]
+        if index > 0 {
+            store.move(fromOffsets: IndexSet(integer: index), toOffset: 0)
+            await saveAndSend()
+        }
+        return task
     }
 
     func entity(_ task: TaskItem) -> TaskEntity {
@@ -238,6 +259,53 @@ struct CompleteTaskIntent: AppIntent {
     }
 }
 
+/// Today's open tasks, for a shortcut to go through.
+struct GetTodayTasksIntent: AppIntent {
+    static let title: LocalizedStringResource = "Get Today’s Tasks"
+    static let description = IntentDescription("Gives the open tasks on today’s list in Finito, in order.")
+
+    @Dependency private var services: IntentServices
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<[TaskEntity]> & ProvidesDialog {
+        let tasks = services.todayTasks()
+        let entities = tasks.map { services.entity($0) }
+        let dialog: IntentDialog = switch tasks.count {
+        case 0: "Nothing on today’s list. Bravissimo!"
+        case 1: "One task today: “\(tasks[0].title)”."
+        default: "\(tasks.count) tasks today, starting with “\(tasks[0].title)”."
+        }
+        return .result(value: entities, dialog: dialog)
+    }
+}
+
+/// Puts a task at the top of today's list.
+struct MakeUpNextIntent: AppIntent {
+    static let title: LocalizedStringResource = "Make Up Next"
+    static let description = IntentDescription("Moves a task to the top of today’s list in Finito.")
+
+    @Parameter(title: "Task")
+    var task: TaskEntity
+
+    @Dependency private var services: IntentServices
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Make \(\.$task) up next")
+    }
+
+    init() {}
+
+    init(task: TaskEntity) {
+        self.task = task
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<TaskEntity> & ProvidesDialog {
+        let moved = try await services.makeUpNext(task.id)
+        return .result(value: services.entity(moved), dialog: "“\(moved.title)” is up next.")
+    }
+}
+
 private enum FinishedDialog {
     @MainActor
     static func after(_ finished: IntentServices.Finished) -> IntentDialog {
@@ -283,6 +351,15 @@ struct FinitoShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Up Next",
             systemImageName: "list.bullet"
+        )
+        AppShortcut(
+            intent: GetTodayTasksIntent(),
+            phrases: [
+                "What’s on my \(.applicationName) list",
+                "Read my \(.applicationName) list",
+            ],
+            shortTitle: "Today’s Tasks",
+            systemImageName: "list.number"
         )
         AppShortcut(
             intent: FinishUpNextIntent(),

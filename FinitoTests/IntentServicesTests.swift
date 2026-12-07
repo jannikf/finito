@@ -79,6 +79,48 @@ final class IntentServicesTests: XCTestCase {
         XCTAssertEqual(services.store.tasks.count, 1)
     }
 
+    func testTodayTasksAreTheOpenOnesInOrder() {
+        let services = makeServices(["Water the basil", "Call Mom"])
+        XCTAssertEqual(services.todayTasks().map(\.title), ["Water the basil", "Call Mom"])
+    }
+
+    func testMakeUpNextMovesTheTaskToTheTop() async throws {
+        let services = makeServices(["Water the basil", "Call Mom", "Pay rent"])
+        let id = services.store.tasks[2].id
+        let moved = try await services.makeUpNext(id)
+        XCTAssertEqual(moved.title, "Pay rent")
+        XCTAssertEqual(services.store.tasks.map(\.title), ["Pay rent", "Water the basil", "Call Mom"])
+        XCTAssertTrue(services.entity(moved).isUpNext)
+    }
+
+    func testMakeUpNextOnAGoneTaskSaysSo() async {
+        let services = makeServices(["Water the basil"])
+        do {
+            _ = try await services.makeUpNext(UUID())
+            XCTFail("A missing task was moved")
+        } catch {
+            XCTAssertEqual(error as? FinitoIntentError, .taskGone)
+        }
+    }
+
+    func testFocusFilterDefaultsMeanNoLimit() {
+        var filter = FinitoFocusFilter()
+        filter.showsReminders = true
+        filter.lists = nil
+        XCTAssertEqual(filter.limit, ReminderBridge.FocusLimit())
+        filter.lists = []
+        XCTAssertEqual(filter.limit, ReminderBridge.FocusLimit())
+    }
+
+    func testFocusFilterCanHideRemindersOrPickLists() {
+        var filter = FinitoFocusFilter()
+        filter.showsReminders = false
+        filter.lists = [ReminderListEntity(id: "work", name: "Work")]
+        XCTAssertEqual(filter.limit, ReminderBridge.FocusLimit(showsReminders: false, listIDs: nil))
+        filter.showsReminders = true
+        XCTAssertEqual(filter.limit, ReminderBridge.FocusLimit(showsReminders: true, listIDs: ["work"]))
+    }
+
     func testTaskQueryEntitiesComeFromTheList() {
         let services = makeServices(["Water the basil", "Call Mom"])
         let entities = services.store.tasks.map { services.entity($0) }

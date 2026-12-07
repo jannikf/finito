@@ -45,7 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sync = Launch.isEphemeral ? nil : CloudSync(store: store)
         reminders = Launch.isEphemeral ? nil : ReminderBridge(store: store)
         panel = PanelController(store: store, sync: sync, reminders: reminders)
-        IntentServices.register(store: store, sync: sync)
+        IntentServices.register(store: store, sync: sync, reminders: reminders)
         super.init()
     }
 
