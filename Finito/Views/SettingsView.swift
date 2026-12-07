@@ -8,6 +8,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
     @AppStorage(SettingsKey.holdDuration) private var holdDuration = HoldCheck.defaultHold
     @AppStorage(SettingsKey.dayHours) private var dayHours = Estimate.defaultDayHours
+    @AppStorage(SettingsKey.understandPhrases) private var understandsPhrases = true
     @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
     @AppStorage(SettingsKey.upNextLiveActivity) private var liveActivityOn = false
     @Environment(\.dismiss) private var dismiss
@@ -132,6 +133,18 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 0) {
             SketchSectionLabel(title: "Planning")
                 .padding(.top, 23)
+            VStack(alignment: .leading, spacing: 0) {
+                Toggle(isOn: $understandsPhrases) { rowTitle("Understand dates as you type", icon: "text.magnifyingglass") }
+                    .toggleStyle(SketchToggleStyle())
+                    .padding(.top, 13).padding(.bottom, 12)
+                    .accessibilityIdentifier("phrasesToggle")
+            }
+            .padding(.leading, 15)
+            .padding(.trailing, 13)
+            .sketchCard()
+            .padding(.top, 9)
+            footnote("“Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title.")
+                .padding(.top, 8)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
                     rowTitle("A full day", icon: "clock")

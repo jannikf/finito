@@ -69,8 +69,9 @@ final class FinitoStore {
         let start = calendar.startOfDay(for: now())
         if start != today { today = start }
         purgeExpiredTrash()
-        addDueCopies()
+        // A repeating task planned for its first day arrives first, so no copy joins it.
         bringDueTasks()
+        addDueCopies()
     }
 
     // MARK: Editing

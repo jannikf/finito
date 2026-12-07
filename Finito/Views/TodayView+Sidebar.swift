@@ -256,7 +256,7 @@ extension TodayView {
 
     var quickAddCard: some View {
         QuickAddCard(onAdd: { title in
-            if store.add(title) != nil { finisher.react(.added, in: store) }
+            if store.addTypedAsking(title, understands: understandsPhrases) != nil { finisher.react(.added, in: store) }
         }, onClose: {
             withAnimation(reduceMotion ? nil : .snappy) { quickAdding = false }
         })

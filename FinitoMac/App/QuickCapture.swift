@@ -180,7 +180,8 @@ final class QuickCaptureController: NSObject, NSWindowDelegate {
 
     private func add(_ title: String) {
         store.refreshDay()
-        guard store.add(title) != nil else { return }
+        let understands = UserDefaults.standard.object(forKey: SettingsKey.understandPhrases) as? Bool ?? true
+        guard store.addTypedAsking(title, understands: understands) != nil else { return }
         FinitoPersistence.flush()
         Task { await sync?.sendNow() }
         hide()

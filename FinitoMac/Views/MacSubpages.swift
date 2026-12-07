@@ -134,6 +134,7 @@ private struct MacSettingsPage: View {
     @AppStorage(SettingsKey.edgeDelay) private var edgeDelay = 0.35
     @AppStorage(SettingsKey.holdDuration) private var holdDuration = HoldCheck.defaultHold
     @AppStorage(SettingsKey.dayHours) private var dayHours = Estimate.defaultDayHours
+    @AppStorage(SettingsKey.understandPhrases) private var understandsPhrases = true
     @AppStorage(SettingsKey.autoUpdate) private var autoUpdate = true
     @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
     @AppStorage(SettingsKey.panelSide) private var panelSide = PanelSide.right.rawValue
@@ -213,6 +214,13 @@ private struct MacSettingsPage: View {
                 }
 
                 SettingsSection("Planning") {
+                    ToggleRow(title: "Understand dates as you type", isOn: $understandsPhrases, height: 44)
+                    Text("“Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and the words come off its title.")
+                        .font(Theme.text(12.5))
+                        .italic()
+                        .foregroundStyle(Theme.faded)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, 6)
                     SliderRow(title: "A full day", value: $dayHours, range: 2...12, step: 0.5,
                               detail: Estimate.short(Int(dayHours * 60)), top: 14, bottom: 4)
                     Text("Give tasks an estimate from Plan or Repeat…. When today’s add up to more than this, Today says so.")

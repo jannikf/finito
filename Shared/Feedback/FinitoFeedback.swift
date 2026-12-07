@@ -30,6 +30,8 @@ enum SettingsKey {
     static let updatedFrom = "updatedFromVersion"
     /// Hours of work a day holds: past this, Today says the estimates won't fit.
     static let dayHours = "dayHours"
+    /// Read "tomorrow", "every Monday", "30m" in a typed task as its plan, repeat and estimate.
+    static let understandPhrases = "understandPhrases"
 }
 
 /// What plays as the last open task lands at today's sun: sounds from Gazza's opera house,

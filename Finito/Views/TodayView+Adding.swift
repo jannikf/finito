@@ -59,13 +59,14 @@ extension TodayView {
             var still = Transaction()
             still.disablesAnimations = true
             withTransaction(still) {
-                if let task = store.add(title, after: draftAfter) {
+                if let (task, phrase) = store.addTypedAsking(title, after: draftAfter, understands: understandsPhrases,
+                                                             onRefined: { Announce.say($0) }) {
                     // Added under a task: the next one goes under this one.
-                    if draftAfter != nil { draftAfter = task.id }
+                    if draftAfter != nil, task.plan == nil { draftAfter = task.id }
                     lastAddedID = task.id
                     finisher.react(.added, in: store)
                     // The field empties for the next one: say the task went on the list.
-                    Announce.say(String(localized: "Added \(task.title)"))
+                    Announce.say(store.addedSentence(task, phrase))
                 }
             }
         }

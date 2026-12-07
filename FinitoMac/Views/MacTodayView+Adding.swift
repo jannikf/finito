@@ -97,11 +97,12 @@ extension MacTodayView {
         if store.tasks.isEmpty { TapeRoll.rollNext() }
         withTransaction(still) {
             draft = ""
-            if let task = store.add(text, after: draftAfter) {
+            if let (task, phrase) = store.addTypedAsking(text, after: draftAfter, understands: understandsPhrases,
+                                                         onRefined: { Announce.say($0) }) {
                 // Mid-list, the next row opens under the task just added.
-                if draftAfter != nil { draftAfter = task.id }
+                if draftAfter != nil, task.plan == nil { draftAfter = task.id }
                 lastAddedID = task.id
-                Announce.say(String(localized: "Added \(task.title)"))
+                Announce.say(store.addedSentence(task, phrase))
                 finisher.react(.added, in: store)
             }
         }

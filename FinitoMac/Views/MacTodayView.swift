@@ -9,6 +9,7 @@ struct MacTodayView: View {
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
 
     @State var finisher = Finisher()
+    @AppStorage(SettingsKey.understandPhrases) var understandsPhrases = true
     @State var editingID: UUID?
     /// The task whose repeat popover is open.
     @State var repeatingID: UUID?

@@ -34,7 +34,8 @@ final class IntentServices {
     /// Adds a task at the end of today's list.
     func add(_ title: String) async throws -> TaskItem {
         freshen()
-        guard let task = store.add(title) else { throw FinitoIntentError.emptyTitle }
+        let understands = UserDefaults.standard.object(forKey: SettingsKey.understandPhrases) as? Bool ?? true
+        guard let task = store.addTyped(title, understands: understands)?.task else { throw FinitoIntentError.emptyTitle }
         await saveAndSend()
         return task
     }

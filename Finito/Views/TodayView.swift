@@ -40,6 +40,7 @@ struct TodayView: View {
     @State var showLater = false
     /// The focus timer, over everything.
     @State var showFocus = false
+    @AppStorage(SettingsKey.understandPhrases) var understandsPhrases = true
     /// `hasSidebar`, held through a blip: as the Duo opens or shuts, the screen can report
     /// its new size before its new insets, and for a moment there's no column. Trash and
     /// Settings would be pushed or covered over the book then, and stay so once it's back.

@@ -67,27 +67,3 @@ struct PlanPicker: View {
         }
     }
 }
-
-extension TaskPlan {
-    /// "Tomorrow", "Friday", "12 Dec", or "Someday".
-    func label(calendar: Calendar = .current, today: Date) -> String {
-        guard let day = date(calendar: calendar) else { return String(localized: "Someday") }
-        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: today), to: day).day ?? 0
-        switch days {
-        case ...0: return String(localized: "Today")
-        case 1: return String(localized: "Tomorrow")
-        case 2...6: return day.formatted(.dateTime.weekday(.wide))
-        default:
-            let sameYear = calendar.component(.year, from: day) == calendar.component(.year, from: today)
-            return sameYear ? day.formatted(.dateTime.day().month(.abbreviated))
-                : day.formatted(.dateTime.day().month(.abbreviated).year())
-        }
-    }
-
-    /// The start of next week, as the calendar starts its weeks.
-    static func nextWeek(calendar: Calendar, today: Date) -> TaskPlan {
-        let start = calendar.nextDate(after: today, matching: DateComponents(weekday: calendar.firstWeekday),
-                                      matchingPolicy: .nextTime) ?? today.addingTimeInterval(7 * 86_400)
-        return .on(start, calendar: calendar)
-    }
-}
