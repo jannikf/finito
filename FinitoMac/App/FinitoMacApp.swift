@@ -35,6 +35,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let reminders: ReminderBridge?
     let panel: PanelController
     private var edge: EdgeWatcher?
+    private var hotKey: GlobalHotKey?
+    private lazy var capture = QuickCaptureController(store: store, sync: sync)
 
     override init() {
         UserDefaults.standard.register(defaults: [SettingsKey.sound: true, SettingsKey.edgeDelay: 0.35,
@@ -78,6 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         edge.start()
         self.edge = edge
+        startQuickCapture()
 
         if !isDemo {
             enableLaunchAtLoginOnFirstRun()
@@ -110,6 +113,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
         Task { await sync?.fetchNow() }
+    }
+
+    /// The quick-capture shortcut, kept in step with Settings.
+    private func startQuickCapture() {
+        let hotKey = GlobalHotKey { [weak self] in self?.quickCapture() }
+        var registered = QuickCaptureShortcut.current
+        hotKey.set(registered)
+        self.hotKey = hotKey
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil,
+                                               queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                let shortcut = QuickCaptureShortcut.current
+                guard shortcut != registered else { return }
+                registered = shortcut
+                self?.hotKey?.set(shortcut)
+            }
+        }
+    }
+
+    /// With the panel open, the new task starts there, on Today; otherwise the capture box opens
+    /// (or closes, on a second press).
+    func quickCapture() {
+        if panel.isShown {
+            panel.model.route = nil
+            panel.show(on: NSScreen.main ?? NSScreen.screens[0], takeFocus: true)
+        } else if capture.isShown {
+            capture.hide()
+        } else {
+            capture.show()
+        }
     }
 
     func showSettings() {

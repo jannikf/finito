@@ -118,6 +118,7 @@ private struct MacSettingsPage: View {
     @AppStorage(SettingsKey.autoUpdate) private var autoUpdate = true
     @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
     @AppStorage(SettingsKey.panelSide) private var panelSide = PanelSide.right.rawValue
+    @AppStorage(SettingsKey.quickCaptureShortcut) private var captureShortcut = QuickCaptureShortcut.fallback.rawValue
     @Environment(PanelModel.self) private var model
     @Environment(CloudSync.self) private var sync: CloudSync?
     @Environment(ReminderBridge.self) private var reminders: ReminderBridge?
@@ -155,6 +156,29 @@ private struct MacSettingsPage: View {
                                 launchAtLogin = SMAppService.mainApp.status == .enabled
                             }
                         }
+                }
+
+                SettingsSection("Quick add") {
+                    HStack(spacing: 12) {
+                        Text("Shortcut")
+                            .font(Theme.text(16, .medium))
+                            .foregroundStyle(Theme.ink)
+                        Spacer(minLength: 8)
+                        PencilChoice(options: QuickCaptureShortcut.allCases.map {
+                                         .init(value: $0.rawValue, title: Text(verbatim: $0.title).accessibilityLabel($0.spokenTitle))
+                                     },
+                                     selection: $captureShortcut, height: 30, optionWidth: 78,
+                                     identifierPrefix: "quickCaptureShortcut")
+                    }
+                    .frame(minHeight: 45)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Quick add shortcut")
+                    Text("Add a task from any app, without opening the panel.")
+                        .font(Theme.text(12.5))
+                        .italic()
+                        .foregroundStyle(Theme.faded)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, 10)
                 }
 
                 SettingsSection("Completing a task") {

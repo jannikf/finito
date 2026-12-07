@@ -20,6 +20,8 @@ enum SettingsKey {
     static let pinned = "panelPinned"
     /// macOS: which side of the screen the panel lives on. See `PanelSide`.
     static let panelSide = "panelSide"
+    /// macOS: the shortcut that opens quick capture from any app. See `QuickCaptureShortcut`.
+    static let quickCaptureShortcut = "quickCaptureShortcut"
     /// macOS, direct-download build: check GitHub for new versions once a day.
     static let autoUpdate = "automaticallyCheckForUpdates"
     static let lastUpdateCheck = "lastUpdateCheck"
