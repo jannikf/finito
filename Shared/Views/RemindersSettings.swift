@@ -28,8 +28,52 @@ struct RemindersSettingsRows: View {
                     SketchRule(opacity: 0.6).padding(.trailing, 1)
                     listRow(list)
                 }
+                if !bridge.saveLists.isEmpty {
+                    SketchRule(opacity: 0.6).padding(.trailing, 1)
+                    saveRow
+                }
             }
         }
+    }
+
+    /// Where tasks typed in Finito go: nowhere else, or to one of the lists shown.
+    private var saveRow: some View {
+        let current = bridge.saveLists.first { $0.id == bridge.saveListID }
+        return HStack(spacing: 8) {
+            Text("New tasks go to")
+                .font(Theme.text(15.5, .medium))
+                .foregroundStyle(Theme.ink)
+            Spacer(minLength: 8)
+            Menu {
+                Button { bridge.setSaveList(nil) } label: {
+                    if current == nil { Label("Finito only", systemImage: "checkmark") } else { Text("Finito only") }
+                }
+                ForEach(bridge.saveLists) { list in
+                    Button { bridge.setSaveList(list.id) } label: {
+                        if current?.id == list.id { Label(list.title, systemImage: "checkmark") } else { Text(verbatim: list.title) }
+                    }
+                }
+            } label: {
+                HStack(spacing: 5) {
+                    if let current { Circle().fill(current.color).frame(width: 8, height: 8) }
+                    Text(current.map { $0.title } ?? String(localized: "Finito only"))
+                        .font(Theme.text(15))
+                        .foregroundStyle(Theme.faded)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Theme.faded)
+                }
+                .contentShape(Rectangle())
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .fixedSize()
+            .accessibilityIdentifier("remindersSaveList")
+        }
+        .padding(.vertical, 6)
+        .frame(minHeight: listRowHeight)
+        .accessibilityElement(children: .contain)
     }
 
     private func listRow(_ list: ReminderList) -> some View {
@@ -83,8 +127,13 @@ struct RemindersFootnote: View {
             }
             .modifier(Note(size: size))
         } else {
-            Text("Reminders due today, overdue or without a date appear on Today. Ticking one off completes it in Reminders; deleting one here leaves the reminder alone.")
-                .modifier(Note(size: size))
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Reminders due today, overdue or without a date appear on Today; one moved to a later day waits on Later. Ticking one off completes it in Reminders and planning one moves its date; deleting one here leaves the reminder alone.")
+                if bridge.isOn, bridge.saveListID != nil {
+                    Text("Tasks you add in Finito become reminders in that list too.")
+                }
+            }
+            .modifier(Note(size: size))
         }
     }
 

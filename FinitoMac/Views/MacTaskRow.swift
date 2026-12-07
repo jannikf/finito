@@ -67,10 +67,11 @@ struct MacTaskRow: View {
         .contextMenu {
             Button("Edit") { beginEditing() }
             if let onMoveToTop { Button("Move to Top", action: onMoveToTop) }
-            if !lifted, task.reminder == nil {
+            if !lifted {
                 if Feature.laterDays.isOn { Button("Do Tomorrow") { onPlan(.on(tomorrow, calendar: store.calendar)) } }
-                if Feature.someday.isOn { Button("Move to Someday") { onPlan(.someday) } }
-                Button("Plan or Repeat…") { repeatingID.wrappedValue = task.id }
+                // A reminder has no Someday, and repeats as Reminders says.
+                if Feature.someday.isOn, task.reminder == nil { Button("Move to Someday") { onPlan(.someday) } }
+                Button(task.reminder == nil ? "Plan or Repeat…" : "Plan…") { repeatingID.wrappedValue = task.id }
             }
             Button("Mark as Done", action: onComplete)
             Divider()
@@ -178,9 +179,9 @@ struct MacTaskRow: View {
         guard !isStruck, !lifted else { return [] }
         var actions = [RowAction(name: String(localized: "Edit"), perform: beginEditing),
                        RowAction(name: String(localized: "Delete task"), perform: onDelete)]
-        if task.reminder == nil {
-            actions.append(RowAction(name: String(localized: "Repeat…")) { repeatingID.wrappedValue = task.id })
-        }
+        actions.append(RowAction(name: task.reminder == nil ? String(localized: "Repeat…") : String(localized: "Plan…")) {
+            repeatingID.wrappedValue = task.id
+        })
         return actions + moves
     }
 

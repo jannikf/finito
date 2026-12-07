@@ -38,6 +38,9 @@ final class FinitoStore {
     /// Called when a task that came from Apple Reminders is renamed or reopened here, so the
     /// reminder is too.
     @ObservationIgnored var onReminderEdit: ((ReminderEdit) -> Void)?
+    /// Called when a task is typed or imported here (not when one arrives from iCloud), so
+    /// it can go to Reminders too.
+    @ObservationIgnored var onTaskAdded: ((UUID) -> Void)?
 
     /// `snapshot` starts the store with given content instead of what `persistence` loads.
     init(persistence: FinitoPersistence?,
@@ -93,6 +96,7 @@ final class FinitoStore {
             let item = TaskItem(title: title, createdAt: now(), sortKey: (tasks.last?.sortKey ?? -1) + 1)
             tasks.append(item)
             commit([.save(item.id)])
+            onTaskAdded?(item.id)
             return item
         }
         let before = tasks[i].sortKey, next = tasks[i + 1].sortKey
@@ -103,10 +107,12 @@ final class FinitoStore {
             for j in tasks.indices { tasks[j].sortKey = Double(j) }
             item = tasks[i + 1]
             commit(tasks.map { .save($0.id) })
+            onTaskAdded?(item.id)
             return item
         }
         tasks.insert(item, at: i + 1)
         commit([.save(item.id)])
+        onTaskAdded?(item.id)
         return item
     }
 
@@ -115,6 +121,7 @@ final class FinitoStore {
         if let i = later.firstIndex(where: { $0.id == id }) {
             guard !title.isEmpty, later[i].title != title else { return }
             later[i].title = title
+            if let link = later[i].reminder { onReminderEdit?(.renamed(link, title)) }
             commit([.save(id)])
             return
         }
@@ -161,26 +168,51 @@ final class FinitoStore {
     // MARK: Later
 
     /// Plans the task for a later day or someday, taking it off today's list; a day that has
-    /// come (or nil) puts it back at the end of today's. Not a reminder's task: Reminders
-    /// says when that's due.
+    /// come (or nil) puts it back at the end of today's. A reminder's task can't go on
+    /// Someday; a day moves the reminder's due date in Reminders too.
     func setPlan(_ id: UUID, to plan: TaskPlan?) {
         var plan = plan
         if let day = plan?.date(calendar: calendar), day <= today { plan = nil }
         if let i = tasks.firstIndex(where: { $0.id == id }) {
-            guard let plan, tasks[i].reminder == nil else { return }
+            guard let plan, !(tasks[i].reminder != nil && plan == .someday) else { return }
             var task = tasks.remove(at: i)
             task.plan = plan
+            moveReminder(of: &task)
             later.append(task)
         } else if let i = later.firstIndex(where: { $0.id == id }) {
-            guard later[i].plan != plan else { return }
+            guard later[i].plan != plan, !(later[i].reminder != nil && plan == .someday) else { return }
             if let plan {
                 later[i].plan = plan
+                moveReminder(of: &later[i])
             } else {
                 var task = later.remove(at: i)
                 task.plan = nil
+                moveReminder(of: &task)
                 task.sortKey = (tasks.last?.sortKey ?? -1) + 1
                 tasks.append(task)
             }
+        } else {
+            return
+        }
+        commit([.save(id)])
+    }
+
+    /// A reminder's task planned for another day: its link follows, and Reminders hears it.
+    private func moveReminder(of task: inout TaskItem) {
+        guard let old = task.reminder else { return }
+        let day = task.plan?.storedValue ?? TaskPlan.on(today, calendar: calendar).storedValue
+        let new = ReminderLink(externalID: old.externalID, dueDay: day)
+        guard new != old else { return }
+        task.reminder = new
+        onReminderEdit?(.planned(old, new))
+    }
+
+    /// A task typed here that's now a reminder too.
+    func linkReminder(_ id: UUID, to link: ReminderLink) {
+        if let i = tasks.firstIndex(where: { $0.id == id }) {
+            tasks[i].reminder = link
+        } else if let i = later.firstIndex(where: { $0.id == id }) {
+            later[i].reminder = link
         } else {
             return
         }
@@ -380,20 +412,55 @@ final class FinitoStore {
         /// No longer shown (moved to a later day, deleted, list turned off): gone without a trace.
         var remove: [UUID] = []
         var retitle: [(id: UUID, title: String)] = []
-        var isEmpty: Bool { add.isEmpty && file.isEmpty && remove.isEmpty && retitle.isEmpty }
+        /// Moved to another day in Reminders: the task follows, to Later for a day to come,
+        /// or to the end of Today (plan nil).
+        var relink: [(id: UUID, link: ReminderLink, plan: TaskPlan?)] = []
+        var isEmpty: Bool { add.isEmpty && file.isEmpty && remove.isEmpty && retitle.isEmpty && relink.isEmpty }
     }
 
     func applyReminderChanges(_ c: ReminderChanges) {
         guard !c.isEmpty else { return }
         var changes: [RecordChange] = []
-        for (id, title) in c.retitle {
-            guard let i = tasks.firstIndex(where: { $0.id == id }), tasks[i].title != title, !title.isEmpty else { continue }
-            tasks[i].title = title
+        for (id, title) in c.retitle where !title.isEmpty {
+            if let i = tasks.firstIndex(where: { $0.id == id }), tasks[i].title != title {
+                tasks[i].title = title
+            } else if let i = later.firstIndex(where: { $0.id == id }), later[i].title != title {
+                later[i].title = title
+            } else {
+                continue
+            }
+            changes.append(.save(id))
+        }
+        for (id, link, plan) in c.relink {
+            var task: TaskItem
+            if let i = tasks.firstIndex(where: { $0.id == id }) {
+                task = tasks.remove(at: i)
+            } else if let i = later.firstIndex(where: { $0.id == id }) {
+                task = later.remove(at: i)
+            } else {
+                continue
+            }
+            let wasToday = task.plan == nil
+            task.reminder = link
+            task.plan = plan
+            if plan != nil {
+                later.append(task)
+            } else {
+                if !wasToday { task.sortKey = (tasks.last?.sortKey ?? -1) + 1 }
+                tasks.append(task)
+                sortTasks()
+            }
             changes.append(.save(id))
         }
         for (id, date) in c.file {
-            guard let i = tasks.firstIndex(where: { $0.id == id }) else { continue }
-            let task = tasks.remove(at: i)
+            let task: TaskItem
+            if let i = tasks.firstIndex(where: { $0.id == id }) {
+                task = tasks.remove(at: i)
+            } else if let i = later.firstIndex(where: { $0.id == id }) {
+                task = later.remove(at: i)
+            } else {
+                continue
+            }
             let item = FiledItem(id: task.reminder?.filedID ?? UUID(), title: task.title, createdAt: task.createdAt,
                                  filedAt: min(date, now()), reminder: task.reminder)
             filed.removeAll { $0.id == item.id }
@@ -402,8 +469,9 @@ final class FinitoStore {
         }
         if !c.file.isEmpty { filed.sort { $0.filedAt < $1.filedAt } }
         let gone = Set(c.remove)
-        let removed = tasks.filter { gone.contains($0.id) }.map(\.id)
+        let removed = (tasks + later).filter { gone.contains($0.id) }.map(\.id)
         tasks.removeAll { gone.contains($0.id) }
+        later.removeAll { gone.contains($0.id) }
         changes += removed.map { .delete($0) }
         var nextKey = (tasks.last?.sortKey ?? -1) + 1
         for var task in c.add where !tasks.contains(where: { $0.id == task.id }) {

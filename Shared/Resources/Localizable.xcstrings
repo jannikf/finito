@@ -4169,6 +4169,22 @@
         }
       }
     },
+    "Finito only" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kun Finito"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo Finito"
+          }
+        }
+      }
+    },
     "Finito reads a Todoist backup, a spreadsheet saved as CSV with a column of titles, or a list with a task on each line, such as to-dos copied from Things." : {
       "localizations" : {
         "da" : {
@@ -5934,6 +5950,22 @@
         }
       }
     },
+    "New tasks go to" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nye opgaver går til"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nuove attività vanno in"
+          }
+        }
+      }
+    },
     "Next" : {
       "localizations" : {
         "da" : {
@@ -6830,6 +6862,22 @@
         }
       }
     },
+    "Plan…" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planlæg…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pianifica…"
+          }
+        }
+      }
+    },
     "Pomodoro" : {
       "localizations" : {
         "da" : {
@@ -7102,18 +7150,18 @@
         }
       }
     },
-    "Reminders due today, overdue or without a date appear on Today. Ticking one off completes it in Reminders; deleting one here leaves the reminder alone." : {
+    "Reminders due today, overdue or without a date appear on Today; one moved to a later day waits on Later. Ticking one off completes it in Reminders and planning one moves its date; deleting one here leaves the reminder alone." : {
       "localizations" : {
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Påmindelser, der forfalder i dag, er forfaldne eller ikke har en dato, vises i I dag. Krydser du en af, fuldføres den i Påmindelser; sletter du en her, får påmindelsen lov at være."
+            "value" : "Påmindelser, der skal klares i dag, er forfaldne eller uden dato, vises på I dag; en, der flyttes til en senere dag, venter under Senere. Når du krydser en af, bliver den fuldført i Påmindelser, og når du planlægger en, flyttes dens dato; sletter du en her, får påmindelsen lov at blive."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I promemoria in scadenza oggi, scaduti o senza data compaiono in Oggi. Se ne spunti uno, viene completato anche in Promemoria; se lo elimini qui, il promemoria resta com’è."
+            "value" : "I promemoria in scadenza oggi, scaduti o senza data compaiono in Oggi; uno spostato a un giorno successivo aspetta in Più tardi. Spuntarne uno lo completa in Promemoria e pianificarlo ne sposta la data; eliminarne uno qui lascia stare il promemoria."
           }
         }
       }
@@ -8426,6 +8474,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Attività per un altro giorno o Un giorno"
+          }
+        }
+      }
+    },
+    "Tasks you add in Finito become reminders in that list too." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opgaver, du tilføjer i Finito, bliver også til påmindelser på den liste."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anche le attività che aggiungi in Finito diventano promemoria in quell’elenco."
           }
         }
       }

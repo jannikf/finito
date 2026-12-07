@@ -11,6 +11,8 @@ struct MacRepeatPopover: View {
     @AppStorage(Feature.sharedList.key) private var sharedList = true
     @Environment(\.dismiss) private var dismiss
 
+    private var fromReminders: Bool { (store.task(taskID) ?? store.laterTask(taskID))?.reminder != nil }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             NotebookTitle(title: String(localized: "Plan"), size: 24)
@@ -21,12 +23,12 @@ struct MacRepeatPopover: View {
                     .lineLimit(2)
                     .padding(.top, 2)
             }
-            if laterDays || someday {
+            if laterDays || (someday && !fromReminders) {
                 heading("When")
                 PlanPicker(plan: Binding(get: { nil }, set: { plan in
                                if let plan { withAnimation(.snappy) { store.setPlan(taskID, to: plan) } }
                            }),
-                           calendar: store.calendar, today: store.today)
+                           calendar: store.calendar, today: store.today, allowsSomeday: !fromReminders)
             }
             if estimates {
                 heading("How long")
@@ -34,16 +36,19 @@ struct MacRepeatPopover: View {
                                                 set: { store.setEstimate(taskID, minutes: $0) }))
                     .padding(.top, 6)
             }
+            // A reminder repeats as Reminders says.
+            if !fromReminders {
             heading("Repeat")
             RepeatPicker(rule: Binding(get: { store.repeatRule(for: taskID) },
                                        set: { store.setRepeat(taskID, to: $0) }),
                          calendar: store.calendar, today: store.today)
+            }
             if store.canShare(taskID), sharedList || store.listZone(of: taskID) != nil {
                 heading("Shared list")
                 SharedListChoice(taskID: taskID, compact: true, onMoved: { dismiss() })
                     .padding(.top, 4)
             }
-            if StepsModel.isAvailable, store.repeatRule(for: taskID) == nil, store.task(taskID) != nil {
+            if StepsModel.isAvailable, !fromReminders, store.repeatRule(for: taskID) == nil, store.task(taskID) != nil {
                 heading("Steps")
                 StepsSuggester(taskID: taskID, onBrokenUp: { dismiss() }, compact: true)
                     .padding(.top, 6)

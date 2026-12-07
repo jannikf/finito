@@ -227,7 +227,7 @@ extension TodayView {
             onBackspaceEmpty: { removeCleared(task) },
             repeats: store.repeatRule(for: task.id) != nil,
             // A reminder repeats the way Reminders says.
-            onRepeat: task.reminder == nil ? { openRepeat(for: task) } : nil,
+            onRepeat: { openRepeat(for: task) },
             onFocus: index == 0 ? { openFocus(on: task) } : nil,
             hint: upNextHint?.taskID == task.id ? upNextHint?.reason : nil,
             onHint: {

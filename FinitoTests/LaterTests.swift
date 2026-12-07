@@ -80,13 +80,71 @@ final class LaterTests: XCTestCase {
         XCTAssertTrue(s.later.isEmpty)
     }
 
-    func testRemindersAreNotPlanned() {
+    func testRemindersDontGoOnSomeday() {
         let s = FinitoStore(persistence: nil, now: { self.day(7) }, calendar: calendar)
         let link = ReminderLink(externalID: "x", dueDay: nil)
         s.applyReminderChanges(.init(add: [TaskItem(id: link.taskID, title: "R", createdAt: day(7), reminder: link)]))
         s.setPlan(link.taskID, to: .someday)
         XCTAssertEqual(s.tasks.count, 1)
         XCTAssertTrue(s.later.isEmpty)
+    }
+
+    /// Planned for a day here, the reminder's due date moves with it (#5).
+    func testPlanningAReminderMovesItsDueDate() {
+        let s = FinitoStore(persistence: nil, now: { self.day(7) }, calendar: calendar)
+        var edits: [ReminderEdit] = []
+        s.onReminderEdit = { edits.append($0) }
+        let link = ReminderLink(externalID: "x", dueDay: nil)
+        s.applyReminderChanges(.init(add: [TaskItem(id: link.taskID, title: "R", createdAt: day(7), reminder: link)]))
+        s.setPlan(link.taskID, to: .on(day(9), calendar: calendar))
+        XCTAssertTrue(s.tasks.isEmpty)
+        let moved = ReminderLink(externalID: "x", dueDay: "2026-12-09")
+        XCTAssertEqual(s.laterTask(link.taskID)?.reminder, moved, "Same task, its link on the new day")
+        guard case .planned(let old, let new)? = edits.last else { return XCTFail("Reminders not told") }
+        XCTAssertEqual(old, link)
+        XCTAssertEqual(new, moved)
+
+        // Back to Today: due today.
+        s.setPlan(link.taskID, to: nil)
+        XCTAssertEqual(s.task(link.taskID)?.reminder?.dueDay, "2026-12-07")
+        guard case .planned(_, let back)? = edits.last else { return XCTFail() }
+        XCTAssertEqual(back.dueDay, "2026-12-07")
+    }
+
+    /// Moved in Reminders: the task follows to Later, and back, and is filed from there.
+    func testReminderChangesReachLaterTasks() {
+        let s = FinitoStore(persistence: nil, now: { self.day(7) }, calendar: calendar)
+        let link = ReminderLink(externalID: "x", dueDay: "2026-12-07")
+        let id = link.taskID
+        s.applyReminderChanges(.init(add: [TaskItem(id: id, title: "R", createdAt: day(7), reminder: link)]))
+        s.add("Mine")
+        let friday = ReminderLink(externalID: "x", dueDay: "2026-12-11")
+        s.applyReminderChanges(.init(relink: [(id, friday, .day("2026-12-11"))]))
+        XCTAssertEqual(s.laterTask(id)?.plan, .day("2026-12-11"))
+        XCTAssertEqual(s.laterTask(id)?.reminder, friday)
+        s.applyReminderChanges(.init(retitle: [(id, "R2")]))
+        XCTAssertEqual(s.laterTask(id)?.title, "R2")
+        let undated = ReminderLink(externalID: "x", dueDay: nil)
+        s.applyReminderChanges(.init(relink: [(id, undated, nil)]))
+        XCTAssertEqual(s.tasks.map(\.title), ["Mine", "R2"], "Back at the end of Today")
+        s.applyReminderChanges(.init(relink: [(id, friday, .day("2026-12-11"))]))
+        s.applyReminderChanges(.init(file: [(id, day(7))]))
+        XCTAssertTrue(s.later.isEmpty)
+        XCTAssertEqual(s.filed.last?.title, "R2")
+    }
+
+    /// Typed or imported here, a task can go to Reminders; one from iCloud or Reminders can't.
+    func testOnlyTasksAddedHereAreOffered() {
+        let s = FinitoStore(persistence: nil, now: { self.day(7) }, calendar: calendar)
+        var added: [UUID] = []
+        s.onTaskAdded = { added.append($0) }
+        let a = s.add("A")!
+        let b = s.add("B", after: a.id)!
+        let link = ReminderLink(externalID: "x", dueDay: nil)
+        s.applyReminderChanges(.init(add: [TaskItem(id: link.taskID, title: "R", createdAt: day(7), reminder: link)]))
+        XCTAssertEqual(added, [a.id, b.id])
+        s.linkReminder(a.id, to: ReminderLink(externalID: "a", dueDay: nil))
+        XCTAssertEqual(s.task(a.id)?.reminder?.externalID, "a", "Linked in place: same task")
     }
 
     func testLaterTasksCanBeRenamedAndDeleted() {

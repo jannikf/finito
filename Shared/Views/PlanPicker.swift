@@ -6,6 +6,8 @@ struct PlanPicker: View {
     @Binding var plan: TaskPlan?
     var calendar: Calendar = .current
     var today: Date = Date()
+    /// A reminder's task has a day or none: Reminders has no Someday.
+    var allowsSomeday = true
     @AppStorage(Feature.laterDays.key) private var laterDays = true
     @AppStorage(Feature.someday.key) private var someday = true
 
@@ -27,7 +29,7 @@ struct PlanPicker: View {
                     .accessibilityIdentifier("planDay")
             }
             }
-            if someday { option("Someday", chosen: plan == .someday) { plan = .someday } }
+            if someday && allowsSomeday { option("Someday", chosen: plan == .someday) { plan = .someday } }
         }
         .animation(.snappy(duration: 0.2), value: plan)
         .accessibilityElement(children: .contain)

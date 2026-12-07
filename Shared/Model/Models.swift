@@ -188,6 +188,8 @@ enum ReminderEdit: Sendable {
     case renamed(ReminderLink, String)
     /// Taken off the Completed list: the reminder is open again.
     case reopened(ReminderLink)
+    /// Planned for another day here: the reminder is due that day (the second link's).
+    case planned(ReminderLink, ReminderLink)
 }
 
 /// A completed task, shown in its dated completed-task list.

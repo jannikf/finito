@@ -12,6 +12,8 @@ struct RepeatSheet: View {
     @AppStorage(Feature.sharedList.key) private var sharedList = true
     @Environment(\.dismiss) private var dismiss
 
+    private var fromReminders: Bool { (store.task(taskID) ?? store.laterTask(taskID))?.reminder != nil }
+
     var body: some View {
         ScrollView {
         VStack(alignment: .leading, spacing: 0) {
@@ -32,10 +34,10 @@ struct RepeatSheet: View {
                     .lineLimit(2)
                     .padding(.top, 4)
             }
-            if laterDays || someday {
+            if laterDays || (someday && !fromReminders) {
                 heading("When")
                 PlanPicker(plan: Binding(get: { nil }, set: { plan($0) }),
-                           calendar: store.calendar, today: store.today)
+                           calendar: store.calendar, today: store.today, allowsSomeday: !fromReminders)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                     .sketchCard()
@@ -49,6 +51,8 @@ struct RepeatSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .sketchCard()
             }
+            // A reminder repeats as Reminders says.
+            if !fromReminders {
             heading("Repeat")
             RepeatPicker(rule: Binding(get: { store.repeatRule(for: taskID) },
                                        set: { store.setRepeat(taskID, to: $0) }),
@@ -56,6 +60,7 @@ struct RepeatSheet: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .sketchCard()
+            }
             if store.canShare(taskID), sharedList || store.listZone(of: taskID) != nil {
                 heading("Shared list")
                 SharedListChoice(taskID: taskID, onMoved: { dismiss() })
@@ -63,7 +68,7 @@ struct RepeatSheet: View {
                     .padding(.vertical, 4)
                     .sketchCard()
             }
-            if StepsModel.isAvailable, store.repeatRule(for: taskID) == nil, store.task(taskID) != nil {
+            if StepsModel.isAvailable, !fromReminders, store.repeatRule(for: taskID) == nil, store.task(taskID) != nil {
                 heading("Steps")
                 StepsSuggester(taskID: taskID, onBrokenUp: { dismiss() })
                     .padding(14)
