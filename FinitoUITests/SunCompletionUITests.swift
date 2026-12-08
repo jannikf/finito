@@ -7,32 +7,31 @@ final class SunCompletionUITests: XCTestCase {
                                          "completedTasksButton", "Completed tasks, \(value) completed today")).firstMatch
     }
 
-    func testHoldCancelCompletionAndUndoInBothAppearances() {
+    /// A tap completes a task, and a tap on it under the list brings it back, in light and dark.
+    func testTapCompletesAndBringsBackInBothAppearances() {
         for appearance in ["light", "dark"] {
             let app = XCUIApplication()
-            app.launchArguments = ["-FinitoDemo", "-FinitoHoldUndo", "-appearance", appearance]
+            app.launchArguments = ["-FinitoDemo", "-appearance", appearance]
             app.launch()
             let first = app.buttons["complete-Call Mom"]
             XCTAssertTrue(first.waitForExistence(timeout: 10))
-            first.press(forDuration: 0.25)
-            XCTAssertTrue(first.exists, "A short hold must leave the task open")
             XCTAssertTrue(count(3, in: app).exists)
 
-            first.press(forDuration: 0.95)
+            first.tap()
             XCTAssertTrue(first.waitForNonExistence(timeout: 4))
             XCTAssertTrue(count(4, in: app).waitForExistence(timeout: 4))
-            let undo = app.buttons["undoButton"]
-            XCTAssertTrue(undo.waitForExistence(timeout: 3))
-            undo.tap()
+            let done = app.buttons["done-Call Mom"]
+            XCTAssertTrue(done.waitForExistence(timeout: 3))
+            done.tap()
             XCTAssertTrue(first.waitForExistence(timeout: 4))
             XCTAssertTrue(count(3, in: app).waitForExistence(timeout: 3))
-            first.press(forDuration: 0.95)
+            first.tap()
             XCTAssertTrue(first.waitForNonExistence(timeout: 4))
             XCTAssertTrue(count(4, in: app).waitForExistence(timeout: 4))
 
             let regular = app.buttons["complete-Do laundry"]
             XCTAssertTrue(regular.waitForExistence(timeout: 3))
-            regular.press(forDuration: 0.95)
+            regular.tap()
             XCTAssertTrue(regular.waitForNonExistence(timeout: 4))
             XCTAssertTrue(count(5, in: app).waitForExistence(timeout: 4))
             app.terminate()

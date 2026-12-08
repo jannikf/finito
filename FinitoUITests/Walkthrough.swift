@@ -27,7 +27,7 @@ final class Walkthrough: XCTestCase {
                           "Only for screen recordings")
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-FinitoDemo", "-FinitoEmpty", "-FinitoOnboarding", "-FinitoHoldUndo"]
+        app.launchArguments = ["-FinitoDemo", "-FinitoEmpty", "-FinitoOnboarding"]
 
         // 1. The Home Screen, then Finito opens on its welcome guide.
         XCUIDevice.shared.press(.home)
@@ -75,14 +75,15 @@ final class Walkthrough: XCTestCase {
         start.press(forDuration: 0.9, thenDragTo: target, withVelocity: 200, thenHoldForDuration: 0.6)
         pause(2.5)
 
-        // 5. Finishing: hold a task's circle. Then one more, and Undo brings it back.
-        app.buttons["complete-Book train tickets"].press(forDuration: 1)
+        // 5. Finishing: tap a task's circle. Then one more, and a tap on it under the list
+        // brings it back.
+        app.buttons["complete-Book train tickets"].tap()
         pause(2.5)
-        app.buttons["complete-Water the plants"].press(forDuration: 1)
-        let undo = app.buttons["undoButton"]
-        XCTAssertTrue(undo.waitForExistence(timeout: 3))
+        app.buttons["complete-Water the plants"].tap()
+        let done = app.buttons["done-Water the plants"]
+        XCTAssertTrue(done.waitForExistence(timeout: 3))
         pause(1)
-        undo.tap()
+        done.tap()
         XCTAssertTrue(app.buttons["complete-Water the plants"].waitForExistence(timeout: 3))
         pause(2.5)
 

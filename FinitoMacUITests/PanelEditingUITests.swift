@@ -65,21 +65,27 @@ final class PanelEditingUITests: XCTestCase {
         app.terminate()
     }
 
-    /// Finishing a task flies a tile into the tray. The list stays: no full-screen reaction.
+    /// A click finishes a task, which moves under the list; a click there brings it back. The
+    /// list stays: no full-screen reaction.
     func testFinishingATaskKeepsTheList() throws {
         let app = launch()
         let complete = app.buttons["Complete Book a haircut"]
         XCTAssertTrue(complete.waitForExistence(timeout: 5))
-        complete.press(forDuration: 1)
+        complete.click()
         XCTAssertTrue(app.descendants(matching: .any)["Completed tasks, 4 completed today"].waitForExistence(timeout: 3))
+        let done = app.buttons["done-Book a haircut"]
+        XCTAssertTrue(done.waitForExistence(timeout: 3), "it waits under the list")
+        done.click()
+        XCTAssertTrue(app.descendants(matching: .any)["Completed tasks, 3 completed today"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Complete Book a haircut"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["Do laundry"].exists, "the list stays on screen")
         XCTAssertTrue(app.buttons["addTaskButton"].exists, "Gazza never blocks the controls")
         app.terminate()
     }
 
-    /// Return keeps an empty row for the next task. Holding a task's circle straight after
-    /// must finish it the first time, even though that press also ends typing.
-    func testFirstHoldFinishesATaskJustAdded() throws {
+    /// Return keeps an empty row for the next task. Clicking a task's circle straight after
+    /// must finish it the first time, even though that click also ends typing.
+    func testFirstClickFinishesATaskJustAdded() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-FinitoDemo", "-FinitoEmpty", "-FinitoShowPanel", "-panelPinned", "YES"]
         app.launch()
@@ -92,9 +98,9 @@ final class PanelEditingUITests: XCTestCase {
 
         let complete = app.buttons["Complete First task"]
         XCTAssertTrue(complete.waitForExistence(timeout: 2))
-        complete.press(forDuration: 1)
+        complete.click()
         XCTAssertTrue(app.descendants(matching: .any)["Completed tasks, 1 completed today"].waitForExistence(timeout: 3),
-                      "one hold should finish the task")
+                      "one click should finish the task")
         app.terminate()
     }
 

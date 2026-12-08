@@ -23,6 +23,14 @@ final class FinitoUITests: XCTestCase {
         }
     }
 
+    /// Today's finished tasks sit at the foot of the list: scrolls down to one.
+    private func revealBelow(_ element: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<6 {
+            if element.isHittable { return }
+            app.swipeUp()
+        }
+    }
+
     /// The + adds an empty row to the list with the keyboard up; an empty Return takes it away.
     func testPlusAddsARowToType() {
         let app = XCUIApplication()
@@ -54,9 +62,9 @@ final class FinitoUITests: XCTestCase {
         XCTAssertTrue(app.buttons["addTaskButton"].waitForExistence(timeout: 2))
     }
 
-    /// Return keeps the typing row for the next task. Holding a task's circle straight after
+    /// Return keeps the typing row for the next task. Tapping a task's circle straight after
     /// must finish it the first time.
-    func testFirstHoldFinishesATaskJustAdded() {
+    func testFirstTapFinishesATaskJustAdded() {
         let app = XCUIApplication()
         app.launchArguments = ["-FinitoDemo", "-FinitoEmpty"]
         app.launch()
@@ -71,11 +79,12 @@ final class FinitoUITests: XCTestCase {
 
         let complete = app.buttons["complete-First task"]
         XCTAssertTrue(complete.waitForExistence(timeout: 2))
-        complete.press(forDuration: 1)
-        XCTAssertTrue(completed(app, 1).waitForExistence(timeout: 3), "one hold should finish the task")
+        complete.tap()
+        XCTAssertTrue(completed(app, 1).waitForExistence(timeout: 3), "one tap should finish the task")
     }
 
-    /// Finishing a task sends a check to Completed. The list stays: no full-screen reaction.
+    /// Finishing a task counts it and moves it under the list, struck through. The list stays:
+    /// no full-screen reaction.
     func testFinishingATaskKeepsTheList() {
         let app = XCUIApplication()
         app.launchArguments = ["-FinitoDemo"]
@@ -83,8 +92,9 @@ final class FinitoUITests: XCTestCase {
 
         let first = app.buttons["complete-Call Mom"]
         XCTAssertTrue(first.waitForExistence(timeout: 3))
-        first.press(forDuration: 1)
+        first.tap()
         XCTAssertTrue(completed(app, 4).waitForExistence(timeout: 3), "the completed count updates")
+        XCTAssertTrue(app.buttons["done-Call Mom"].waitForExistence(timeout: 3), "it waits under the list")
         XCTAssertTrue(app.buttons["complete-Book a haircut"].exists, "the list stays on screen")
         XCTAssertTrue(app.buttons["addTaskButton"].exists, "Gazza never blocks the controls")
         shot(app, "task-finished")
@@ -140,11 +150,9 @@ final class FinitoUITests: XCTestCase {
         XCTAssertNotEqual(app.buttons["complete-Call Mom"].value as? String, "Up next")
     }
 
-    func testFinishUndoClearAndReopenTray() {
+    func testFinishBringBackClearAndOpenCompleted() {
         let app = XCUIApplication()
-        // Keep each Undo slip up until tapped or replaced: on CI a single element query can
-        // take longer than the slip's four seconds.
-        app.launchArguments = ["-FinitoDemo", "-FinitoHoldUndo"]
+        app.launchArguments = ["-FinitoDemo"]
         app.launch()
 
         // Add two tasks in one pass; keyboard stays up between them.
@@ -160,13 +168,17 @@ final class FinitoUITests: XCTestCase {
         field.typeText("\n") // empty Return dismisses the keyboard
         XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 1))
 
-        // File the first task, even after entry scrolled to the bottom.
+        // File the first task, even after entry scrolled to the bottom, then bring it back
+        // from under the list: it goes back at the end, not to Up Next.
         reveal(app.buttons["complete-Call Mom"], in: app)
-        app.buttons["complete-Call Mom"].press(forDuration: 1)
-        XCTAssertTrue(app.buttons["undoButton"].waitForExistence(timeout: 2))
-        app.buttons["undoButton"].tap()
+        app.buttons["complete-Call Mom"].tap()
+        XCTAssertTrue(completed(app, 4).waitForExistence(timeout: 3))
+        let doneCall = app.buttons["done-Call Mom"]
+        revealBelow(doneCall, in: app)
+        doneCall.tap()
         XCTAssertTrue(completed(app, 3).waitForExistence(timeout: 2))
         XCTAssertTrue(app.buttons["complete-Call Mom"].waitForExistence(timeout: 2))
+        XCTAssertNotEqual(app.buttons["complete-Call Mom"].value as? String, "Up next")
 
         // File everything.
         let titles = ["Call Mom", "Book a haircut", "Do laundry", "Reply to Anna about Saturday", "Return library books", "Buy milk", "Water plants"]
@@ -174,30 +186,31 @@ final class FinitoUITests: XCTestCase {
             let b = app.buttons["complete-\(title)"]
             reveal(b, in: app)
             XCTAssertTrue(b.waitForExistence(timeout: 3), title)
-            b.press(forDuration: 1)
+            b.tap()
             Thread.sleep(forTimeInterval: 0.6)
             if title != titles.last { dismissMoment(app) }
         }
-        let undo = app.buttons["undoButton"]
-        XCTAssertTrue(undo.waitForExistence(timeout: 3))
         let status = app.staticTexts["workbenchStatus"]
-        XCTAssertTrue(status.waitForExistence(timeout: 2))
+        XCTAssertTrue(status.waitForExistence(timeout: 3))
         XCTAssertEqual(status.label, "All done!")
-        undo.tap()
+        // The finished tasks show under "All done!", and one can be brought back from there.
+        let doneWater = app.buttons["done-Water plants"]
+        revealBelow(doneWater, in: app)
+        doneWater.tap()
         XCTAssertTrue(completed(app, 9).waitForExistence(timeout: 2))
-        XCTAssertTrue(app.buttons["complete-Water plants"].exists)
+        XCTAssertTrue(app.buttons["complete-Water plants"].waitForExistence(timeout: 2))
         XCTAssertFalse(app.staticTexts["workbenchStatus"].exists)
-        app.buttons["complete-Water plants"].press(forDuration: 1)
+        app.buttons["complete-Water plants"].tap()
         XCTAssertTrue(completed(app, 10).waitForExistence(timeout: 3))
         shot(app, "4-cleared")
         dismissMoment(app)
 
-        // Completed tasks (swipe left from Today), and an earlier day from it.
+        // Completed (swipe left from Today): the week as a chart, today's bar counting all
+        // ten, and an earlier day from it.
         app.swipeLeft()
-        let summary = app.descendants(matching: .any)["completedTasksSummary"]
+        let summary = app.descendants(matching: .any)["weekSummary"]
         XCTAssertTrue(summary.waitForExistence(timeout: 2))
-        XCTAssertEqual(summary.label, "10 completed today")
-        XCTAssertTrue(app.descendants(matching: .any)["Water plants, done"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["Today, 10 finished"].exists)
         shot(app, "5-tray")
         // The first previous-day link is yesterday.
         let week = app.buttons.matching(identifier: "pastDay")
