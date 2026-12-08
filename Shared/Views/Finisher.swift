@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor
 @Observable
 final class Finisher {
-    let gazza = GazzaDirector()
+    let gazza = GazzaDirector(remembering: .standard)
 
     /// Where each row is, for tiles to fly from, and where the Completed icon is, for them to land.
     /// Not observed: rows report their frames as they move, and that mustn't redraw anything.

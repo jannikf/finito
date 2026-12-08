@@ -109,18 +109,41 @@ final class FinitoFeedback {
         return pool
     }
 
-    /// Plays a sound on its own, as Settings does when one is picked.
+    #if os(iOS)
+    /// Puts the session back to ambient once a preview has finished.
+    private var restoreAmbient: Task<Void, Never>?
+    #endif
+
+    /// Plays a sound on its own, as Settings does when one is picked. Unlike a finished task,
+    /// a preview is asked for, so on iPhone it plays even with the silent switch on, then the
+    /// session goes back to ambient.
     func preview(_ sound: FinishSound) {
-        play(sound)
+        #if os(iOS)
+        restoreAmbient?.cancel()
+        try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
+        #endif
+        let player = play(sound)
+        #if os(iOS)
+        let wait = (player?.duration ?? 0) + 0.3
+        restoreAmbient = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(wait))
+            guard !Task.isCancelled else { return }
+            try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+        }
+        #else
+        _ = player
+        #endif
     }
 
-    private func play(_ sound: FinishSound) {
+    @discardableResult
+    private func play(_ sound: FinishSound) -> AVAudioPlayer? {
         let players = pool(for: sound)
-        guard !players.isEmpty else { return }
+        guard !players.isEmpty else { return nil }
         let p = players[nextPlayer % players.count]
         nextPlayer = (nextPlayer + 1) % players.count
         p.currentTime = 0
         p.play()
+        return p
     }
 
     func prepare() {
