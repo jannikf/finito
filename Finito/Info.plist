@@ -5,5 +5,10 @@
 	<!-- Opens invitations to a shared list (Settings → Shared list). -->
 	<key>CKSharingSupported</key>
 	<true/>
+	<!-- Send to Things shows only where Things is installed. -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>things</string>
+	</array>
 </dict>
 </plist>

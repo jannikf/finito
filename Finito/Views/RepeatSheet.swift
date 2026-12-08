@@ -75,6 +75,37 @@ struct RepeatSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .sketchCard()
             }
+            if let task = store.task(taskID) ?? store.laterTask(taskID), ThingsBridge.canSend(task), ThingsBridge.isInstalled {
+                heading("Things")
+                Button {
+                    dismiss()
+                    ThingsBridge.send(taskID, in: store)
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "arrow.up.forward.app")
+                            .font(.system(size: 17))
+                            .accessibilityHidden(true)
+                        Text("Send to Things")
+                            .font(Theme.text(16, .medium))
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 48)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .sketchCard()
+                .accessibilityHint("Adds it to Things and moves it to Finito’s trash")
+                .accessibilityIdentifier("sendToThings")
+                Text("It goes to Things for the same day and leaves Finito; the trash keeps it for 30 days.")
+                    .font(Theme.text(13))
+                    .italic()
+                    .foregroundStyle(Theme.faded)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+                    .padding(.leading, 3)
+            }
         }
         .padding(.horizontal, sketchInset)
         .padding(.top, 24)

@@ -1456,6 +1456,22 @@
         }
       }
     },
+    "Adds it to Things and moves it to Finito’s trash" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Føjer den til Things og flytter den til Finitos papirkurv"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La aggiunge a Things e la sposta nel cestino di Finito"
+          }
+        }
+      }
+    },
     "Advanced" : {
       "localizations" : {
         "da" : {
@@ -5077,6 +5093,22 @@
         }
       }
     },
+    "It goes to Things for the same day and leaves Finito; the trash keeps it for 30 days." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den kommer i Things på samme dag og forlader Finito; papirkurven gemmer den i 30 dage."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Va in Things per lo stesso giorno e lascia Finito; il cestino la conserva per 30 giorni."
+          }
+        }
+      }
+    },
     "Its tasks come back to your own list, and the others lose them." : {
       "localizations" : {
         "da" : {
@@ -7604,6 +7636,22 @@
         }
       }
     },
+    "Send to Things" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send til Things"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia a Things"
+          }
+        }
+      }
+    },
     "Set Finito Filter" : {
       "localizations" : {
         "da" : {
@@ -9161,6 +9209,9 @@
           }
         }
       }
+    },
+    "Things" : {
+      "shouldTranslate" : false
     },
     "Thinking of steps…" : {
       "localizations" : {

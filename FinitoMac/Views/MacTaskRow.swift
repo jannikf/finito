@@ -74,6 +74,9 @@ struct MacTaskRow: View {
                 Button(task.reminder == nil ? "Plan or Repeat…" : "Plan…") { repeatingID.wrappedValue = task.id }
             }
             Button("Mark as Done", action: onComplete)
+            if !lifted, ThingsBridge.canSend(task), ThingsBridge.isInstalled {
+                Button("Send to Things") { ThingsBridge.send(task.id, in: store) }
+            }
             Divider()
             Button("Delete", role: .destructive, action: onDelete)
         }
