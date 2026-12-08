@@ -12,10 +12,28 @@ enum RowMetrics {
 
 /// Title sizes: larger on the Up Next card.
 enum TaskTitleStyle {
-    static func size(isFirst: Bool) -> CGFloat { isFirst ? 24 : 17 }
+    static func size(isFirst: Bool) -> CGFloat { isFirst ? 23 : 18 }
     static func weight(isFirst: Bool) -> Font.Weight { isFirst ? .semibold : .medium }
     static func font(isFirst: Bool) -> Font {
         Theme.text(size(isFirst: isFirst), weight(isFirst: isFirst))
+    }
+}
+
+/// About how long the Up Next task takes, pencilled in the card's bottom-right corner.
+struct UpNextEstimate: View {
+    let minutes: Int?
+    @AppStorage(Feature.estimates.key) private var estimatesOn = true
+
+    var body: some View {
+        if let minutes, estimatesOn {
+            Text(Estimate.short(minutes))
+                .font(Theme.text(15, .medium))
+                .foregroundStyle(Theme.faded)
+                .fixedSize()
+                .accessibilityHidden(true)
+                .padding(.bottom, FocusChip.cornerInset + 2)
+                .padding(.trailing, FocusChip.cornerInset + 4)
+        }
     }
 }
 

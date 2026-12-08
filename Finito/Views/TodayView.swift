@@ -162,7 +162,7 @@ struct TodayView: View {
                     // Opened up, the pages start past the cover down the left edge.
                     .padding(.leading, leftCover)
                     .clipped()
-                    .ignoresSafeArea(.container, edges: .vertical).ignoresSafeArea(.keyboard)
+                    .ignoresSafeArea([.container, .keyboard], edges: .vertical)
                 } else {
                     TabView(selection: $page) {
                         framedTodayPage.tag(Page.today)
@@ -175,7 +175,7 @@ struct TodayView: View {
                     // area: some screens hold a bar down one edge (the Duo's outer screen), and a pager
                     // reaching under it lays its pages out of step with the swipe. Nor does it shrink
                     // for the keyboard: the Today page makes room for that itself.
-                    .ignoresSafeArea(.container, edges: .vertical).ignoresSafeArea(.keyboard)
+                    .ignoresSafeArea([.container, .keyboard], edges: .vertical)
                 }
                 if hasSidebar && !sidebarInStatusColumn { sidebar() }
             }
@@ -280,7 +280,7 @@ struct TodayView: View {
             // The keyboard too: shrinking the page for it at once cut the list off above the
             // keyboard while it was still rising. Done and the list make room for it themselves,
             // in step with it.
-            .ignoresSafeArea(.container, edges: .vertical).ignoresSafeArea(.keyboard)
+            .ignoresSafeArea([.container, .keyboard], edges: .vertical)
     }
 
     var framedCompletedPage: some View {

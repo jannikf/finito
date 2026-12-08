@@ -8,8 +8,7 @@ extension TodayView {
     func taskList() -> some View {
         ScrollViewReader { proxy in
             List {
-                TodayOverture(reaction: reaction, openCount: store.tasks.count, withGazza: !isSpread,
-                              plannedMinutes: store.estimatedMinutes)
+                TodayOverture(reaction: reaction, openCount: store.tasks.count, withGazza: !isSpread)
                     .padding(.horizontal, rowInset)
                     .padding(.bottom, -6)
                     .zIndex(0)
@@ -30,14 +29,18 @@ extension TodayView {
                         .swapVeiled()
                         .zIndex(1)
                         .id(draftNumber)
-                        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { draftBox.frame = $0 }
+                        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) {
+                            draftBox.frame = $0
+                            ruleBook.bottoms[Self.draftRuleID] = $0.maxY
+                        }
                         .listRowInsets(EdgeInsets(top: 0, leading: rowInset, bottom: store.tasks.isEmpty ? 14 : 0, trailing: rowInset))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                     // A little room under the typing row at the end; the inset below keeps Done
-                    // clear. Between tasks it takes no room, and only marks where the row ends.
+                    // clear. Between tasks, or with finished tasks right under it, it takes no
+                    // room, and only marks where the row ends.
                     Color.clear
-                        .frame(height: split < shown.count ? 0 : 12)
+                        .frame(height: split < shown.count || !store.filedToday.isEmpty ? 0 : 12)
                         .id("draftEnd")
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
@@ -63,6 +66,7 @@ extension TodayView {
                     .listRowSeparator(.hidden)
                     .transition(.opacity)
                 }
+                doneRows()
             }
             .listStyle(.plain)
             // Narrower than the page by listEdge each side: see `listEdge`.
@@ -153,20 +157,46 @@ extension TodayView {
         }
     }
 
+    /// Today's finished tasks under the list, smaller and struck through: a tap brings one back.
+    @ViewBuilder
+    func doneRows() -> some View {
+        let done = DoneToday.items(store)
+        if !done.isEmpty {
+            ForEach(done) { item in
+                DoneToday.Row(item: item) { finisher.bringBack(item, in: store) }
+                    // Where it ends, for its ruled line, as the tasks above have.
+                    .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) {
+                        ruleBook.bottoms[item.id] = $0
+                    }
+                    .listRowInsets(EdgeInsets(top: 0, leading: rowInset, bottom: 0, trailing: rowInset))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .transition(.opacity)
+            }
+        }
+    }
+
     /// Swiped away: it falls into the bin.
     func remove(_ task: TaskItem) {
         askStopRepeatingIfNeeded(task)
         finisher.remove(task, in: store, animation: reduceMotion ? nil : .snappy, flies: !reduceMotion)
     }
 
-    /// The tasks with a ruled line under them: all but the Up Next card and the last task,
-    /// and not the one being carried.
+    /// The rows with a ruled line under them: every task but the Up Next card and the one
+    /// being carried, and the finished ones under them, all but the very last row.
     var ruledIDs: [UUID] {
         let count = store.tasks.count
-        return displayedTasks.enumerated().compactMap { index, task in
-            index > 0 && index < count - 1 && drag?.id != task.id ? task.id : nil
+        let done = DoneToday.items(store)
+        let tasks = displayedTasks.enumerated().compactMap { index, task in
+            index > 0 && (index < count - 1 || !done.isEmpty) && drag?.id != task.id ? task.id : nil
         }
+        // The typing row, at the end with finished tasks under it.
+        let draft = drafting && !done.isEmpty && draftSplit >= count ? [Self.draftRuleID] : []
+        return tasks + draft + done.dropLast().map(\.id)
     }
+
+    /// The typing row's key in the rule book.
+    static let draftRuleID = UUID()
 
     /// A task as a row of the list.
     func listedTask(_ task: TaskItem, index: Int) -> some View {
@@ -200,7 +230,7 @@ extension TodayView {
     @ViewBuilder
     func taskRowBackground(index: Int) -> some View {
         if index == 0 && !dynamicTypeSize.isAccessibilitySize && !isSpread {
-            GazzaTaskPortrait(pose: reaction.pose, lowerBody: true)
+            GazzaTaskPortrait(pose: reaction.pose, lowerBody: true, lift: GazzaTaskPortrait.cardLift)
                 .frame(width: 180)
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .padding(.trailing, rowInset)

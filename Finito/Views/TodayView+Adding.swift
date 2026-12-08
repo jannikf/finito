@@ -12,7 +12,9 @@ extension TodayView {
     }
 
     func cleared() -> some View {
-        WorkbenchState(cleared: true, completedCount: store.filedToday.count, reaction: reaction, withGazza: !isSpread, encores: store.encores, day: store.today) {
+        WorkbenchState(cleared: true, completedCount: store.filedToday.count, reaction: reaction, withGazza: !isSpread,
+                       encores: store.encores, day: store.today, done: DoneToday.items(store),
+                       bringBack: { finisher.bringBack($0, in: store) }) {
             turn(to: .completed)
         }
     }
@@ -27,11 +29,11 @@ extension TodayView {
     var draftRow: some View {
         let card = store.tasks.isEmpty
         return HStack(spacing: 0) {
-            SketchCheck(size: card ? 30 : 20)
+            SketchCheck(size: card ? 28 : 22)
                 .opacity(0.4)
                 .frame(width: 44, height: 44)
                 .padding(.leading, RowMetrics.checkCentre - 22)
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 if card { UpNextLabel() }
                 draftField(card: card)
             }
@@ -39,15 +41,15 @@ extension TodayView {
         }
         .padding(.trailing, card ? 18 : 0)
         // As the Up Next card pads its task, so the words stay put as the task is saved.
-        .padding(.top, card ? 17 : 0)
-        .padding(.bottom, card ? 22 : 0)
-        .frame(minHeight: card ? 102 : 45)
+        .padding(.top, card ? 14 : 0)
+        .padding(.bottom, card ? 19 : 0)
+        .frame(minHeight: card ? 88 : 45)
         .notebookCard(shown: card, tapeRoll: card ? TapeRoll.draft : nil)
         .transition(.opacity)
     }
 
     func draftField(card: Bool) -> some View {
-        let size: CGFloat = card ? 24 : 17
+        let size: CGFloat = card ? 23 : 18
         // Scaled like Theme.text, so the words don't change size when the row becomes a task.
         let base = UIFont(name: Theme.avenirName(card ? .semibold : .medium), size: size) ?? .systemFont(ofSize: size)
         let font = UIFontMetrics(forTextStyle: .body).scaledFont(for: base)

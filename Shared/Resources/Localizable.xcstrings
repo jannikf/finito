@@ -322,6 +322,22 @@
         }
       }
     },
+    "%@, %lld finished" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$lld klaret"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, completate: %2$lld"
+          }
+        }
+      }
+    },
     "%@, done" : {
       "localizations" : {
         "da" : {
@@ -334,22 +350,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, fatta"
-          }
-        }
-      }
-    },
-    "%@, still open" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@, stadig åben"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@, ancora da fare"
           }
         }
       }
@@ -2960,22 +2960,6 @@
         }
       }
     },
-    "Completing a task" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Når en opgave fuldføres"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Completare un’attività"
-          }
-        }
-      }
-    },
     "Connecting…" : {
       "localizations" : {
         "da" : {
@@ -4651,54 +4635,6 @@
         }
       }
     },
-    "Hold for" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hold i"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tieni premuto"
-          }
-        }
-      }
-    },
-    "Hold to complete" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hold for at fuldføre"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tieni premuto per completare"
-          }
-        }
-      }
-    },
-    "Hold to mark as done" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hold for at klare"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tieni premuto per completare"
-          }
-        }
-      }
-    },
     "How long" : {
       "localizations" : {
         "da" : {
@@ -4711,38 +4647,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Durata"
-          }
-        }
-      }
-    },
-    "How long you hold a task’s circle to finish it. All the way left, a tap does it." : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hvor længe du holder på en opgaves cirkel for at klare den. Helt til venstre klarer et tryk det."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quanto tieni premuto il cerchio di un’attività per completarla. Tutto a sinistra, basta un tocco."
-          }
-        }
-      }
-    },
-    "How long you press a task’s circle to finish it. All the way left, a click does it." : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hvor længe du trykker på en opgaves cirkel for at klare den. Helt til venstre klarer et klik det."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quanto tieni premuto il cerchio di un’attività per completarla. Tutto a sinistra, basta un clic."
           }
         }
       }
@@ -4977,22 +4881,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Installato. Riavvio di Finito…"
-          }
-        }
-      }
-    },
-    "Instant" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Straks"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subito"
           }
         }
       }
@@ -5534,6 +5422,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Marker som klaret"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segna come fatta"
+          }
+        }
+      }
+    },
+    "Mark as done" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markér som klaret"
           }
         },
         "it" : {
@@ -8180,22 +8084,6 @@
         }
       }
     },
-    "Still open · %lld" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stadig åbne · %lld"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Da fare · %lld"
-          }
-        }
-      }
-    },
     "Stop focusing" : {
       "localizations" : {
         "da" : {
@@ -10287,6 +10175,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nei giorni feriali"
+          }
+        }
+      }
+    },
+    "finished this week" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "klaret i denne uge"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "completate questa settimana"
           }
         }
       }

@@ -191,6 +191,11 @@ struct FocusChip: View {
     let action: () -> Void
     @AppStorage(Feature.focusTimer.key) private var focusOn = true
 
+    /// The visible gap between the chip and the Up Next card's top and right edges.
+    static let cornerInset: CGFloat = 10
+    /// Room above and below the chip that still takes the tap.
+    static let tapRoom: CGFloat = 8
+
     var body: some View {
         // Turned off in Advanced: gone, unless its timer is running.
         if focusOn || timer.session?.taskID == task.id { chip }
@@ -220,7 +225,7 @@ struct FocusChip: View {
             .padding(.horizontal, 10)
             .frame(height: 28)
             .sketchCard(radius: 14, strength: 0.5)
-            .padding(.vertical, 8)
+            .padding(.vertical, Self.tapRoom)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

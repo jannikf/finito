@@ -99,16 +99,11 @@ struct MacTaskRow: View {
 
     private var upNextContent: some View {
         HStack(alignment: .center, spacing: 0) {
-            completeButton(size: 30)
+            completeButton(size: 28)
                 .padding(.leading, RowMetrics.checkCentre - 19)
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 UpNextLabel()
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .trailing) {
-                        if let onFocus, !lifted, !isEditing {
-                            FocusChip(task: task, timer: .shared, action: onFocus)
-                        }
-                    }
                 title
             }
             .padding(.leading, 9)
@@ -116,14 +111,25 @@ struct MacTaskRow: View {
             trailingControl
         }
         .padding(.trailing, 12)
-        .padding(.top, 17)
-        .padding(.bottom, 22)
-        .frame(minHeight: 102)
+        .padding(.top, 14)
+        .padding(.bottom, 19)
+        .frame(minHeight: 88)
+        .overlay(alignment: .bottomTrailing) {
+            if !isEditing { UpNextEstimate(minutes: task.estimate) }
+        }
+        // In the card's corner, as far from its top as from its right edge.
+        .overlay(alignment: .topTrailing) {
+            if let onFocus, !lifted, !isEditing {
+                FocusChip(task: task, timer: .shared, action: onFocus)
+                    .padding(.top, FocusChip.cornerInset - FocusChip.tapRoom)
+                    .padding(.trailing, FocusChip.cornerInset)
+            }
+        }
     }
 
     private var row: some View {
         HStack(alignment: .center, spacing: 0) {
-            completeButton(size: 20)
+            completeButton(size: 22)
                 .padding(.leading, RowMetrics.checkCentre - 14)
             title
                 .padding(.leading, 9)
@@ -170,9 +176,9 @@ struct MacTaskRow: View {
     }
 
     private func completeButton(size: CGFloat) -> some View {
-        HoldCheck(size: size, isStruck: isStruck, title: task.title, isUpNext: isFirst,
+        CompleteCheck(size: size, isStruck: isStruck, title: task.title, isUpNext: isFirst,
                   onComplete: onComplete, box: size + 8, highlighted: hovering && !isStruck && !lifted)
-            .help("Hold to mark as done")
+            .help("Mark as done")
             .rowActions(voiceActions)
     }
 
@@ -203,7 +209,8 @@ struct MacTaskRow: View {
 
     private var titleText: some View {
         TaskTitleText(title: task.title, isFirst: isFirst, isStruck: isStruck, strikeWidth: 1.6, repeats: repeats,
-                      fromReminders: task.reminder != nil, estimate: task.estimate, shared: task.list != nil)
+                      fromReminders: task.reminder != nil, estimate: isFirst ? nil : task.estimate,
+                      shared: task.list != nil)
             .contentShape(Rectangle())
             .onTapGesture { beginEditing() }
             .textPointer(!isStruck && !isEditing)

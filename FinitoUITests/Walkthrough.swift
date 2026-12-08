@@ -101,7 +101,7 @@ final class Walkthrough: XCTestCase {
         XCTAssertTrue(milk.waitForExistence(timeout: 5))
         pause(2.5)
 
-        // 7. Completed, from the sunset icon: today's finished task and what's still open.
+        // 7. Completed, from the sunset icon: today's finished task.
         app.buttons["completedTasksButton"].tap()
         XCTAssertTrue(app.buttons["Today"].waitForExistence(timeout: 5))
         pause(3)

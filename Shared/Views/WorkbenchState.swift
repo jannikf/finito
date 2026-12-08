@@ -11,6 +11,9 @@ struct WorkbenchState: View {
     var encores = 0
     /// Today, for the card shared from "All done!".
     var day = Date()
+    /// Today's finished tasks, newest first, listed under "All done!": a tap brings one back.
+    var done: [FiledItem] = []
+    var bringBack: (FiledItem) -> Void = { _ in }
     let openCompleted: () -> Void
     @AppStorage(Feature.encores.key) private var encoresOn = true
     @AppStorage(Feature.dayCard.key) private var dayCardOn = true
@@ -81,6 +84,16 @@ struct WorkbenchState: View {
                     }
                 }
                 .swapVeiled()
+                if cleared, !done.isEmpty {
+                    VStack(spacing: 0) {
+                        ForEach(done) { item in
+                            DoneToday.Row(item: item, compact: compact, ruled: item.id != done.last?.id) { bringBack(item) }
+                        }
+                    }
+                    .padding(.top, 12)
+                    // Where the list's rows sit, so a task brought back starts from its spot.
+                    .padding(.horizontal, compact ? -8 : 0)
+                }
             }
             .padding(.horizontal, compact ? 28 : 23)
             .padding(.bottom, 100)

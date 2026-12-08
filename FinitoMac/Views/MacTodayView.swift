@@ -182,8 +182,7 @@ struct MacTodayView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 0) {
-                    TodayOverture(reaction: reaction, openCount: store.tasks.count, compact: true,
-                                  plannedMinutes: store.estimatedMinutes)
+                    TodayOverture(reaction: reaction, openCount: store.tasks.count, compact: true)
                         .padding(.horizontal, inset)
                         // The opaque note covers the portrait’s cropped lower edge.
                         .padding(.bottom, -6)
@@ -227,7 +226,7 @@ struct MacTodayView: View {
 
     func listedTask(_ task: TaskItem, index: Int) -> some View {
         let isDragged = drag?.id == task.id
-        return taskRow(task, index: index, showsDivider: index > 0 && index < displayedTasks.count - 1)
+        return taskRow(task, index: index, showsDivider: index > 0 && (index < displayedTasks.count - 1 || !store.filedToday.isEmpty))
             // While dragging, the row's own slot shows where it will land.
             .opacity(isDragged ? 0 : 1)
             .background(alignment: .topTrailing) {
@@ -265,6 +264,14 @@ struct MacTodayView: View {
                 draftRow
                     .id("draft")
                     .padding(.top, store.tasks.isEmpty ? 16 : 0)
+                    // At the end, with finished tasks right under it, ruled off like a task.
+                    .overlay(alignment: .bottom) {
+                        if split >= shown.count && !store.filedToday.isEmpty {
+                            SketchRule(opacity: 0.61)
+                                .padding(.leading, RowMetrics.checkCentre + 14)
+                                .offset(y: 1)
+                        }
+                    }
             }
             ForEach(Array(shown.dropFirst(split)), id: \.element.id) { index, task in
                 listedTask(task, index: index)
@@ -279,6 +286,7 @@ struct MacTodayView: View {
                 }
                 .transition(.opacity)
             }
+            doneRows()
         }
         .coordinateSpace(.named(Self.stackSpace))
         .onPreferenceChange(RowFramesKey.self) { rowFrames = $0 }
@@ -293,6 +301,18 @@ struct MacTodayView: View {
             if !active { finishDrag() }
         }
         .overlay(alignment: .topLeading) { liftedRow }
+    }
+
+    /// Today's finished tasks under the list: a click brings one back.
+    @ViewBuilder
+    func doneRows() -> some View {
+        let done = DoneToday.items(store)
+        if !done.isEmpty {
+            ForEach(done) { item in
+                DoneToday.Row(item: item, compact: true, ruled: item.id != done.last?.id) { finisher.bringBack(item, in: store) }
+                    .transition(.opacity)
+            }
+        }
     }
 
     func taskRow(_ task: TaskItem, index: Int, showsDivider: Bool) -> some View {
@@ -343,7 +363,9 @@ struct MacTodayView: View {
     }
 
     func cleared() -> some View {
-        WorkbenchState(cleared: true, completedCount: store.filedToday.count, reaction: reaction, compact: true, encores: store.encores, day: store.today) {
+        WorkbenchState(cleared: true, completedCount: store.filedToday.count, reaction: reaction, compact: true,
+                       encores: store.encores, day: store.today, done: DoneToday.items(store),
+                       bringBack: { finisher.bringBack($0, in: store) }) {
             model.route = .completedTasks
         }
     }

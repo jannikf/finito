@@ -8,8 +8,6 @@ enum SettingsKey {
     /// Which `FinishSound` plays as the last task of the list lands.
     static let finishSound = "finishSound"
     static let haptics = "hapticsEnabled"
-    /// Seconds a task's circle is held to finish it; 0 finishes it on a tap.
-    static let holdDuration = "holdToCompleteDuration"
     /// Light, dark, or follow the system. See `AppAppearance`.
     static let appearance = "appearance"
     /// iPhone: Up Next as a Live Activity on the Lock Screen and in the Dynamic Island.

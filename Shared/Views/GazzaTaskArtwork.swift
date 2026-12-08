@@ -36,9 +36,15 @@ enum GazzaTaskArtwork: String, CaseIterable {
 struct GazzaTaskPortrait: View {
     let pose: GazzaPose
     var lowerBody = false
+    /// How far Gazza stands raised above his frame (negative: lowered). The upper half
+    /// reaches down this far to meet the card, and the lower half starts this much further
+    /// into the picture.
+    var lift: CGFloat = 0
 
     static let portraitHeight: CGFloat = 125
     static let cardOverlap: CGFloat = 6
+    /// Today on iPhone, where he perches on the Up Next card.
+    static let cardLift: CGFloat = 12
 
     var body: some View {
         let artwork = GazzaTaskArtwork(pose: pose)
@@ -50,13 +56,16 @@ struct GazzaTaskPortrait: View {
                        height: artwork.height)
                 .mask(alignment: .top) {
                     Rectangle()
-                        .frame(height: geometry.size.height)
-                        .offset(y: lowerBody ? Self.portraitHeight - Self.cardOverlap : 0)
+                        .frame(height: geometry.size.height + (lowerBody ? 0 : lift))
+                        .offset(y: lowerBody ? split : 0)
                 }
                 .position(x: geometry.size.width / 2,
-                          y: artwork.height / 2 - (lowerBody ? Self.portraitHeight - Self.cardOverlap : 0))
+                          y: artwork.height / 2 - (lowerBody ? split : 0))
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
+
+    /// Where the picture is cut between the half above the card and the half behind it.
+    private var split: CGFloat { Self.portraitHeight + lift - Self.cardOverlap }
 }

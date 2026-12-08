@@ -22,23 +22,17 @@ struct TodayOverture: View {
     var compact = false
     /// False where Gazza has a page of his own (the Duo opened up): then it's only the title.
     var withGazza = true
-    /// What today's estimates add up to, for the note above the title.
-    var plannedMinutes = 0
-    @AppStorage(SettingsKey.dayHours) private var dayHours = Estimate.defaultDayHours
-    @AppStorage(Feature.estimates.key) private var estimatesOn = true
     @Environment(\.dynamicTypeSize) private var textSize
     /// Theme.text follows Dynamic Type, so the stage that holds Gazza's line grows with it.
     /// Within one text size it stays fixed, so a new quip never moves the task controls.
     @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 1
 
-    /// In the room above the title, so the title never moves when it appears: what the
-    /// estimates add up to, or how many tasks there are once there are many.
+    /// In the room above the title, so the title never moves when it appears: how many
+    /// tasks there are once there are many.
     @ViewBuilder
     private var aboveTitle: some View {
         Group {
-            if plannedMinutes > 0, estimatesOn {
-                DayLoadNote(minutes: plannedMinutes, dayHours: dayHours)
-            } else if openCount >= 10 {
+            if openCount >= 10 {
                 Text("\(openCount) tasks")
                     .font(Theme.text(13, .medium))
                     .foregroundStyle(Theme.faded)
@@ -51,6 +45,10 @@ struct TodayOverture: View {
         .offset(y: 4)
         .swapVeiled()
     }
+
+    /// On iPhone Gazza stands a little higher on the card; the Mac keeps him where the art
+    /// puts him.
+    private var lift: CGFloat { compact ? 0 : GazzaTaskPortrait.cardLift }
 
     var body: some View {
         if textSize.isAccessibilitySize || !withGazza {
@@ -98,13 +96,14 @@ struct TodayOverture: View {
                         // The line ends just above the beak, inside the portrait's frame.
                         .padding(.bottom, -end.y)
                         .zIndex(1)
-                    GazzaTaskPortrait(pose: reaction.pose)
+                    GazzaTaskPortrait(pose: reaction.pose, lift: lift)
                         .frame(height: GazzaTaskPortrait.portraitHeight)
                 }
+                .offset(y: -lift)
                 .frame(width: compact ? 168 : 180)
                 .swapVeiled()
             }
-            .frame(height: (compact ? 217 : 211) + (compact ? 92 : 86) * (textScale - 1))
+            .frame(height: (compact ? 217 : 191) + (compact ? 92 : 86) * (textScale - 1))
             .padding(.top, 14)
         }
     }

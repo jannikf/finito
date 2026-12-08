@@ -63,16 +63,11 @@ struct TaskRow: View {
     /// The first task on its own paper card (102pt in the sketch).
     private var upNext: some View {
         HStack(alignment: .center, spacing: 0) {
-            completeButton(size: 30)
+            completeButton(size: 28)
                 .padding(.leading, RowMetrics.checkCentre - 22)
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 UpNextLabel()
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .trailing) {
-                        if let onFocus, !lifted, !isEditing {
-                            FocusChip(task: task, timer: .shared, action: onFocus)
-                        }
-                    }
                 if showsEditor { editorRow } else { titleText }
             }
             .padding(.leading, 6)
@@ -80,16 +75,27 @@ struct TaskRow: View {
             grip
         }
         .padding(.trailing, 18)
-        .padding(.top, 17)
-        .padding(.bottom, 22)
-        .frame(minHeight: 102)
+        .padding(.top, 14)
+        .padding(.bottom, 19)
+        .frame(minHeight: 88)
+        .overlay(alignment: .bottomTrailing) {
+            if !isEditing { UpNextEstimate(minutes: task.estimate) }
+        }
+        // In the card's corner, as far from its top as from its right edge.
+        .overlay(alignment: .topTrailing) {
+            if let onFocus, !lifted, !isEditing {
+                FocusChip(task: task, timer: .shared, action: onFocus)
+                    .padding(.top, FocusChip.cornerInset - FocusChip.tapRoom)
+                    .padding(.trailing, FocusChip.cornerInset)
+            }
+        }
         .clipShape(Rectangle())
         .modifier(CardPaper(drawn: !lifted, tape: tapeHeld ? nil : task.id))
     }
 
     private var row: some View {
         HStack(alignment: .center, spacing: 0) {
-            completeButton(size: 20)
+            completeButton(size: 22)
                 .padding(.leading, RowMetrics.checkCentre - 22)
             Group {
                 if showsEditor { editorRow } else { titleText }
@@ -118,13 +124,14 @@ struct TaskRow: View {
     }
 
     private func completeButton(size: CGFloat) -> some View {
-        HoldCheck(size: size, isStruck: isStruck, title: task.title, isUpNext: isFirst, onComplete: onComplete)
+        CompleteCheck(size: size, isStruck: isStruck, title: task.title, isUpNext: isFirst, onComplete: onComplete)
             .rowActions(voiceActions)
     }
 
     private var titleText: some View {
         TaskTitleText(title: task.title, isFirst: isFirst, isStruck: isStruck, repeats: repeats,
-                      fromReminders: task.reminder != nil, estimate: task.estimate, shared: task.list != nil)
+                      fromReminders: task.reminder != nil, estimate: isFirst ? nil : task.estimate,
+                      shared: task.list != nil)
             .padding(.trailing, Self.repeatSlot)
             .contentShape(Rectangle())
             .onTapGesture {

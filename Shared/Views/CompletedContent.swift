@@ -1,7 +1,7 @@
 import SwiftUI
 
-// The Completed pages' content, the same on iPhone and Mac: today's finished and still-open
-// tasks with earlier days below, every earlier day, and one past day. Each platform wraps
+// The Completed pages' content, the same on iPhone and Mac: the last seven days as a chart
+// with earlier days below, every earlier day, and one past day. Each platform wraps
 // them in its own page chrome and navigation; the Mac's panel is more compact.
 
 /// The measurements that differ between the iPhone's pages and the Mac panel's.
@@ -22,8 +22,8 @@ extension ArchiveDay {
     }
 }
 
-/// Today's Completed page: the day so far on a card, what's finished and what's still open,
-/// and earlier days underneath.
+/// Today's Completed page: Gazza's review, the last seven days on a card, and earlier days
+/// underneath.
 struct CompletedContent: View {
     let metrics: CompletedMetrics
     let onOpenDay: (ArchiveDay) -> Void
@@ -81,7 +81,7 @@ struct CompletedContent: View {
         .scrollIndicators(metrics.scrollIndicators)
     }
 
-    /// The day so far: the overview, what's finished and what's still open.
+    /// The day so far: the overview and the week's chart.
     private func todayPart(withGazza: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if !withGazza && !store.filedToday.isEmpty {
@@ -90,8 +90,7 @@ struct CompletedContent: View {
                 CompletedOverview(count: store.filedToday.count, compact: metrics.compact, withGazza: withGazza)
                 if !withGazza { Spacer().frame(height: 22) }
             }
-            if !store.filedToday.isEmpty { finished(counted: !withGazza) }
-            if !store.tasks.isEmpty { stillOpen }
+            if hasWeek { week }
         }
     }
 
@@ -115,12 +114,11 @@ struct CompletedContent: View {
                     } else {
                         CompletedOverview(count: store.filedToday.count, compact: compact)
                     }
-                    if !store.filedToday.isEmpty { finished(counted: scrollingTitle != nil) }
-                    if !store.tasks.isEmpty { stillOpen }
+                    if hasWeek { week }
                     if !store.earlierDays.isEmpty {
                         EarlierSection(days: store.earlierDays, today: store.today, calendar: store.calendar,
                                        compact: compact, openDay: onOpenDay, openAllDays: onOpenAllDays)
-                            .padding(.top, compact ? 30 : 18)
+                            .padding(.top, compact ? 30 : 32)
                     }
                 }
                 .padding(.horizontal, metrics.inset)
@@ -180,49 +178,15 @@ struct CompletedContent: View {
         }
     }
 
-    /// The Finished card; `counted` puts the day's count in its top right, small, where
-    /// Gazza's review has taken its place under the title.
-    private func finished(counted: Bool) -> some View {
-        VStack(alignment: .leading, spacing: metrics.compact ? 5 : 3) {
-            AdaptiveRow(alignment: .firstTextBaseline) { stacked in
-                Text("Finished")
-                    .font(Theme.text(19, .bold))
-                    .accessibilityAddTraits(.isHeader)
-                if counted {
-                    if !stacked { Spacer(minLength: 8) }
-                    Text("Today · \(store.filedToday.count) completed")
-                        .font(Theme.text(13, .medium))
-                        .foregroundStyle(Theme.faded)
-                        .accessibilityLabel("\(store.filedToday.count) completed today")
-                        .accessibilityIdentifier("completedTasksSummary")
-                }
-            }
-            FinishedList(items: store.filedToday, metrics: metrics, tight: true)
-        }
-        .foregroundStyle(Theme.ink)
-        .padding(.horizontal, 14)
-        .padding(.vertical, metrics.compact ? 14 : 10)
-        .notebookCard(tilted: false)
+    /// The last seven days as a chart, on the card Gazza perches on. Today's finished tasks
+    /// themselves are on Today.
+    private var week: some View {
+        WeekChart(days: WeekChart.days(in: store), compact: metrics.compact, calendar: store.calendar)
     }
 
-    @ViewBuilder
-    private var stillOpen: some View {
-        let title = String(localized: "Still open · \(store.tasks.count)")
-        if metrics.compact {
-            SketchSectionLabel(title: title).padding(.top, 24)
-        } else {
-            Text(title)
-                .font(Theme.text(19, .bold))
-                .foregroundStyle(Theme.ink)
-                .padding(.top, 20)
-                .accessibilityAddTraits(.isHeader)
-        }
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(store.tasks.enumerated()), id: \.element.id) { index, task in
-                OpenTaskRow(title: task.title, compact: metrics.compact, showsRule: index < store.tasks.count - 1)
-            }
-        }
-        .padding(.top, metrics.compact ? 12 : 0)
+    /// Anything finished in the last seven days, for the chart to show.
+    private var hasWeek: Bool {
+        WeekChart.days(in: store).contains { $0.count > 0 }
     }
 }
 
@@ -334,49 +298,5 @@ private struct FinishedList: View {
     private func reopen(_ item: FiledItem) {
         withAnimation(.snappy(duration: 0.3)) { _ = store.reopen(item.id) }
         Announce.say(String(localized: "\(item.title) is back on today’s list"))
-    }
-}
-
-/// A task still on today's list: an empty circle and its title, over a pencil rule.
-private struct OpenTaskRow: View {
-    let title: String
-    let compact: Bool
-    let showsRule: Bool
-
-    var body: some View {
-        Group {
-            if compact {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 15) {
-                        SketchCheck(size: 16)
-                        titleText(size: 15, weight: .regular)
-                    }
-                    .padding(.leading, 4)
-                    .padding(.vertical, 8)
-                    .frame(minHeight: 28)
-                    SketchRule(opacity: showsRule ? 0.47 : 0)
-                        .padding(.leading, 35)
-                        .padding(.top, 5)
-                }
-                .frame(minHeight: 40, alignment: .top)
-            } else {
-                HStack(alignment: .top, spacing: 15) {
-                    SketchCheck(size: 20).padding(.top, 2)
-                    titleText(size: 16, weight: .medium)
-                    Spacer(minLength: 0)
-                }
-                .padding(.vertical, 5)
-                .overlay(alignment: .bottom) { SketchRule(opacity: 0.45).padding(.leading, 35) }
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), still open")
-    }
-
-    private func titleText(size: CGFloat, weight: Font.Weight) -> some View {
-        Text(title)
-            .font(Theme.text(size, weight))
-            .foregroundStyle(Theme.ink)
-            .fixedSize(horizontal: false, vertical: true)
     }
 }

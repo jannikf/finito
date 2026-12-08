@@ -10,13 +10,13 @@ extension MacTodayView {
     /// keeps it for the next one; leaving it empty (or Esc) takes it away again.
     var draftRow: some View {
         HStack(spacing: 0) {
-            SketchCheck(size: 20)
+            SketchCheck(size: 22)
                 .opacity(0.4)
                 .frame(width: 28, height: 28)
                 .padding(.leading, 13)
             TextField("New task", text: $draft)
                 .textFieldStyle(.plain)
-                .font(Theme.text(17, .medium))
+                .font(Theme.text(18, .medium))
                 .foregroundStyle(Theme.ink)
                 .focused($addFocused)
                 .onSubmit(addTask)
