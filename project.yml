@@ -346,6 +346,7 @@ targets:
       configs:
         Release-Direct:
           CODE_SIGN_ENTITLEMENTS: FinitoWidget/FinitoMacWidgetDirect.entitlements
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DIRECT_DISTRIBUTION
 
   FinitoTests:
     type: bundle.unit-test
