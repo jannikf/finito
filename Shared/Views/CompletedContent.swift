@@ -144,22 +144,27 @@ struct CompletedContent: View {
         let trailing: CGFloat = scrollingTitle == nil ? 56 : 29
         let gazzaTop: CGFloat = scrollingTitle == nil ? 6 : -20
         let wordsTop: CGFloat = scrollingTitle == nil ? 40 : 20
-        // The line runs from just past the review's words to just short of his beak's tip,
-        // which the picture has a sixteenth of the way down and a fifth of the way in. (Not
-        // under it, at his chin: a Christmas beard fills that.) It stops at 55% of the way,
-        // so it points at him without touching him.
+        // The line leaves from just above the last letter of the review's first line and
+        // stops short of his beak's tip, which the picture has a sixteenth of the way down
+        // and a fifth of the way in. (Not under it, at his chin: a Christmas beard fills
+        // that.) Both ends in the words' own frame.
+        let wordsWidth = (metrics.compact ? 140 : 155) * words
+        let gap = 21 * words * 6 / 26
         let lines = 2 * 21 * words * 28 / 26
-        let start = wordsTop + lines * 0.45
-        let beak = gazzaTop + height * 0.06
+        let beak = gazzaTop + height * 0.06 - wordsTop
         let reach = 6 + height * 0.703 * 0.2 + 14
+        let from = CGPoint(x: wordsWidth - 6, y: -6)
+        let to = CGPoint(x: wordsWidth + gap + reach * 0.55 - 8,
+                         y: lines * 0.45 + (beak + 6 - lines * 0.45) * 0.55 - 20)
         return ZStack(alignment: .topLeading) {
             HStack(alignment: .top, spacing: 6) {
                 GazzaSpeech(text: CompletedGazza.review(store.filedToday.count), size: 21 * words,
-                            pointer: SpeechPointer(at: 1, to: CGSize(width: reach * 0.55, height: (beak + 6 - start) * 0.55),
-                                                   bow: -3, beside: 0.45),
+                            pointer: SpeechPointer(at: (from.x - gap) / wordsWidth,
+                                                   to: CGSize(width: to.x - from.x, height: to.y - from.y),
+                                                   bow: -3, beside: 0),
                             // Flush right, so the line leaves from the words' end.
                             flushRight: true)
-                    .frame(width: (metrics.compact ? 140 : 155) * words)
+                    .frame(width: wordsWidth)
                     .padding(.top, wordsTop)
                 ReferenceGazza(asset: "GazzaBouquet")
                     .frame(height: height)
