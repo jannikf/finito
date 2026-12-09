@@ -51,57 +51,84 @@ struct UpNextComplication: Widget {
     }
 }
 
+/// In the notebook's hand, as far as a watch face allows: the pencilled circle that turns
+/// into a sun, a strip of red tape on Up Next, Avenir Next and Gazza's handwriting. Faces that
+/// tint their complications keep the shapes and take the accent on the tape and the sun.
 struct UpNextComplicationView: View {
     let entry: UpNextEntry
     @Environment(\.widgetFamily) private var family
 
+    private var allDone: Bool { entry.open == 0 }
+
     var body: some View {
         switch family {
         case .accessoryInline:
+            // One line of system text: no drawing or fonts of our own here.
             if let first = entry.first {
-                Label(first, systemImage: "circle")
+                Label("Up Next: \(first)", systemImage: "circle")
             } else {
-                Label("All done today", systemImage: "checkmark.circle")
+                Label("All done. Bravissimo!", systemImage: "sun.max")
             }
         case .accessoryCircular:
             ZStack {
                 AccessoryWidgetBackground()
-                if entry.open == 0 {
-                    Image(systemName: "checkmark").font(.system(size: 20, weight: .semibold))
+                if allDone {
+                    sun(size: 26)
                 } else {
-                    VStack(spacing: -2) {
+                    PencilStroke(shape: Circle(), color: .white, opacity: 0.9, width: 1.4)
+                        .padding(5)
+                    VStack(spacing: -3) {
                         Text("\(entry.open)")
-                            .font(.system(size: 20, weight: .bold, design: .rounded))
+                            .font(Theme.text(19, .heavy))
                             .minimumScaleFactor(0.6)
-                        Text("to do").font(.system(size: 9, weight: .medium)).textCase(.uppercase)
+                        Text("to do")
+                            .font(Theme.hand(12))
                     }
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(entry.open == 0 ? Text("All done today") : Text("\(entry.open) tasks to do"))
+            .accessibilityLabel(allDone ? Text("All done today") : Text("\(entry.open) tasks to do"))
         case .accessoryCorner:
-            Image(systemName: entry.open == 0 ? "checkmark.circle" : "circle")
-                .font(.system(size: 20, weight: .semibold))
-                .widgetLabel {
-                    Text(entry.first ?? String(localized: "All done"))
-                }
+            Group {
+                if allDone { sun(size: 22) } else { SketchSun(size: 26, rays: 0) }
+            }
+            .widgetLabel {
+                Text(entry.first ?? String(localized: "All done"))
+            }
         default:
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Up Next")
-                    .font(.system(size: 12, weight: .semibold))
-                    .textCase(.uppercase)
-                    .widgetAccentable()
-                Text(entry.first ?? String(localized: "All done today"))
-                    .font(.system(size: 15, weight: .semibold))
-                    .lineLimit(2)
-                if entry.open > 1 {
-                    Text(entry.open == 2 ? "1 more after it" : "\(entry.open - 1) more after it")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
+            HStack(alignment: .center, spacing: 7) {
+                if allDone { sun(size: 20) } else { SketchSun(size: 20, rays: 0) }
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 5) {
+                        Pigment(shape: SketchShape(radius: 1, wobble: 1.2), color: Theme.pomodoro)
+                            .frame(width: 18, height: 7)
+                            .rotationEffect(.degrees(-7))
+                            .widgetAccentable()
+                        Text(allDone ? "All done" : "Up Next")
+                            .font(Theme.text(12, .medium).italic())
+                            .foregroundStyle(.secondary)
+                    }
+                    Text(entry.first ?? String(localized: "Bravissimo!"))
+                        .font(entry.first == nil ? Theme.hand(20) : Theme.text(15, .semibold))
+                        .lineLimit(2)
+                    if entry.open > 1 {
+                        Text(entry.open == 2 ? "1 more after it" : "\(entry.open - 1) more after it")
+                            .font(Theme.hand(14))
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
         }
+    }
+
+    /// A finished day: the circle filled with butter, rays out.
+    private func sun(size: CGFloat) -> some View {
+        ZStack {
+            Circle().fill(Theme.butter).frame(width: size, height: size)
+            SketchSun(size: size, rays: 1)
+        }
+        .widgetAccentable()
     }
 }

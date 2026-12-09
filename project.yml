@@ -278,6 +278,11 @@ targets:
       - path: Shared/Model/Models.swift
       - path: Shared/Model/Recurrence.swift
       - path: Shared/Model/FinitoPersistence.swift
+      # The notebook's pencil circle, sun, tape and fonts, as in the watch app.
+      - path: Shared/Views/Theme.swift
+      - path: Shared/Views/SketchShapes.swift
+      - path: Shared/Views/SketchGlyph.swift
+      - path: Shared/Fonts/Caveat.ttf
     info:
       path: FinitoWatchWidget/Info.plist
       properties:
