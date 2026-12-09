@@ -11,16 +11,21 @@ struct PlusDoneButton: View {
     let isDone: Bool
     let onAdd: () -> Void
     let onDone: () -> Void
+    /// Done as a round button the +'s size, with a check, rather than the slip with its word:
+    /// for the Duo's narrow status column, which the slip would overhang.
+    var roundDone = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let plusSize: CGFloat = 58
+    /// The +'s width, and the round Done's.
+    var plusSize: CGFloat = 58
     private let doneSize = CGSize(width: 104, height: 46)
 
     var body: some View {
         Button(action: tapped) {
             // One shape for both: a true circle as the +, a slip as Done, so it morphs, not
             // swaps. (The hand-drawn slip shape can't make a round circle.)
-            let shape = RoundedRectangle(cornerRadius: isDone ? 12 : plusSize / 2, style: .circular)
+            let slip = isDone && !roundDone
+            let shape = RoundedRectangle(cornerRadius: slip ? 12 : plusSize / 2, style: .circular)
             ZStack {
                 shape.fill(Theme.slip)
                 Pigment(shape: shape, color: Theme.pomodoro)
@@ -30,14 +35,21 @@ struct PlusDoneButton: View {
                     .rotationEffect(.degrees(isDone ? 90 : 0))
                     .scaleEffect(isDone ? 0.4 : 1)
                     .opacity(isDone ? 0 : 1)
-                Text("Done")
-                    .font(Theme.text(17, .bold))
-                    .foregroundStyle(Theme.doneText)
-                    .fixedSize()
-                    .scaleEffect(isDone ? 1 : 0.6)
-                    .opacity(isDone ? 1 : 0)
+                Group {
+                    if roundDone {
+                        SketchGlyph(kind: .check, size: plusSize * 0.42, color: Theme.doneText)
+                            .rotationEffect(.degrees(isDone ? 0 : -90))
+                    } else {
+                        Text("Done")
+                            .font(Theme.text(17, .bold))
+                            .foregroundStyle(Theme.doneText)
+                            .fixedSize()
+                    }
+                }
+                .scaleEffect(isDone ? 1 : 0.6)
+                .opacity(isDone ? 1 : 0)
             }
-            .frame(width: isDone ? doneSize.width : plusSize, height: isDone ? doneSize.height : plusSize)
+            .frame(width: slip ? doneSize.width : plusSize, height: slip ? doneSize.height : plusSize)
             .shadow(color: Theme.ink.opacity(isDone ? 0.12 : 0.18), radius: 5, y: 3)
             .contentShape(Rectangle())
         }

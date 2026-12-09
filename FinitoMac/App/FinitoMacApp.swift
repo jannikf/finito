@@ -1,4 +1,5 @@
 import AppKit
+import CloudKit
 import ServiceManagement
 import SwiftUI
 
@@ -14,7 +15,7 @@ struct FinitoMacApp: App {
             Button("Settings…") { appDelegate.showSettings() }
                 .keyboardShortcut(",")
             #if DIRECT_DISTRIBUTION
-            Button("Check for Updates…") { Updater.shared.check(userInitiated: true) }
+            Button(String(localized: "Check for Updates…")) { Updater.shared.check(userInitiated: true) }
             #endif
             Divider()
             Button("Quit Finito") { NSApp.terminate(nil) }
@@ -31,24 +32,22 @@ struct FinitoMacApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let store: FinitoStore
     let sync: CloudSync?
+    /// Apple Reminders on Today, if the user turns it on in Settings.
+    let reminders: ReminderBridge?
     let panel: PanelController
     private var edge: EdgeWatcher?
-
-    static var isTesting: Bool { ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil }
+    private var hotKey: GlobalHotKey?
+    private lazy var capture = QuickCaptureController(store: store, sync: sync)
 
     override init() {
         UserDefaults.standard.register(defaults: [SettingsKey.sound: true, SettingsKey.edgeDelay: 0.35,
                                                   SettingsKey.autoUpdate: true])
-        let arguments = ProcessInfo.processInfo.arguments
-        if arguments.contains("-FinitoDemo") || Self.isTesting {
-            let useSampleTasks = arguments.contains("-FinitoDemo") && !arguments.contains("-FinitoEmpty")
-            store = useSampleTasks ? .demo() : FinitoStore(persistence: nil)
-            sync = nil
-        } else {
-            store = FinitoStore(persistence: .standard)
-            sync = CloudSync(store: store)
-        }
-        panel = PanelController(store: store, sync: sync)
+        UserDefaults.standard.register(defaults: Feature.registeredDefaults)
+        store = FinitoStore.forLaunch()
+        sync = Launch.isEphemeral ? nil : CloudSync(store: store)
+        reminders = Launch.isEphemeral ? nil : ReminderBridge(store: store)
+        panel = PanelController(store: store, sync: sync, reminders: reminders)
+        IntentServices.register(store: store, sync: sync, reminders: reminders)
         super.init()
     }
 
@@ -58,12 +57,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppAppearance.current.apply()
-        guard !Self.isTesting else { return }
-        let arguments = ProcessInfo.processInfo.arguments
-        let isDemo = arguments.contains("-FinitoDemo")
+        guard !Launch.isTesting else { return }
+        let isDemo = Launch.isDemo
         if !isDemo {
             NSApp.registerForRemoteNotifications()
             sync?.start()
+            store.refreshDay()
+            // A task ticked off in the widget is filed as soon as the widget says so.
+            WidgetTickListener.start { [weak self] in self?.store.applyWidgetTicks(); self?.store.applySharedTasks() }
         }
 
         let edge = EdgeWatcher { [weak self] screen in self?.panel.show(on: screen) }
@@ -71,6 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             self.edge?.isPaused = true
             self.store.refreshDay()
+            self.reminders?.refreshSoon()
             Task { await self.sync?.fetchNow() }
         }
         panel.onHide = { [weak self] in
@@ -80,6 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         edge.start()
         self.edge = edge
+        startQuickCapture()
 
         if !isDemo {
             enableLaunchAtLoginOnFirstRun()
@@ -92,9 +95,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated { self?.store.refreshDay() }
         }
 
-        if arguments.contains("-FinitoShowPanel"), let screen = NSScreen.main ?? NSScreen.screens.first {
+        if Launch.has(.showPanel), let screen = NSScreen.main ?? NSScreen.screens.first {
             panel.show(on: screen, autoHide: !isDemo)
         }
+        #if DIRECT_DISTRIBUTION
+        Updater.shared.previewIfAsked()
+        #endif
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -109,6 +115,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
         Task { await sync?.fetchNow() }
+    }
+
+    /// An invitation to a shared list was opened: join it, and show Today with it.
+    func application(_ application: NSApplication, userDidAcceptCloudKitShareWith metadata: CKShare.Metadata) {
+        Task {
+            await sync?.accept(metadata)
+            if let screen = NSScreen.main ?? NSScreen.screens.first { panel.show(on: screen) }
+        }
+    }
+
+    /// The quick-capture shortcut, kept in step with Settings.
+    private func startQuickCapture() {
+        let hotKey = GlobalHotKey { [weak self] in self?.quickCapture() }
+        var registered = QuickCaptureShortcut.current
+        hotKey.set(registered)
+        self.hotKey = hotKey
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil,
+                                               queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                let shortcut = QuickCaptureShortcut.current
+                guard shortcut != registered else { return }
+                registered = shortcut
+                self?.hotKey?.set(shortcut)
+            }
+        }
+    }
+
+    /// With the panel open, the new task starts there, on Today; otherwise the capture box opens
+    /// (or closes, on a second press).
+    func quickCapture() {
+        if panel.isShown {
+            panel.model.route = nil
+            panel.show(on: NSScreen.main ?? NSScreen.screens[0], takeFocus: true)
+        } else if capture.isShown {
+            capture.hide()
+        } else {
+            capture.show()
+        }
     }
 
     func showSettings() {

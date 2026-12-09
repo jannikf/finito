@@ -8,50 +8,144 @@ struct TrashView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
+    @State private var confirmingEmpty = false
+    /// The fold, on the Duo opened up: Gazza and his line on the left page, the bin's
+    /// contents on the right.
+    var foldX: CGFloat? = nil
+    /// Where the bin has a column of its own, it closes the trash: no Back, and the page wears
+    /// the wordmark like every other.
+    var binTurnsBack = false
 
     var body: some View {
-        SketchPage(title: "Trash", subtitle: subtitle, back: { dismiss() }, headerID: "trashHeader") {
+        SketchPage(title: String(localized: "Trash"), subtitle: subtitle, back: binTurnsBack ? nil : { dismiss() },
+                   trailing: store.trashed.isEmpty ? nil : (title: String(localized: "Empty Trash"), action: { confirmingEmpty = true }),
+                   headerID: "trashHeader", showsWordmark: binTurnsBack, titleScrolls: titleBesideGazza) {
+            if let foldX, !store.trashed.isEmpty {
+                spread(foldX: foldX)
+            } else {
+                column
+            }
+        }
+        .alert(emptyTitle, isPresented: $confirmingEmpty) {
+            Button("Empty Trash", role: .destructive, action: emptyTrash)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("You can’t undo this.")
+        }
+    }
+
+    /// Gazza's word on the bin, over his head, the line reaching down to his beak.
+    private func gazzaSays(size: CGFloat, width: CGFloat, height: CGFloat,
+                           alignment: Alignment = .center) -> some View {
+        VStack(spacing: 0) {
+            GazzaSpeech(text: String(localized: "Kept for \(FinitoStore.trashKeepsDays) days, darling."), size: size,
+                        pointer: SpeechPointer(at: 0.4, to: CGSize(width: 4, height: 22), bow: 5))
+                .frame(width: width)
+                // The line ends a little way into the portrait, just over his beak.
+                .padding(.bottom, -height * 0.1)
+                .zIndex(1)
+            ReferenceGazza(asset: "GazzaRescue").frame(width: height * 0.94, height: height)
+        }
+        .frame(maxWidth: .infinity, alignment: alignment)
+    }
+
+    private var rows: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(store.trashed.enumerated()), id: \.element.id) { index, item in
+                TrashedRow(item: item, showsRule: index < store.trashed.count - 1) { restore(item) }
+                    .transition(.opacity.combined(with: .move(edge: .trailing)))
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
+        .notebookCard(tilted: false)
+    }
+
+    /// In a single column with something in the bin, the title scrolls with the list, so Gazza
+    /// can stand beside it rather than under it.
+    private var titleBesideGazza: Bool { foldX == nil && !store.trashed.isEmpty }
+
+    /// The title and count, where the header would put them.
+    private var pageTitle: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            NotebookTitle(title: String(localized: "Trash"), size: SketchNavHeader.titleSize)
+            if let subtitle {
+                Text(subtitle)
+                    .font(Theme.text(14, .medium))
+                    .foregroundStyle(Theme.faded)
+            }
+        }
+        .foregroundStyle(Theme.ink)
+        .padding(.top, SketchNavHeader.titleDrop)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private func spread(foldX: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer(minLength: 12)
+                gazzaSays(size: 26, width: 210, height: 245)
+                    .padding(.bottom, 24)
+            }
+            .accessibilityElement(children: .combine)
+            .padding(.horizontal, sketchInset)
+            .frame(width: foldX)
             ScrollView {
-                if store.trashed.isEmpty {
-                    empty
-                        .padding(.horizontal, sketchInset)
-                        // Centred on the page as a whole, not just the room under the title.
-                        .padding(.bottom, 160)
-                        .containerRelativeFrame(.vertical)
-                } else {
-                    VStack(alignment: .leading, spacing: 14) {
-                        HStack(alignment: .center, spacing: 0) {
-                            Text("Restored tasks go back on today’s list.")
-                                .font(Theme.hand(25))
-                                .foregroundStyle(Theme.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .rotationEffect(.degrees(-3))
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            ReferenceGazza(asset: "GazzaRescue").frame(width: 170, height: 180)
-                        }
-                        .accessibilityElement(children: .combine)
-                        VStack(spacing: 0) {
-                            ForEach(Array(store.trashed.enumerated()), id: \.element.id) { index, item in
-                                TrashedRow(item: item, showsRule: index < store.trashed.count - 1) { restore(item) }
-                                    .transition(.opacity.combined(with: .move(edge: .trailing)))
-                            }
-                        }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 6)
-                        .notebookCard(tilted: false)
-                    }
+                rows
                     .padding(.horizontal, sketchInset)
                     .padding(.top, 20)
                     .padding(.bottom, 28)
-                }
             }
             .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
         }
+    }
+
+    private var column: some View {
+        ScrollView {
+            if store.trashed.isEmpty {
+                empty
+                    .padding(.horizontal, sketchInset)
+                    // Centred on the page as a whole, not just the room under the title.
+                    .padding(.bottom, 160)
+                    .containerRelativeFrame(.vertical)
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    // Off to the right beside the title, standing on the card, so the list
+                    // starts high up.
+                    ZStack(alignment: .topLeading) {
+                        gazzaSays(size: 24, width: 200, height: 180, alignment: .trailing)
+                            .accessibilityElement(children: .combine)
+                            // His line level with the count, below the title.
+                            .padding(.top, 50)
+                        pageTitle
+                    }
+                    .padding(.bottom, -GazzaTaskPortrait.cardOverlap)
+                    .zIndex(1)
+                    rows
+                }
+                .padding(.horizontal, sketchInset)
+                .padding(.bottom, 28)
+            }
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    private var emptyTitle: String {
+        let count = store.trashed.count
+        return count == 1 ? String(localized: "Delete 1 task for good?") : String(localized: "Delete \(count) tasks for good?")
+    }
+
+    private func emptyTrash() {
+        if hapticsOn { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+        withAnimation(reduceMotion ? nil : .snappy) { store.emptyTrash() }
+        UIAccessibility.post(notification: .announcement, argument: String(localized: "Trash emptied"))
     }
 
     private var subtitle: String? {
         let count = store.trashed.count
-        return count == 0 ? nil : count == 1 ? "1 deleted task" : "\(count) deleted tasks"
+        return count == 0 ? nil : count == 1 ? String(localized: "1 deleted task") : String(localized: "\(count) deleted tasks")
     }
 
     private var empty: some View {
@@ -61,7 +155,7 @@ struct TrashView: View {
                 .font(Theme.text(25, .bold))
                 .foregroundStyle(Theme.ink)
                 .accessibilityIdentifier("trashEmpty")
-            Text("Tasks you delete will wait here, in case you want them back.")
+            Text("Tasks you delete wait here for \(FinitoStore.trashKeepsDays) days, in case you want them back.")
                 .font(Theme.text(16))
                 .foregroundStyle(Theme.faded)
                 .multilineTextAlignment(.center)
@@ -72,7 +166,7 @@ struct TrashView: View {
     private func restore(_ item: TrashedItem) {
         if hapticsOn { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
         withAnimation(reduceMotion ? nil : .snappy) { _ = store.restoreFromTrash(item.id) }
-        UIAccessibility.post(notification: .announcement, argument: "\(item.title) restored to today")
+        UIAccessibility.post(notification: .announcement, argument: String(localized: "\(item.title) restored to today"))
     }
 }
 
@@ -114,9 +208,9 @@ private struct TrashedRow: View {
     private var deleted: String {
         let calendar = Calendar.current
         let time = item.trashedAt.formatted(.dateTime.hour().minute())
-        if calendar.isDateInToday(item.trashedAt) { return "Deleted today, \(time)" }
-        if calendar.isDateInYesterday(item.trashedAt) { return "Deleted yesterday, \(time)" }
-        return "Deleted \(item.trashedAt.formatted(.dateTime.day().month(.abbreviated)))"
+        if calendar.isDateInToday(item.trashedAt) { return String(localized: "Deleted today, \(time)") }
+        if calendar.isDateInYesterday(item.trashedAt) { return String(localized: "Deleted yesterday, \(time)") }
+        return String(localized: "Deleted \(item.trashedAt.formatted(.dateTime.day().month(.abbreviated)))")
     }
 }
 
@@ -126,6 +220,10 @@ struct TrashButton: View {
     let count: Int
     /// Bumped as a deleted task lands in it.
     var bounce = 0
+    /// The paper button's width; the bin keeps its place in it.
+    var size: CGFloat = 48
+    /// Just the bin, without the paper button: where nothing scrolls under it to cover.
+    var bare = false
     let action: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -133,12 +231,15 @@ struct TrashButton: View {
         Button(action: action) {
             let circle = Circle()
             ZStack {
-                circle.fill(Theme.slip)
-                PencilStroke(shape: circle, opacity: 0.45, width: 1)
+                if !bare {
+                    circle.fill(Theme.slip)
+                    PencilStroke(shape: circle, opacity: 0.45, width: 1)
+                }
             // The enamel bin from Gazza's rescue picture: paper spilling out once it holds something.
             Image(decorative: count == 0 ? "BinEmpty" : "BinFull")
                 .resizable().scaledToFit()
-                .frame(width: 32, height: 32)
+                // Bare, it fills more of its room, to stand with the icons beside it.
+                .frame(width: size * (bare ? 0.8 : 2 / 3), height: size * (bare ? 0.8 : 2 / 3))
                 .offset(y: 1)
                 // A little jolt as a task drops in.
                 .keyframeAnimator(initialValue: CGFloat(1), trigger: reduceMotion ? 0 : bounce) { bin, scale in
@@ -148,8 +249,8 @@ struct TrashButton: View {
                     SpringKeyframe(1, duration: 0.35, spring: .bouncy)
                 }
             }
-            .frame(width: 48, height: 48)
-            .shadow(color: Theme.ink.opacity(0.18), radius: 5, y: 3)
+            .frame(width: size, height: size)
+            .shadow(color: Theme.ink.opacity(bare ? 0 : 0.18), radius: 5, y: 3)
             .contentShape(Circle())
         }
         .buttonStyle(PopButtonStyle())

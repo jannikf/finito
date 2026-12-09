@@ -12,23 +12,23 @@ struct FinitoOnboarding: View {
 
         var heading: String {
             switch self {
-            case .plan: "Plan."
-            case .doTask: "Do."
-            case .finito: "Finito!"
+            case .plan: String(localized: "Plan.")
+            case .doTask: String(localized: "Do.")
+            case .finito: String(localized: "Finito!")
             }
         }
         var detail: String {
             switch self {
-            case .plan: "Put the next thing on your list."
-            case .doTask: "Finish one task at a time."
-            case .finito: "See what you’ve finished today and on previous days."
+            case .plan: String(localized: "Put the next thing on your list.")
+            case .doTask: String(localized: "Finish one task at a time.")
+            case .finito: String(localized: "See what you’ve finished today and on previous days.")
             }
         }
         var line: String {
             switch self {
-            case .plan: "Every masterpiece needs a beginning."
-            case .doTask: "A little tempo, darling."
-            case .finito: "I shall accept the applause."
+            case .plan: String(localized: "Every masterpiece needs a beginning.")
+            case .doTask: String(localized: "A little tempo, darling.")
+            case .finito: String(localized: "I shall accept the applause.")
             }
         }
         /// Each drawing holds its head somewhere else, so the line is aimed per page: how

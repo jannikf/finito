@@ -84,4 +84,45 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(restored.recordID, filed.recordID)
         XCTAssertEqual(restored.recordType, RecordMapper.filedType)
     }
+
+    func testEveryRegisteredTypeRoundTrips() {
+        let at = Date(timeIntervalSince1970: 50)
+        let items: [any SyncedRecord] = [
+            TaskItem(title: "Task", createdAt: at, sortKey: 4),
+            FiledItem(id: UUID(), title: "Filed", createdAt: at, filedAt: at),
+            TrashedItem(id: UUID(), title: "Trashed", createdAt: at, trashedAt: at),
+            Recurrence(id: UUID(), title: "Water the plants", rule: .weekly(weekday: 2), createdAt: at, lastDay: at),
+            TaskItem(title: "Copy", createdAt: at, sortKey: 1, recurrenceID: UUID()),
+        ]
+        XCTAssertEqual(Set(RecordMapper.types.map { $0.recordType }), Set(items.map { type(of: $0).recordType }))
+        for item in items {
+            let record = CKRecord(recordType: type(of: item).recordType, recordID: RecordMapper.recordID(item.id))
+            item.fill(record)
+            XCTAssertEqual(RecordMapper.parse(record), item.remote)
+        }
+    }
+
+    func testRecordsOfUnknownTypesOrMissingFieldsAreSkipped() {
+        let id = UUID()
+        let unknown = CKRecord(recordType: "Mystery", recordID: RecordMapper.recordID(id))
+        unknown["title"] = "?" as NSString
+        unknown["createdAt"] = Date() as NSDate
+        XCTAssertNil(RecordMapper.parse(unknown))
+
+        let filed = CKRecord(recordType: RecordMapper.filedType, recordID: RecordMapper.recordID(id))
+        filed["title"] = "No date" as NSString
+        filed["createdAt"] = Date() as NSDate
+        XCTAssertNil(RecordMapper.parse(filed))
+    }
+
+    func testStoreFindsEveryKindOfSyncedItem() {
+        let s = FinitoStore(persistence: nil)
+        let a = s.add("Open")!, b = s.add("Done")!, c = s.add("Gone")!
+        _ = s.file(b.id)
+        let trashID = s.delete(c.id)!
+        XCTAssertTrue(s.syncedItem(a.id) is TaskItem)
+        XCTAssertTrue(s.syncedItem(s.filed[0].id) is FiledItem)
+        XCTAssertTrue(s.syncedItem(trashID) is TrashedItem)
+        XCTAssertNil(s.syncedItem(UUID()))
+    }
 }

@@ -11,10 +11,18 @@ final class PanelModel {
         /// Every earlier day, by month.
         case allDays
         case day(Date)
+        /// La Stagione: a year looked back on, from All days.
+        case season(Int)
         case settings
+        /// Settings → Advanced: the newer features, each to turn on or off.
+        case advanced
+        /// Tasks planned for a later day or someday.
+        case later
+        /// The focus timer for Up Next.
+        case focus
     }
 
-    var route: Route?
+    var route: Route? = Launch.has(.showCompleted) ? .completedTasks : nil
     /// Where the back button of a past day goes: All days when it was opened from there.
     var dayFromAllDays = false
     var isVisible = false
@@ -23,8 +31,13 @@ final class PanelModel {
     }
     /// True while the user is typing or editing, so the panel doesn't vanish under them.
     var holdOpen = false
+    /// True while a file is being chosen (Settings → Import tasks): the open panel takes the
+    /// focus, and the panel waits behind it.
+    var choosingFile = false
     /// Bumped each time the panel opens, to move keyboard focus to the add field.
     var focusToken = 0
+    /// Finished from the focus timer: ticked off once Today is back.
+    var finishOnReturn: UUID?
     var close: () -> Void = {}
 }
 
@@ -72,7 +85,7 @@ final class PanelController: NSObject, NSWindowDelegate {
     var onShow: () -> Void = {}
     var onHide: () -> Void = {}
 
-    init(store: FinitoStore, sync: CloudSync?) {
+    init(store: FinitoStore, sync: CloudSync?, reminders: ReminderBridge?) {
         panel = SidePanel(
             contentRect: NSRect(x: 0, y: 0, width: Self.width, height: 600),
             styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
@@ -98,6 +111,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         let root = PanelRootView()
             .environment(store)
             .environment(sync)
+            .environment(reminders)
             .environment(model)
             .tint(Theme.accent)
         let hosting = NSHostingView(rootView: root)
@@ -213,7 +227,7 @@ final class PanelController: NSObject, NSWindowDelegate {
 
     private func checkCursor() {
         let inside = panel.frame.insetBy(dx: -6, dy: -6).contains(NSEvent.mouseLocation)
-        if inside || model.pinned || model.holdOpen || NSEvent.pressedMouseButtons != 0 {
+        if inside || model.pinned || model.holdOpen || model.choosingFile || NSEvent.pressedMouseButtons != 0 {
             outsideSince = nil
             return
         }
@@ -228,7 +242,7 @@ final class PanelController: NSObject, NSWindowDelegate {
     func windowDidResignKey(_ notification: Notification) {
         // Finish any edit in progress, then close unless pinned.
         panel.makeFirstResponder(nil)
-        if !model.pinned && isShown { hide() }
+        if !model.pinned && !model.choosingFile && isShown { hide() }
     }
 
     private func screenUnderCursor() -> NSScreen {

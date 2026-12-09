@@ -30,8 +30,8 @@ struct InlineTextEditor: NSViewRepresentable {
         field.cell?.isScrollable = true
         field.cell?.wraps = false
         field.cell?.usesSingleLineMode = true
-        field.placeholderString = "Task"
-        field.setAccessibilityLabel("Task")
+        field.placeholderString = String(localized: "Task")
+        field.setAccessibilityLabel(String(localized: "Task"))
         field.delegate = context.coordinator
         field.stringValue = text
         field.setContentHuggingPriority(.defaultLow, for: .horizontal)

@@ -40,12 +40,15 @@ final class Updater {
 
     private(set) var isBusy = false
     private var timer: Timer?
+    /// The check or install under way, so the progress window's Cancel can stop it.
+    private var work: Task<Void, Never>?
 
     var currentVersion: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
 
     // MARK: Scheduling
 
     func start() {
+        greetIfJustUpdated()
         timer = Timer.scheduledTimer(withTimeInterval: 60 * 60, repeats: true) { _ in
             MainActor.assumeIsolated { Updater.shared.checkIfDue() }
         }
@@ -64,15 +67,15 @@ final class Updater {
     func check(userInitiated: Bool) {
         guard !isBusy else { return }
         isBusy = true
-        Task {
-            defer { isBusy = false }
+        work = Task {
+            defer { isBusy = false; work = nil }
             do {
                 let release = try await fetchLatestRelease()
                 UserDefaults.standard.set(Date(), forKey: SettingsKey.lastUpdateCheck)
                 guard Self.isVersion(release.version, newerThan: currentVersion) else {
                     if userInitiated {
-                        await showAlert(title: "Finito is up to date",
-                                        text: "You have the latest version, \(currentVersion).")
+                        await showAlert(title: String(localized: "Finito is up to date"),
+                                        text: String(localized: "You have the latest version, \(currentVersion)."))
                     }
                     return
                 }
@@ -88,8 +91,9 @@ final class Updater {
                 }
                 try await install(release)
             } catch {
+                if Task.isCancelled || (error as? URLError)?.code == .cancelled { return }
                 if userInitiated {
-                    await showAlert(title: "Couldn’t update Finito", text: error.localizedDescription)
+                    await showAlert(title: String(localized: "Couldn’t update Finito"), text: error.localizedDescription)
                 }
             }
         }
@@ -109,14 +113,14 @@ final class Updater {
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.timeoutInterval = 20
         let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse else { throw UpdateError.message("No response from GitHub.") }
-        if http.statusCode == 404 { throw UpdateError.message("No releases have been published yet.") }
-        guard http.statusCode == 200 else { throw UpdateError.message("GitHub answered with status \(http.statusCode).") }
+        guard let http = response as? HTTPURLResponse else { throw UpdateError.message(String(localized: "No response from GitHub.")) }
+        if http.statusCode == 404 { throw UpdateError.message(String(localized: "No releases have been published yet.")) }
+        guard http.statusCode == 200 else { throw UpdateError.message(String(localized: "GitHub answered with status \(http.statusCode).")) }
 
         let r = try JSONDecoder().decode(Response.self, from: data)
         let version = r.tag_name.hasPrefix("v") ? String(r.tag_name.dropFirst()) : r.tag_name
         guard let zip = r.assets.first(where: { $0.name.hasSuffix(".zip") })?.browser_download_url else {
-            throw UpdateError.message("Release \(version) has no app download.")
+            throw UpdateError.message(String(localized: "Release \(version) has no app download."))
         }
         return Release(version: version, notes: r.body ?? "", page: r.html_url, zip: zip)
     }
@@ -136,12 +140,12 @@ final class Updater {
     private func install(_ release: Release) async throws {
         let target = Bundle.main.bundleURL
         if target.path.contains("/AppTranslocation/") {
-            throw UpdateError.message("Move Finito to your Applications folder first, then open it from there.")
+            throw UpdateError.message(String(localized: "Move Finito to your Applications folder first, then open it from there."))
         }
         let parent = target.deletingLastPathComponent()
         guard FileManager.default.isWritableFile(atPath: parent.path) else {
             NSWorkspace.shared.open(release.page)
-            throw UpdateError.message("Finito can’t write to \(parent.path). Download version \(release.version) from the page that just opened.")
+            throw UpdateError.message(String(localized: "Finito can’t write to \(parent.path). Download version \(release.version) from the page that just opened."))
         }
 
         // A staging folder on the same volume as the app, so the final swap is a rename.
@@ -149,9 +153,20 @@ final class Updater {
                                                   appropriateFor: target, create: true)
         defer { try? FileManager.default.removeItem(at: staging) }
 
-        let (downloaded, response) = try await URLSession.shared.download(from: release.zip)
+        // The download's progress, then the checks and the swap, in a window that stays up
+        // until Finito quits to restart.
+        let progress = UpdateProgress(version: release.version)
+        let window = UpdateDialogWindow.show(progress.dialog { [weak self] in self?.work?.cancel() })
+        defer { window.close() }
+
+        let watcher = DownloadWatcher { received, total in
+            Task { @MainActor in progress.received(received, of: total) }
+        }
+        let (downloaded, response) = try await URLSession.shared.download(from: release.zip, delegate: watcher)
+        try Task.checkCancellation()
+        progress.phase = .installing
         guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-            throw UpdateError.message("The download failed.")
+            throw UpdateError.message(String(localized: "The download failed."))
         }
         let zip = staging.appendingPathComponent("Finito.zip")
         try FileManager.default.moveItem(at: downloaded, to: zip)
@@ -165,11 +180,58 @@ final class Updater {
 
         let newVersion = Bundle(url: newApp)?.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         guard Self.isVersion(newVersion, newerThan: currentVersion) else {
-            throw UpdateError.message("The download is version \(newVersion), not newer than \(currentVersion).")
+            throw UpdateError.message(String(localized: "The download is version \(newVersion), not newer than \(currentVersion)."))
         }
 
         _ = try FileManager.default.replaceItemAt(target, withItemAt: newApp)
+        progress.phase = .restarting
+        UserDefaults.standard.set(currentVersion, forKey: SettingsKey.updatedFrom)
         relaunch(target)
+        // Keep the window up while Finito quits.
+        try? await Task.sleep(for: .seconds(5))
+    }
+
+    // MARK: After the restart
+
+    /// The first launch after an update says so, in Gazza's words.
+    private func greetIfJustUpdated() {
+        guard let from = UserDefaults.standard.string(forKey: SettingsKey.updatedFrom) else { return }
+        UserDefaults.standard.removeObject(forKey: SettingsKey.updatedFrom)
+        guard Self.isVersion(currentVersion, newerThan: from) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { Task { await self.celebrate() } }
+    }
+
+    private func celebrate() async {
+        await runModal(UpdateDialog(
+            title: String(localized: "Bravissimo!"),
+            text: String(localized: "You’ve updated Finito to version \(currentVersion).\nA flawless performance."),
+            notes: nil,
+            choices: [.init(title: String(localized: "Grazie!"), response: .alertFirstButtonReturn, primary: true)],
+            art: "GazzaRevealEncore"))
+    }
+
+    /// For screenshots and checks: `-FinitoUpdated` greets as after an update, and
+    /// `-FinitoUpdateProgress` plays the progress window with a pretend download.
+    func previewIfAsked() {
+        if Launch.has(.updated) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { Task { await self.celebrate() } }
+        }
+        guard Launch.has(.updateProgress) else { return }
+        let progress = UpdateProgress(version: "9.9.9")
+        var window: NSPanel?
+        let pretend = Task {
+            let total: Int64 = 9_800_000
+            for step in 0...40 {
+                progress.received(total * Int64(step) / 40, of: total)
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            progress.phase = .installing
+            try? await Task.sleep(for: .seconds(1.5))
+            progress.phase = .restarting
+            try? await Task.sleep(for: .seconds(2))
+            window?.close()
+        }
+        window = UpdateDialogWindow.show(progress.dialog { pretend.cancel(); window?.close() })
     }
 
     /// Checks the code signature against `requirement`. Throws with the reason if it fails.
@@ -177,17 +239,17 @@ final class Updater {
         var code: SecStaticCode?
         var req: SecRequirement?
         guard SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess, let code else {
-            throw UpdateError.message("The downloaded app is damaged.")
+            throw UpdateError.message(String(localized: "The downloaded app is damaged."))
         }
         guard SecRequirementCreateWithString(requirement as CFString, [], &req) == errSecSuccess, let req else {
-            throw UpdateError.message("Internal error: invalid signature requirement.")
+            throw UpdateError.message(String(localized: "Internal error: invalid signature requirement."))
         }
         var cfError: Unmanaged<CFError>?
         let flags = SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSCheckNestedCode | kSecCSStrictValidate)
         let status = SecStaticCodeCheckValidityWithErrors(code, flags, req, &cfError)
         guard status == errSecSuccess else {
             let reason = (cfError?.takeRetainedValue()).map { CFErrorCopyDescription($0) as String } ?? "error \(status)"
-            throw UpdateError.message("The download isn't signed and notarized by Finito’s developer, so it wasn't installed (\(reason)).")
+            throw UpdateError.message(String(localized: "The download isn't signed and notarized by Finito’s developer, so it wasn't installed (\(reason))."))
         }
     }
 
@@ -197,7 +259,7 @@ final class Updater {
         p.arguments = args
         try p.run()
         p.waitUntilExit()
-        guard p.terminationStatus == 0 else { throw UpdateError.message("Couldn't unpack the download.") }
+        guard p.terminationStatus == 0 else { throw UpdateError.message(String(localized: "Couldn't unpack the download.")) }
     }
 
     /// Waits for this process to exit, then opens the new app.
@@ -221,12 +283,12 @@ final class Updater {
             .replacingOccurrences(of: "\r\n", with: "\n")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         // The returned codes are those an NSAlert would give: install, later, skip.
-        var buttons = [UpdateDialog.Choice(title: "Install and Restart", response: .alertFirstButtonReturn, primary: true),
-                       UpdateDialog.Choice(title: "Later", response: .alertSecondButtonReturn, isCancel: true)]
-        if allowSkip { buttons.append(.init(title: "Skip This Version", response: .alertThirdButtonReturn)) }
+        var buttons = [UpdateDialog.Choice(title: String(localized: "Install and Restart"), response: .alertFirstButtonReturn, primary: true),
+                       UpdateDialog.Choice(title: String(localized: "Later"), response: .alertSecondButtonReturn, isCancel: true)]
+        if allowSkip { buttons.append(.init(title: String(localized: "Skip This Version"), response: .alertThirdButtonReturn)) }
         return await runModal(UpdateDialog(
-            title: "Finito \(release.version) is available",
-            text: "You have version \(currentVersion). Finito will restart to finish the update.",
+            title: String(localized: "Finito \(release.version) is available"),
+            text: String(localized: "You have version \(currentVersion). Finito will restart to finish the update."),
             notes: notes.isEmpty ? nil : notes,
             choices: buttons.reversed()))
     }
@@ -234,7 +296,7 @@ final class Updater {
     @discardableResult
     private func showAlert(title: String, text: String) async -> NSApplication.ModalResponse {
         await runModal(UpdateDialog(title: title, text: text, notes: nil,
-                                    choices: [.init(title: "OK", response: .alertFirstButtonReturn, primary: true)]))
+                                    choices: [.init(title: String(localized: "OK"), response: .alertFirstButtonReturn, primary: true)]))
     }
 
     /// Runs a dialog from the run loop rather than inside a Task, so the main queue keeps
@@ -252,7 +314,7 @@ final class Updater {
 
 // MARK: - Sketch dialog
 
-/// The update dialogs of the sketches: a paper card with the app icon, a heavy title, faded
+/// The update dialogs of the sketches: a paper card with Gazza, a heavy title, faded
 /// text, the release notes in a ruled box, and pencil buttons with the main one in red.
 struct UpdateDialog: View {
     struct Choice: Identifiable {
@@ -268,6 +330,10 @@ struct UpdateDialog: View {
     let notes: String?
     /// Left to right, as shown.
     let choices: [Choice]
+    /// Gazza at his laptop, or in another pose where the moment calls for one.
+    var art = "GazzaUpdate"
+    /// A download under way: its bar and status in place of the text.
+    var progress: UpdateProgress? = nil
     var choose: (NSApplication.ModalResponse) -> Void = { _ in }
 
     static let width: CGFloat = 496
@@ -277,13 +343,10 @@ struct UpdateDialog: View {
         VStack(spacing: 0) {
             // The icon image carries the standard transparent margin around the artwork; this
             // size puts the visible artwork at the sketch's 68 pt.
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable()
-                .interpolation(.high)
-                .frame(width: 84, height: 84)
-                .accessibilityHidden(true)
-                .padding(.top, 20)
-                .padding(.bottom, -8)
+            ReferenceGazza(asset: art)
+                .frame(height: 160)
+                .padding(.top, 26)
+                .padding(.bottom, -2)
             Text(title)
                 .font(Theme.text(29, .heavy))
                 .foregroundStyle(Theme.ink)
@@ -291,18 +354,16 @@ struct UpdateDialog: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 25)
                 .padding(.top, 13)
-            Text(text)
-                .font(Theme.text(16.5))
-                .foregroundStyle(Theme.faded)
-                .multilineTextAlignment(.center)
-                .lineSpacing(3)
-                .fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled)
-                .padding(.horizontal, 31)
-                .padding(.top, 11)
+            if let progress {
+                UpdateProgressView(progress: progress)
+                    .padding(.horizontal, 31)
+                    .padding(.top, 14)
+            } else {
+                text16
+            }
             if let notes {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("What’s new")
+                    Text(String(localized: "What’s new"))
                         .font(Theme.text(15, .semibold))
                         .foregroundStyle(Theme.ink)
                     ScrollView {
@@ -332,6 +393,9 @@ struct UpdateDialog: View {
                     }
                         .buttonStyle(SketchButtonStyle(primary: choice.primary, height: notes == nil ? 47 : 44))
                         .frame(width: buttonWidth(choice))
+                        // Past the download, there's nothing left to cancel.
+                        .disabled(cancelDone)
+                        .opacity(cancelDone ? 0.4 : 1)
                     if choice.primary {
                         button.keyboardShortcut(.defaultAction)
                     } else if choice.isCancel {
@@ -341,7 +405,7 @@ struct UpdateDialog: View {
                     }
                 }
             }
-            .padding(.top, notes == nil ? 46 : 26)
+            .padding(.top, progress != nil ? 30 : notes == nil ? 46 : 26)
             .padding(.bottom, notes == nil ? 30 : 23)
         }
         .frame(width: Self.width)
@@ -359,6 +423,20 @@ struct UpdateDialog: View {
     }
 
     @Environment(\.colorScheme) private var colorScheme
+
+    private var cancelDone: Bool { progress.map { $0.phase != .downloading } ?? false }
+
+    private var text16: some View {
+        Text(text)
+            .font(Theme.text(16.5))
+            .foregroundStyle(Theme.faded)
+            .multilineTextAlignment(.center)
+            .lineSpacing(3)
+            .fixedSize(horizontal: false, vertical: true)
+            .textSelection(.enabled)
+            .padding(.horizontal, 31)
+            .padding(.top, 11)
+    }
 
     private var shadowColor: Color {
         colorScheme == .dark ? .black.opacity(0.4) : Color(red: 0.286, green: 0.176, blue: 0.129).opacity(0.18)
@@ -380,17 +458,36 @@ struct UpdateDialog: View {
 enum UpdateDialogWindow {
     private final class Panel: NSPanel {
         var cancelResponse: NSApplication.ModalResponse = .cancel
+        /// Set for a window shown without a modal session.
+        var onCancel: (() -> Void)?
         override var canBecomeKey: Bool { true }
         override var canBecomeMain: Bool { true }
-        override func cancelOperation(_ sender: Any?) { NSApp.stopModal(withCode: cancelResponse) }
+        override func cancelOperation(_ sender: Any?) {
+            if let onCancel { onCancel() } else { NSApp.stopModal(withCode: cancelResponse) }
+        }
     }
 
     static func run(_ dialog: UpdateDialog) -> NSApplication.ModalResponse {
-        let panel = Panel(contentRect: .zero, styleMask: [.borderless, .fullSizeContentView],
-                          backing: .buffered, defer: false)
-        panel.cancelResponse = (dialog.choices.first(where: \.isCancel) ?? dialog.choices.last)?.response ?? .cancel
         var dialog = dialog
         dialog.choose = { response in NSApp.stopModal(withCode: response) }
+        let panel = makePanel(dialog)
+        panel.cancelResponse = (dialog.choices.first(where: \.isCancel) ?? dialog.choices.last)?.response ?? .cancel
+        let response = NSApp.runModal(for: panel)
+        panel.orderOut(nil)
+        return response
+    }
+
+    /// Shows the dialog without waiting for it, as the progress of an update is shown. Its
+    /// buttons and Escape call `choose`, and the caller closes it.
+    static func show(_ dialog: UpdateDialog) -> NSPanel {
+        let panel = makePanel(dialog)
+        panel.onCancel = { dialog.choose(.cancel) }
+        return panel
+    }
+
+    private static func makePanel(_ dialog: UpdateDialog) -> Panel {
+        let panel = Panel(contentRect: .zero, styleMask: [.borderless, .fullSizeContentView],
+                          backing: .buffered, defer: false)
         let controller = NSHostingController(rootView: dialog)
         controller.sizingOptions = [.preferredContentSize]
         panel.contentViewController = controller
@@ -405,9 +502,108 @@ enum UpdateDialogWindow {
         panel.center()
         NSApp.activate()
         panel.makeKeyAndOrderFront(nil)
-        let response = NSApp.runModal(for: panel)
-        panel.orderOut(nil)
-        return response
+        return panel
+    }
+}
+
+// MARK: - Progress
+
+/// How far an update has got, for its progress window.
+@MainActor @Observable
+final class UpdateProgress {
+    enum Phase { case downloading, installing, restarting }
+
+    let version: String
+    var phase = Phase.downloading
+    private(set) var receivedBytes: Int64 = 0
+    private(set) var totalBytes: Int64 = 0
+
+    init(version: String) { self.version = version }
+
+    var fraction: Double {
+        switch phase {
+        case .downloading: totalBytes > 0 ? min(1, Double(receivedBytes) / Double(totalBytes)) : 0
+        case .installing, .restarting: 1
+        }
+    }
+
+    func received(_ bytes: Int64, of total: Int64) {
+        guard phase == .downloading else { return }
+        receivedBytes = bytes
+        totalBytes = total
+    }
+
+    /// The progress window: a Cancel that works until the download is in.
+    func dialog(cancel: @escaping () -> Void) -> UpdateDialog {
+        UpdateDialog(title: String(localized: "Updating Finito"), text: "", notes: nil,
+                     choices: [.init(title: String(localized: "Cancel"), response: .cancel, isCancel: true)],
+                     progress: self, choose: { _ in cancel() })
+    }
+}
+
+/// The status line over a pigment bar in a pencil-drawn track.
+struct UpdateProgressView: View {
+    let progress: UpdateProgress
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text(status)
+                .font(Theme.text(16.5))
+                .foregroundStyle(Theme.faded)
+                .multilineTextAlignment(.center)
+                .contentTransition(.opacity)
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    SketchShape(radius: 7).fill(Theme.paper)
+                    Pigment(shape: SketchShape(radius: 7))
+                        .frame(width: max(16, g.size.width * progress.fraction))
+                        .opacity(progress.fraction > 0 ? 1 : 0)
+                    PencilStroke(shape: SketchShape(radius: 7))
+                }
+            }
+            .frame(height: 16)
+            .animation(.easeOut(duration: 0.2), value: progress.fraction)
+            Text(detail)
+                .font(Theme.text(13.5))
+                .foregroundStyle(Theme.faded)
+                .monospacedDigit()
+        }
+        .animation(.easeInOut(duration: 0.2), value: progress.phase)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(status)
+        .accessibilityValue(Text(progress.fraction, format: .percent.precision(.fractionLength(0))))
+    }
+
+    private var status: String {
+        switch progress.phase {
+        case .downloading: String(localized: "Downloading Finito \(progress.version)…")
+        case .installing: String(localized: "Checking and installing…")
+        case .restarting: String(localized: "Installed. Restarting Finito…")
+        }
+    }
+
+    private var detail: String {
+        guard progress.phase == .downloading else { return progress.phase == .restarting ? String(localized: "See you in a moment.") : " " }
+        guard progress.totalBytes > 0 else { return " " }
+        let style = ByteCountFormatStyle(style: .file)
+        return String(localized: "\(progress.receivedBytes.formatted(style)) of \(progress.totalBytes.formatted(style))")
+    }
+}
+
+/// Passes on a download's bytes as they arrive.
+private final class DownloadWatcher: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private let report: @Sendable (Int64, Int64) -> Void
+    private var observation: NSKeyValueObservation?
+
+    init(_ report: @escaping @Sendable (Int64, Int64) -> Void) { self.report = report }
+
+    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
+        let report = report
+        // The task's progress counts in hundredths; its byte counts are the real sizes.
+        observation = task.progress.observe(\.fractionCompleted) { [weak task] _, _ in
+            guard let task else { return }
+            report(task.countOfBytesReceived, task.countOfBytesExpectedToReceive)
+        }
     }
 }
 #endif

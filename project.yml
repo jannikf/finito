@@ -4,7 +4,9 @@ options:
   deploymentTarget:
     iOS: "17.0"
     macOS: "14.0"
+    watchOS: "10.0"
   createIntermediateGroups: true
+  developmentLanguage: en
 
 # Release-Direct is the Mac build published on GitHub: signed with Developer ID, outside the
 # App Sandbox, with the self-updater. The App Store build is plain Release.
@@ -19,8 +21,11 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     DEVELOPMENT_TEAM: 37GC6X887W
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: "1.3.0"
-    CURRENT_PROJECT_VERSION: "3"
+    MARKETING_VERSION: "1.4.0"
+    CURRENT_PROJECT_VERSION: "5"
+    # Danish and Italian (Shared/Resources/*.xcstrings); builds list the strings they find.
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
 
 targets:
   Finito:
@@ -35,22 +40,36 @@ targets:
         com.apple.developer.icloud-container-identifiers: [iCloud.app.finito.Finito]
         com.apple.developer.icloud-services: [CloudKit]
         aps-environment: development
+        com.apple.security.application-groups: [group.app.finito.Finito]
+    dependencies:
+      - target: FinitoWidget
+      - target: FinitoShare
+      - target: FinitoWatch
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.finito.Finito
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Finito
+        # Extra keys the generated Info.plist has no setting for (CKSharingSupported).
+        INFOPLIST_FILE: Finito/Info.plist
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         # Only Apple's own HTTPS and CloudKit: exempt, so no export questions per upload.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
-        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        # iPhone stays upright; iPad turns every way, which also lets it share the screen.
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
         INFOPLIST_KEY_UIBackgroundModes: remote-notification
-        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_KEY_NSSupportsLiveActivities: YES
+        # Apple Reminders on Today (Settings → Apple Reminders); asked only when it's turned on.
+        INFOPLIST_KEY_NSRemindersFullAccessUsageDescription: "Finito shows the reminders from the lists you pick on Today, and completes a reminder when you tick it off."
+        # Up Next suggestions (Settings → Planning); asked only when they're turned on.
+        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: "Finito looks at when your next event starts, on this device, to suggest a task that fits before it."
+        TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: FinitoAlternate
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "FinitoAlternate FinitoDiva FinitoTomato FinitoRoyal FinitoEspresso FinitoCurtain FinitoMasterpiece"
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
 
   FinitoMac:
@@ -59,6 +78,9 @@ targets:
     sources:
       - path: FinitoMac
       - path: Shared
+      # The widget's tick action is described in the app too: macOS looks it up in the app.
+      - path: FinitoWidget/TickTaskIntent.swift
+      - path: FinitoWidget/WidgetTasks.swift
     entitlements:
       path: FinitoMac/FinitoMac.entitlements
       properties:
@@ -67,6 +89,13 @@ targets:
         com.apple.developer.icloud-container-identifiers: [iCloud.app.finito.Finito]
         com.apple.developer.icloud-services: [CloudKit]
         com.apple.developer.aps-environment: development
+        com.apple.security.application-groups: [37GC6X887W.app.finito.Finito]
+        # EventKit, for Apple Reminders: the sandbox's Calendars access covers reminders too.
+        com.apple.security.personal-information.calendars: true
+        # Settings → Import tasks reads the one file the user picks.
+        com.apple.security.files.user-selected.read-only: true
+    dependencies:
+      - target: FinitoMacWidget
     settings:
       base:
         PRODUCT_NAME: Finito
@@ -74,10 +103,16 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Finito
         INFOPLIST_KEY_LSUIElement: YES
+        # Extra keys the generated Info.plist has no setting for (CKSharingSupported).
+        INFOPLIST_FILE: FinitoMac/Info.plist
         # Only Apple's own HTTPS and CloudKit: exempt, so no export questions per upload.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
         INFOPLIST_KEY_NSHumanReadableCopyright: ""
+        # Apple Reminders on Today (Settings → Apple Reminders); asked only when it's turned on.
+        INFOPLIST_KEY_NSRemindersFullAccessUsageDescription: "Finito shows the reminders from the lists you pick on Today, and completes a reminder when you tick it off."
+        # Up Next suggestions (Settings → Planning); asked only when they're turned on.
+        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: "Finito looks at when your next event starts, on this device, to suggest a task that fits before it."
         ENABLE_HARDENED_RUNTIME: YES
         COMBINE_HIDPI_IMAGES: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: MacAppIcon
@@ -86,6 +121,231 @@ targets:
         Release-Direct:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DIRECT_DISTRIBUTION
           CODE_SIGN_ENTITLEMENTS: FinitoMac/FinitoMacDirect.entitlements
+
+  # The Today widget: open tasks, each tickable. It reads the task file the app shares with it
+  # (App Group) and leaves ticks for the app to file, sending them to iCloud itself too.
+  FinitoWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: FinitoWidget
+        excludes: ["*.entitlements", "*.plist"]
+      - path: Shared/Resources/Localizable.xcstrings
+      - path: Shared/App/SharedContainer.swift
+      - path: Shared/Model/Models.swift
+      - path: Shared/Model/Recurrence.swift
+      - path: Shared/Model/FinitoPersistence.swift
+      - path: Shared/Model/WidgetTicks.swift
+      - path: Shared/Sync/SyncedRecord.swift
+      - path: Shared/Sync/RecordMapper.swift
+      - path: Shared/Views/Theme.swift
+      - path: Shared/Views/SketchShapes.swift
+      - path: Shared/Views/SketchGlyph.swift
+      - path: Shared/Views/SketchControls.swift
+      - path: Shared/Fonts/Caveat.ttf
+        buildPhase: resources
+      # The Control Center button runs it; the app does the work.
+      - path: Finito/Intents/QuickAddIntent.swift
+      - path: Shared/LiveActivity/UpNextAttributes.swift
+    info:
+      path: FinitoWidget/Info-iOS.plist
+      properties:
+        CFBundleDisplayName: Finito
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: FinitoWidget/FinitoWidget.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers: [iCloud.app.finito.Finito]
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.security.application-groups: [group.app.finito.Finito]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.finito.Finito.widget
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+
+  # The share sheet's Finito: a link or some text becomes a task at the end of Today.
+  FinitoShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: FinitoShare
+        excludes: ["*.entitlements", "*.plist"]
+      - path: Shared/Resources/Localizable.xcstrings
+      - path: Shared/App/SharedContainer.swift
+      - path: Shared/Model/Models.swift
+      - path: Shared/Model/Recurrence.swift
+      - path: Shared/Model/FinitoPersistence.swift
+      - path: Shared/Model/WidgetTicks.swift
+      - path: Shared/Model/SharedTasks.swift
+      - path: FinitoWidget/WidgetTasks.swift
+      - path: Shared/Sync/SyncedRecord.swift
+      - path: Shared/Sync/RecordMapper.swift
+      - path: Shared/Views/Theme.swift
+      - path: Shared/Views/SketchShapes.swift
+      - path: Shared/Views/SketchGlyph.swift
+      - path: Shared/Views/SketchControls.swift
+      - path: Shared/Fonts/Caveat.ttf
+        buildPhase: resources
+    info:
+      path: FinitoShare/Info.plist
+      properties:
+        CFBundleDisplayName: Finito
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+    entitlements:
+      path: FinitoShare/FinitoShare.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers: [iCloud.app.finito.Finito]
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.security.application-groups: [group.app.finito.Finito]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.finito.Finito.share
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+
+  # The watch app: today's list, Up Next first, kept in step with iCloud on its own.
+  FinitoWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: FinitoWatch
+        excludes: ["*.entitlements"]
+      - path: Shared/Resources/Localizable.xcstrings
+      - path: Shared/App/SharedContainer.swift
+      - path: Shared/App/Launch.swift
+      - path: Shared/Model/Models.swift
+      - path: Shared/Model/Recurrence.swift
+      - path: Shared/Model/FinitoPersistence.swift
+      - path: Shared/Model/FinitoStore.swift
+      - path: Shared/Model/FinitoStore+Demo.swift
+      - path: Shared/Model/FinitoStore+Repeats.swift
+      - path: Shared/Model/FinitoStore+Widget.swift
+      - path: Shared/Model/WidgetTicks.swift
+      - path: Shared/Model/SharedTasks.swift
+      - path: Shared/Sync
+      # The notebook's paper, pencil lines, tape and the sun a task turns into.
+      - path: Shared/Views/Theme.swift
+      - path: Shared/Views/SketchShapes.swift
+      - path: Shared/Views/SketchGlyph.swift
+      - path: Shared/Views/NotebookCard.swift
+      - path: Shared/Fonts/Caveat.ttf
+    entitlements:
+      path: FinitoWatch/FinitoWatch.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers: [iCloud.app.finito.Finito]
+        com.apple.developer.icloud-services: [CloudKit]
+        aps-environment: development
+        com.apple.security.application-groups: [group.app.finito.Finito]
+    dependencies:
+      - target: FinitoWatchWidget
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.finito.Finito.watchkitapp
+        PRODUCT_NAME: Finito
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Finito
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: app.finito.Finito
+        # It syncs with iCloud itself, so it works without the iPhone nearby.
+        INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: YES
+        INFOPLIST_KEY_UIBackgroundModes: remote-notification
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+  # Up Next as a complication on the watch face.
+  FinitoWatchWidget:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: FinitoWatchWidget
+        excludes: ["*.entitlements", "*.plist"]
+      - path: Shared/Resources/Localizable.xcstrings
+      - path: Shared/App/SharedContainer.swift
+      - path: Shared/Model/Models.swift
+      - path: Shared/Model/Recurrence.swift
+      - path: Shared/Model/FinitoPersistence.swift
+      # The notebook's pencil circle, sun, tape and fonts, as in the watch app.
+      - path: Shared/Views/Theme.swift
+      - path: Shared/Views/SketchShapes.swift
+      - path: Shared/Views/SketchGlyph.swift
+      - path: Shared/Fonts/Caveat.ttf
+    info:
+      path: FinitoWatchWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Finito
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: FinitoWatchWidget/FinitoWatchWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.finito.Finito]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.finito.Finito.watchkitapp.widget
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+
+  FinitoMacWidget:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: FinitoWidget
+        excludes: ["*.entitlements", "*.plist"]
+      - path: Shared/Resources/Localizable.xcstrings
+      - path: Shared/App/SharedContainer.swift
+      - path: Shared/Model/Models.swift
+      - path: Shared/Model/Recurrence.swift
+      - path: Shared/Model/FinitoPersistence.swift
+      - path: Shared/Model/WidgetTicks.swift
+      - path: Shared/Sync/SyncedRecord.swift
+      - path: Shared/Sync/RecordMapper.swift
+      - path: Shared/Views/Theme.swift
+      - path: Shared/Views/SketchShapes.swift
+      - path: Shared/Views/SketchGlyph.swift
+      - path: Shared/Views/SketchControls.swift
+      - path: Shared/Fonts/Caveat.ttf
+        buildPhase: resources
+    info:
+      path: FinitoWidget/Info-macOS.plist
+      properties:
+        CFBundleDisplayName: Finito
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: FinitoWidget/FinitoMacWidget.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.developer.icloud-container-identifiers: [iCloud.app.finito.Finito]
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.security.application-groups: [37GC6X887W.app.finito.Finito]
+    settings:
+      base:
+        PRODUCT_NAME: FinitoWidget
+        PRODUCT_BUNDLE_IDENTIFIER: app.finito.Finito.mac.widget
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+      configs:
+        Release-Direct:
+          CODE_SIGN_ENTITLEMENTS: FinitoWidget/FinitoMacWidgetDirect.entitlements
 
   FinitoTests:
     type: bundle.unit-test

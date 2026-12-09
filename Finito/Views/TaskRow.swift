@@ -1,11 +1,5 @@
 import SwiftUI
 
-/// Where the tick-off circles sit, measured from the list's inset: the Up Next card's circle
-/// and the circles below it share one centre line.
-enum RowMetrics {
-    static let checkCentre: CGFloat = 27
-}
-
 struct TaskRow: View {
     let task: TaskItem
     let isFirst: Bool
@@ -38,23 +32,27 @@ struct TaskRow: View {
     var onReturn: (() -> Void)? = nil
     /// Backspace once the title has been cleared: the list removes the task.
     var onBackspaceEmpty: (() -> Void)? = nil
+    /// The task comes back on a schedule: a small mark after its title.
+    var repeats = false
+    /// The repeat icon at the end of the rename field: choose how the task repeats.
+    var onRepeat: (() -> Void)? = nil
+    /// Up Next only: a focus timer for it.
+    var onFocus: (() -> Void)? = nil
+    /// Suggested for Up Next, and why: a chip at the row's end that moves it there.
+    var hint: UpNextAdvisor.Reason? = nil
+    var onHint: () -> Void = {}
+    /// VoiceOver's stand-ins for dragging: move up, down, to Up Next.
+    var moves: [RowAction] = []
     private var isEditing: Bool { editingID == task.id }
     private var showsEditor: Bool { isEditing || handingOver.wrappedValue == task.id }
-    private var titleFont: Font { isFirst ? Theme.text(24, .semibold) : Theme.text(17, .medium) }
     /// The same as the title, so a renamed task doesn't change size when it's saved.
-    private var editorFont: Font { titleFont }
+    private var editorFont: Font { TaskTitleStyle.font(isFirst: isFirst) }
 
     var body: some View {
         Group {
             if isFirst { upNext } else { row }
         }
-        .background {
-            GeometryReader { g in
-                Color.clear
-                    .onAppear { frameBook.frames[task.id] = g.frame(in: .global) }
-                    .onChange(of: g.frame(in: .global)) { _, f in frameBook.frames[task.id] = f }
-            }
-        }
+        .reportsFrame(to: frameBook, id: task.id)
         .contentShape(Rectangle())
         // Editing can start from elsewhere (Backspace on the row below): start from the title.
         .onChange(of: isEditing) { _, editing in
@@ -65,30 +63,42 @@ struct TaskRow: View {
     /// The first task on its own paper card (102pt in the sketch).
     private var upNext: some View {
         HStack(alignment: .center, spacing: 0) {
-            completeButton(size: 30)
+            completeButton(size: 28)
                 .padding(.leading, RowMetrics.checkCentre - 22)
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 UpNextLabel()
-                if showsEditor { editor } else { titleText }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if showsEditor { editorRow } else { titleText }
             }
             .padding(.leading, 6)
             .frame(maxWidth: .infinity, alignment: .leading)
             grip
         }
         .padding(.trailing, 18)
-        .padding(.top, 17)
-        .padding(.bottom, 22)
-        .frame(minHeight: 102)
+        .padding(.top, 14)
+        .padding(.bottom, 19)
+        .frame(minHeight: 88)
+        .overlay(alignment: .bottomTrailing) {
+            if !isEditing { UpNextEstimate(minutes: task.estimate) }
+        }
+        // In the card's corner, as far from its top as from its right edge.
+        .overlay(alignment: .topTrailing) {
+            if let onFocus, !lifted, !isEditing {
+                FocusChip(task: task, timer: .shared, action: onFocus)
+                    .padding(.top, FocusChip.cornerInset - FocusChip.tapRoom)
+                    .padding(.trailing, FocusChip.cornerInset)
+            }
+        }
         .clipShape(Rectangle())
         .modifier(CardPaper(drawn: !lifted, tape: tapeHeld ? nil : task.id))
     }
 
     private var row: some View {
         HStack(alignment: .center, spacing: 0) {
-            completeButton(size: 20)
+            completeButton(size: 22)
                 .padding(.leading, RowMetrics.checkCentre - 22)
             Group {
-                if showsEditor { editor } else { titleText }
+                if showsEditor { editorRow } else { titleText }
             }
             .padding(.leading, 4)
             .padding(.vertical, 10)
@@ -97,52 +107,100 @@ struct TaskRow: View {
                 .padding(.trailing, 6)
         }
         .frame(minHeight: 45)
+        .overlay(alignment: .trailing) {
+            if let hint, !showsEditor, !lifted, !isStruck {
+                UpNextHintChip(reason: hint, action: onHint)
+                    .padding(.trailing, 4)
+                    .transition(.opacity)
+            }
+        }
         .clipShape(Rectangle())
     }
 
     /// Only on the lifted slip: shows it's being carried.
     @ViewBuilder
     private var grip: some View {
-        if lifted { SketchGlyph(kind: .grip, size: 20).frame(width: 29, height: 29) }
+        if lifted { LiftedGrip() }
     }
 
     private func completeButton(size: CGFloat) -> some View {
-        HoldCheck(size: size, isStruck: isStruck, title: task.title, isUpNext: isFirst, onComplete: onComplete)
-            .accessibilityActions {
-                if let onRemove { Button("Delete task", action: onRemove) }
-            }
+        CompleteCheck(size: size, isStruck: isStruck, title: task.title, isUpNext: isFirst, onComplete: onComplete)
+            .rowActions(voiceActions)
     }
 
     private var titleText: some View {
-        Text(task.title)
-            .font(titleFont)
-            .foregroundStyle(isStruck ? Theme.faded : Theme.ink)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .overlay {
-                StrikeLine()
-                    .trim(from: 0, to: isStruck ? 1 : 0)
-                    .stroke(Theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
-            }
+        TaskTitleText(title: task.title, isFirst: isFirst, isStruck: isStruck, repeats: repeats,
+                      fromReminders: task.reminder != nil, estimate: isFirst ? nil : task.estimate,
+                      shared: task.list != nil)
+            .padding(.trailing, Self.repeatSlot)
             .contentShape(Rectangle())
             .onTapGesture {
                 guard !isStruck else { return }
-                if let current = editingID, current != task.id { handingOver.wrappedValue = current }
+                // The old field stays only while it holds the keyboard; it goes once it loses
+                // it. One tapped too quickly to have taken the keyboard never loses it, and
+                // would stay open beside this one, so it simply closes.
+                if let current = editingID, current != task.id, focus?.wrappedValue == current {
+                    handingOver.wrappedValue = current
+                }
                 draft = task.title
                 editingID = task.id
                 takeFocus()
             }
-            .accessibilityValue(isFirst ? "Up next" : "")
-            .accessibilityHint("Tap to edit")
+            .accessibilityValue([isFirst ? String(localized: "Up next") : nil,
+                                 repeats ? String(localized: "Repeats") : nil,
+                                 task.reminder != nil ? String(localized: "From Reminders") : nil,
+                                 task.list != nil ? String(localized: "On the shared list") : nil,
+                                 task.estimate.map { String(localized: "About \(Estimate.spoken($0))") }].compactMap { $0 }.joined(separator: ", "))
+            .accessibilityHint("Edits the task")
             .accessibilityAddTraits(.isButton)
+            .rowActions(voiceActions)
     }
+
+    /// The same actions on the check and on the title, wherever VoiceOver rests: swipe to
+    /// delete and drag to reorder have no VoiceOver gesture.
+    private var voiceActions: [RowAction] {
+        guard !isStruck else { return [] }
+        return (onRemove.map { [RowAction(name: String(localized: "Delete task"), perform: $0)] } ?? []) + moves
+    }
+
+    /// The rename field, and after it the repeat icon.
+    /// The row must keep the title's height while editing: the icon's slot is only as tall as
+    /// a hairline, and its 40pt tap area hangs over it without taking part in the layout.
+    private var editorRow: some View {
+        HStack(alignment: .center, spacing: 0) {
+            editor
+            Color.clear
+                // Less the 7 the field keeps for its outline, so its text is as wide as the title.
+                .frame(width: Self.repeatSlot - 7, height: 1)
+                .overlay {
+                    if let onRepeat, isEditing {
+                        Button(action: onRepeat) {
+                            SketchGlyph(kind: .repeats, size: isFirst ? 22 : 19, color: repeats ? Theme.accent : Theme.ink)
+                                .frame(width: 40, height: 40)
+                                .contentShape(Rectangle())
+                                .offset(x: 3)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(repeats ? "Change how it repeats" : "Repeat")
+                        .accessibilityIdentifier("repeatButton")
+                    }
+                }
+        }
+    }
+
+    /// Room kept after the title for the repeat icon, editing or not, so the title wraps at the
+    /// same width in both and starting a rename never changes the row's height.
+    static let repeatSlot: CGFloat = 46
 
     /// The title in a field with a red pencil outline, as in the sketch.
     private var editor: some View {
         TextField("Task", text: $draft, axis: .vertical)
             .font(editorFont)
             .foregroundStyle(Theme.ink)
-            .tint(Theme.accent)
+            // Only the task being edited looks active. A field still holding the keyboard on its
+            // way to another task is drawn as the plain title: no cursor, box or repeat icon,
+            // so two fields never look open at once, however long the hand-over takes.
+            .tint(isEditing ? Theme.accent : .clear)
             .modifier(EditorFocus(focus: focus, local: $focused, id: task.id))
             // Return opens a new task under this one, as a new line does in a note. Then
             // there's no submit: submitting ends the editing, and the keyboard would dip
@@ -152,12 +210,7 @@ struct TaskRow: View {
             // text, so starting or ending a rename doesn't move or resize anything. On the
             // right it stays inside the row, which clips.
             .padding(.trailing, 7)
-            .background {
-                SketchShape(radius: 7, wobble: 0.4).fill(Theme.paper)
-                    .overlay { PencilStroke(shape: SketchShape(radius: 7, wobble: 0.4), color: Theme.accent, opacity: 1, width: 1.3) }
-                    .padding(.leading, -7)
-                    .padding(.vertical, -6)
-            }
+            .renameOutline(trailing: false, shown: isEditing)
             .onChange(of: draft) { old, new in
                 if let handedOn { if new != handedOn { draft = handedOn }; return }
                 // Vertical-axis fields insert newlines on Return; treat that as submit, or as

@@ -4,6 +4,9 @@ import SwiftUI
 struct CompletedOverview: View {
     let count: Int
     var compact = false
+    /// Gazza and his review beside the summary. Off on the Duo's spread, where he stands on
+    /// the right page and the left page's summary sits right under the title.
+    var withGazza = true
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -21,23 +24,70 @@ struct CompletedOverview: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(spacing: 0) {
-                GazzaSpeech(text: count == 0 ? "The reviews are not in yet." : "A respectable performance.", size: 21,
-                            pointer: SpeechPointer(to: CGSize(width: -10, height: 26), bow: 6))
-                    // The line reaches a little way into the portrait, toward his beak.
-                    .padding(.bottom, -10)
-                    .zIndex(1)
-                if count > 0 {
-                    ReferenceGazza(asset: "GazzaTodayConfident").frame(height: 85)
-                } else {
-                    ReferenceGazza(asset: "GazzaConductor").frame(height: 85)
-                }
-            }
-            .frame(width: compact ? 140 : 155)
+            if withGazza { CompletedGazza(count: count, compact: compact) }
         }
         .padding(.top, 0)
-        .padding(.bottom, count > 0 ? -6 : 0)
+        .padding(.bottom, withGazza && count > 0 ? -6 : 0)
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// Gazza's review of the day, over his portrait.
+struct CompletedGazza: View {
+    let count: Int
+    var compact = false
+    /// The review to his left instead of above him, for less height.
+    var beside = false
+    /// Larger where there's room, as on the Duo's spread. His review grows less than he does.
+    var scale: CGFloat = 1
+    /// Off where his review is set apart from him, as under the Duo's title.
+    var speaks = true
+
+    /// What he says of the day.
+    static func review(_ count: Int) -> String {
+        count == 0 ? String(localized: "The reviews are not in yet.") : String(localized: "A respectable performance.")
+    }
+
+    var body: some View {
+        if beside {
+            HStack(alignment: .top, spacing: 2) {
+                GazzaSpeech(text: count == 0 ? String(localized: "The reviews are not in yet.") : String(localized: "A respectable performance."), size: 21,
+                            pointer: SpeechPointer(to: CGSize(width: 22, height: 14), bow: 6))
+                    .frame(width: 130)
+                    .zIndex(1)
+                portrait
+            }
+        } else {
+            stacked
+        }
+    }
+
+    @ViewBuilder private var portrait: some View {
+        if count > 0 {
+            ReferenceGazza(asset: "GazzaBouquet").frame(height: 94)
+        } else {
+            ReferenceGazza(asset: "GazzaConductor").frame(height: 85)
+        }
+    }
+
+    private var stacked: some View {
+        VStack(spacing: 0) {
+            if speaks {
+                GazzaSpeech(text: Self.review(count), size: 21 * min(scale, 1.15),
+                            pointer: SpeechPointer(to: CGSize(width: -10 * scale, height: 26), bow: 6))
+                    // Two lines however big he is: the review's room grows only as its type does.
+                    .frame(width: (compact ? 140 : 155) * min(scale, 1.15))
+                    // The line reaches a little way into the portrait, toward his beak.
+                    .padding(.bottom, -10 * scale)
+                    .zIndex(1)
+            }
+            if count > 0 {
+                ReferenceGazza(asset: "GazzaBouquet").frame(height: 94 * scale)
+            } else {
+                ReferenceGazza(asset: "GazzaConductor").frame(height: 85 * scale)
+            }
+        }
+        .frame(width: (compact ? 140 : 155) * scale)
     }
 }
 
@@ -48,8 +98,8 @@ struct CompletedEmptyState: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            GazzaSpeech(text: "The reviews are not in yet.", size: compact ? 22 : 26,
-                        pointer: SpeechPointer(at: 0.62, to: CGSize(width: 44, height: 34), bow: -8))
+            GazzaSpeech(text: String(localized: "The reviews are not in yet."), size: compact ? 22 : 26,
+                        pointer: SpeechPointer(at: 0.38, to: CGSize(width: -44, height: 34), bow: 8))
                 .frame(width: compact ? 190 : 220)
                 // The line reaches a little way into the portrait, toward his beak.
                 .padding(.bottom, -14)
@@ -118,7 +168,7 @@ struct EarlierSection: View {
 
     private func dayTitle(_ date: Date) -> String {
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: today),
-           calendar.isDate(date, inSameDayAs: yesterday) { return "Yesterday" }
+           calendar.isDate(date, inSameDayAs: yesterday) { return String(localized: "Yesterday") }
         return date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
     }
 }
@@ -173,10 +223,8 @@ struct HistoryList: View {
                         .overlay(alignment: .bottom) { SketchRule(opacity: 0.5) }
                     }
                     .buttonStyle(.plain)
-                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(day.day.formatted(.dateTime.weekday(.wide).day().month(.wide))), \(day.items.count) completed")
                     .accessibilityIdentifier("historyDay")
-                    .accessibilityAddTraits(.isButton)
                 }
             }
         }
@@ -190,7 +238,7 @@ struct ArchiveSpot: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 0) {
-            GazzaSpeech(text: "The reviews were excellent.", size: compact ? 21 : 24,
+            GazzaSpeech(text: String(localized: "The reviews were excellent."), size: compact ? 21 : 24,
                         pointer: SpeechPointer(to: CGSize(width: 14, height: 30), bow: 7))
                 .frame(width: 165)
                 .padding(.trailing, 60)

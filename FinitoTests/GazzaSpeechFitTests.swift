@@ -36,13 +36,28 @@ final class GazzaSpeechFitTests: XCTestCase {
     }
 
     func testEveryLineFitsInTwoLines() {
+        assertFitInTwoLines(everyLine.sorted())
+    }
+
+    /// The Danish and Italian lines too: a translation mustn't push the bubble to a third line.
+    func testEveryTranslatedLineFitsInTwoLines() throws {
+        for language in ["da", "it"] {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"), "No \(language) strings")
+            let bundle = try XCTUnwrap(Bundle(path: path))
+            let lines = everyLine.sorted().map { bundle.localizedString(forKey: $0, value: nil, table: nil) }
+            XCTAssertNotEqual(lines, everyLine.sorted(), "\(language): Gazza's lines aren't translated")
+            assertFitInTwoLines(lines, language: language)
+        }
+    }
+
+    private func assertFitInTwoLines(_ lines: [String], language: String = "en") {
         // The Today stage at its two sizes, and the empty workbench.
         for (size, width) in [(CGFloat(26), CGFloat(160)), (22, 136), (22, 140)] {
             let pointer = SpeechPointer()
             let twoLines = 2 * size * 28 / 26 + size * 6 / 26 + pointer.to.height
-            for line in everyLine.sorted() {
+            for line in lines {
                 XCTAssertLessThanOrEqual(height(of: line, size: size, width: width), twoLines + 2,
-                                         "\"\(line)\" needs more than two lines at \(Int(size)) pt in \(Int(width)) pt")
+                                         "\(language): \"\(line)\" needs more than two lines at \(Int(size)) pt in \(Int(width)) pt")
             }
         }
     }

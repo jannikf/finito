@@ -49,6 +49,10 @@ jobs:
 
       - name: Toolchain
         run: |
+          # The newest Xcode on the runner: Finito uses the 2026 SDKs (iOS 27, macOS 27).
+          ls -d /Applications/Xcode*.app
+          newest="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$newest"
           xcodebuild -version
           brew install xcodegen
 

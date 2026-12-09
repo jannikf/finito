@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 // MARK: - Settings (i15, i16, i17)
 
@@ -10,51 +11,111 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(CloudSync.self) private var sync: CloudSync?
+    @Environment(ReminderBridge.self) private var reminders: ReminderBridge?
+    @AppStorage(Feature.sharedList.key) private var sharedListOn = true
+    @Environment(FinitoStore.self) private var store
     @State private var showOnboarding = false
+    @State private var showAdvanced = false
+    @State private var showImporter = false
+    @State private var importResult: TaskImport.Result?
+    @AppStorage(SettingsKey.understandPhrases) private var understandsPhrases = true
     @State private var iconName = UIApplication.shared.alternateIconName
     @State private var iconIsChanging = false
     @State private var showIconPicker = false
     @State private var iconError: String?
 
-    private static let alternateIcon = "FinitoAlternate"
+
+    /// The fold, on the Duo opened up: the sections spread over both pages, none across it.
+    var foldX: CGFloat? = nil
+    /// Settings is a page of the book (the Duo) rather than laid over the list: there's
+    /// nothing to be done with, the column turns to another page.
+    var inBook = false
 
     var body: some View {
-        SketchPage(title: "Settings", trailing: ("Done", { dismiss() }), headerID: "settingsHeader") {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    tileLands
-                    syncSection
-                    appearanceSection
-                    finito
-                    ReferenceGazza(asset: "GazzaRevealConfident")
-                        .frame(width: 120, height: 160)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .padding(.top, 20)
-                }
-                .padding(.horizontal, sketchInset)
-                .padding(.bottom, 30)
-            }
-            .scrollIndicators(.hidden)
+        SketchPage(title: String(localized: "Settings"), trailing: inBook ? nil : (String(localized: "Done"), { dismiss() }), headerID: "settingsHeader") {
+            if let foldX { spread(foldX: foldX) } else { column }
         }
         .overlay { overlays }
+        .overlay {
+            if showAdvanced {
+                AdvancedSettingsView(foldX: foldX) {
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { showAdvanced = false }
+                }
+                .transition(reduceMotion ? .opacity : .move(edge: .trailing))
+            }
+        }
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: TaskImport.fileTypes) { picked in
+            guard case .success(let url) = picked else { return }
+            let reading = url.startAccessingSecurityScopedResource()
+            defer { if reading { url.stopAccessingSecurityScopedResource() } }
+            let data = (try? Data(contentsOf: url)) ?? Data()
+            let result = TaskImport.read(data, fileName: url.lastPathComponent, understands: understandsPhrases,
+                                         today: store.now(), calendar: store.calendar)
+            withAnimation(.easeOut(duration: 0.18)) { importResult = result }
+        }
         .fullScreenCover(isPresented: $showOnboarding) {
             FinitoOnboarding { showOnboarding = false }
         }
         #if DEBUG
         .task {
             // UI tests can't make the system refuse an icon change, so they ask for the alert.
-            if ProcessInfo.processInfo.arguments.contains("-FinitoIconError") {
+            if Launch.has(.iconError) {
                 iconError = "The operation couldn’t be completed."
             }
         }
         #endif
     }
 
+    /// Finishing a task on the left page; where it's kept and how it looks on the right.
+    private func spread(foldX: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            page {
+                tileLands
+                remindersSection
+            }
+            .frame(width: foldX)
+            page {
+                syncSection
+                appearanceSection
+                finito
+            }
+        }
+    }
+
+    private func page<Sections: View>(@ViewBuilder _ sections: () -> Sections) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) { sections() }
+                .padding(.horizontal, sketchInset)
+                .padding(.bottom, 30)
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private var column: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                tileLands
+                remindersSection
+                syncSection
+                appearanceSection
+                finito
+                ReferenceGazza(asset: "GazzaRevealConfident")
+                    .frame(width: 120, height: 160)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.top, 20)
+            }
+            .padding(.horizontal, sketchInset)
+            .padding(.bottom, 30)
+        }
+        .scrollIndicators(.hidden)
+    }
+
     // MARK: Sections
 
     private var tileLands: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SketchSectionLabel(title: "When a task is completed")
+            SketchSectionLabel(title: String(localized: "When a task is completed"))
                 .padding(.top, 23)
             VStack(spacing: 0) {
                 Toggle(isOn: $soundOn) { rowTitle("Sound", icon: "speaker.wave.2") }
@@ -81,34 +142,63 @@ struct SettingsView: View {
         }
     }
 
+    @ViewBuilder
+    private var remindersSection: some View {
+        if let reminders {
+            VStack(alignment: .leading, spacing: 0) {
+                SketchSectionLabel(title: String(localized: "Apple Reminders"))
+                    .padding(.top, 25)
+                RemindersSettingsRows(bridge: reminders, rowHeight: 55, icon: "checklist")
+                    .padding(.leading, 15)
+                    .padding(.trailing, 13)
+                    .sketchCard()
+                    .padding(.top, 8)
+                RemindersFootnote(bridge: reminders)
+                    .padding(.top, 8)
+            }
+            .onAppear { reminders.recheckAccess() }
+        }
+    }
+
     private var syncSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SketchSectionLabel(title: "Sync")
+            SketchSectionLabel(title: String(localized: "Sync"))
                 .padding(.top, 25)
-            HStack {
+            AdaptiveRow { stacked in
                 rowTitle("iCloud", icon: "icloud")
-                Spacer(minLength: 8)
-                Text(sync?.statusText ?? String(localized: "Off in demo mode"))
+                if !stacked { Spacer(minLength: 8) }
+                Text(CloudSync.statusText(of: sync))
                     .font(Theme.text(13.5))
                     .foregroundStyle(Theme.faded)
-                    .lineLimit(1)
+                    .lineLimit(stacked ? nil : 1)
             }
             .padding(.leading, 15)
             .padding(.trailing, 14)
-            .frame(height: 55)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 55, alignment: .leading)
             .sketchCard()
             .accessibilityElement(children: .combine)
             .padding(.top, 8)
             footnote("Tasks and history sync through your private iCloud.")
                 .padding(.top, 8)
+            if sharedListOn || store.sharedList != nil {
+                SketchSectionLabel(title: String(localized: "Shared list"))
+                    .padding(.top, 25)
+                SharedListControls(sync: sync)
+                    .padding(.leading, 15)
+                    .padding(.trailing, 14)
+                    .padding(.vertical, 12)
+                    .sketchCard()
+                    .padding(.top, 8)
+            }
         }
     }
 
     private var appearanceSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SketchSectionLabel(title: "Appearance")
+            SketchSectionLabel(title: String(localized: "Appearance"))
                 .padding(.top, 25)
-            PencilSegments(selection: $appearance)
+            PencilChoice.appearance($appearance, height: 37, outline: 0.8)
                 .padding(9)
                 .sketchCard()
                 .padding(.top, 8)
@@ -117,9 +207,25 @@ struct SettingsView: View {
 
     private var finito: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SketchSectionLabel(title: "Finito")
+            SketchSectionLabel(title: String(localized: "Finito"))
                 .padding(.top, 25)
             VStack(spacing: 0) {
+                Button {
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { showAdvanced = true }
+                } label: {
+                    linkRow("Advanced", detail: nil)
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, 2)
+                .accessibilityIdentifier("advancedRow")
+                SketchRule(opacity: 0.57).padding(.trailing, 1)
+                Button { showImporter = true } label: {
+                    linkRow("Import tasks", detail: nil)
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, 2)
+                .accessibilityIdentifier("importRow")
+                SketchRule(opacity: 0.57).padding(.trailing, 1)
                 Button { showOnboarding = true } label: {
                     linkRow("Show welcome guide", detail: nil)
                 }
@@ -131,7 +237,7 @@ struct SettingsView: View {
                     Button {
                         withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { showIconPicker = true }
                     } label: {
-                        linkRow("App icon", detail: iconName == Self.alternateIcon ? "Mozzarella" : "Pomodoro")
+                        linkRow("App icon", detail: String(localized: AppIconChoice.all.first { $0.iconName == iconName }?.title ?? "Pomodoro"))
                     }
                     .buttonStyle(.plain)
                     .disabled(iconIsChanging)
@@ -150,7 +256,7 @@ struct SettingsView: View {
 
     private func rowTitle(_ title: LocalizedStringKey, icon: String? = nil) -> some View {
         HStack(spacing: 13) {
-            if let icon { Image(systemName: icon).font(.system(size: 19, weight: .regular)).frame(width: 23) }
+            if let icon { Image(systemName: icon).font(.system(size: 19, weight: .regular)).frame(width: 23).accessibilityHidden(true) }
             Text(title).font(Theme.text(16.5, .medium))
         }
         .foregroundStyle(Theme.ink)
@@ -168,17 +274,21 @@ struct SettingsView: View {
 
     private func linkRow(_ title: LocalizedStringKey, detail: String?) -> some View {
         HStack(spacing: 0) {
-            rowTitle(title)
-            Spacer(minLength: 8)
-            if let detail {
-                Text(detail)
-                    .font(Theme.text(13.5))
-                    .foregroundStyle(Theme.faded)
-                    .padding(.trailing, 9)
+            AdaptiveRow(spacing: 0) { stacked in
+                rowTitle(title)
+                if !stacked { Spacer(minLength: 8) }
+                if let detail {
+                    Text(detail)
+                        .font(Theme.text(13.5))
+                        .foregroundStyle(Theme.faded)
+                        .padding(.trailing, 9)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             SketchGlyph(kind: .right, size: 14)
                 .padding(.trailing, -6)
         }
+        .padding(.vertical, 4)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -191,9 +301,9 @@ struct SettingsView: View {
     @ViewBuilder
     private var overlays: some View {
         ZStack {
-            if showIconPicker || iconError != nil {
+            if showIconPicker || iconError != nil || importResult != nil {
                 SketchScrim()
-                    .onTapGesture { if iconError == nil { closePicker() } }
+                    .onTapGesture { if iconError == nil && importResult == nil { closePicker() } }
                     .transition(.opacity)
             }
             if showIconPicker {
@@ -211,10 +321,22 @@ struct SettingsView: View {
                 }
                 .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
+            if let importResult {
+                ImportReview(result: importResult) {
+                    withAnimation(.easeOut(duration: 0.15)) { self.importResult = nil }
+                } add: { undated in
+                    store.importTasks(importResult.items, undated: undated)
+                    self.importResult = nil
+                    if !inBook { dismiss() }
+                }
+                .padding(.horizontal, 26)
+                .frame(maxHeight: .infinity)
+                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            }
         }
         .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: showIconPicker)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: iconError)
-        .allowsHitTesting(showIconPicker || iconError != nil)
+        .allowsHitTesting(showIconPicker || iconError != nil || importResult != nil)
     }
 
     private func closePicker() {
@@ -236,38 +358,6 @@ struct SettingsView: View {
     }
 }
 
-/// A pencil segmented control for System, Light and Dark.
-private struct PencilSegments: View {
-    @Binding var selection: String
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(AppAppearance.allCases) { option in
-                let selected = option.rawValue == selection
-                Button { selection = option.rawValue } label: {
-                    Text(option.title)
-                        .font(Theme.text(15, selected ? .semibold : .medium))
-                        .foregroundStyle(selected ? Theme.ink : Theme.faded)
-                        .frame(maxWidth: .infinity, minHeight: 37)
-                        .background {
-                            if selected {
-                                SketchShape(radius: 9).fill(Theme.highlight)
-                                    .overlay { PencilStroke(shape: SketchShape(radius: 9), opacity: 0.8) }
-                            }
-                        }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
-                .accessibilityIdentifier("appearance-\(option.rawValue)")
-            }
-        }
-        .animation(.snappy(duration: 0.2), value: selection)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("appearancePicker")
-    }
-}
-
 /// The dimmed page behind the icon sheet and the alert.
 private struct SketchScrim: View {
     @Environment(\.colorScheme) private var scheme
@@ -278,7 +368,26 @@ private struct SketchScrim: View {
     }
 }
 
-/// The bottom sheet with the two app icons (i16).
+/// The icon name is also its stable identity in the picker; nil restores the primary icon.
+private struct AppIconChoice: Identifiable {
+    let id: String
+    let title: LocalizedStringResource
+    let preview: String
+    var iconName: String? { id == "AppIcon" ? nil : id }
+
+    static let all: [AppIconChoice] = [
+        .init(id: "AppIcon", title: "Pomodoro", preview: "IconPreviewPomodoro"),
+        .init(id: "FinitoAlternate", title: "Mozzarella", preview: "IconPreviewMozzarella"),
+        .init(id: "FinitoDiva", title: "Diva", preview: "IconPreviewDiva"),
+        .init(id: "FinitoTomato", title: "Tomato", preview: "IconPreviewTomato"),
+        .init(id: "FinitoRoyal", title: "Royalty", preview: "IconPreviewRoyal"),
+        .init(id: "FinitoEspresso", title: "Espresso", preview: "IconPreviewEspresso"),
+        .init(id: "FinitoCurtain", title: "Curtain Call", preview: "IconPreviewCurtain"),
+        .init(id: "FinitoMasterpiece", title: "Masterpiece", preview: "IconPreviewMasterpiece"),
+    ]
+}
+
+/// Scrollable choices keep the header and confirmation within reach on smaller screens.
 private struct IconPickerSheet: View {
     let current: String?
     let close: () -> Void
@@ -297,7 +406,7 @@ private struct IconPickerSheet: View {
             Spacer(minLength: 0)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
-                    NotebookTitle(title: "App icon", size: 27)
+                    NotebookTitle(title: String(localized: "App icon"), size: 27)
                     Spacer()
                     Button(action: close) { SketchGlyph(kind: .close, size: 20).padding(6) }
                         .buttonStyle(.plain)
@@ -309,13 +418,18 @@ private struct IconPickerSheet: View {
                 .padding(.leading, 18)
                 .padding(.trailing, 28)
                 .padding(.top, 25)
-                HStack(spacing: 13) {
-                    cell("Pomodoro", image: "IconPreviewPomodoro", value: nil)
-                    cell("Mozzarella", image: "IconPreviewMozzarella", value: "FinitoAlternate")
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
+                        ForEach(AppIconChoice.all) { choice in
+                            cell(choice.title, image: choice.preview, value: choice.iconName)
+                        }
+                    }
+                    .padding(.horizontal, 19)
+                    .padding(.vertical, 8)
                 }
-                .padding(.leading, 19)
-                .padding(.trailing, 18)
-                .padding(.top, 27)
+                .frame(maxHeight: 430)
+                .padding(.top, 19)
+                .accessibilityIdentifier("appIconChoices")
                 Button("Done") { choose(pick) }
                     .buttonStyle(SketchButtonStyle(primary: true, height: 43))
                     .padding(.horizontal, 17)
@@ -325,13 +439,17 @@ private struct IconPickerSheet: View {
             }
             .sketchCard(radius: 22)
             .padding(.horizontal, 9)
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isModal)
+            // VoiceOver's two-finger scrub closes it, as tapping the page behind does.
+            .accessibilityAction(.escape) { close() }
             .padding(.bottom, 9)
         }
         .ignoresSafeArea(edges: .bottom)
         .accessibilityAddTraits(.isModal)
     }
 
-    private func cell(_ name: LocalizedStringKey, image: String, value: String?) -> some View {
+    private func cell(_ name: LocalizedStringResource, image: String, value: String?) -> some View {
         let selected = pick == value
         return Button { pick = value } label: {
             VStack(spacing: 10) {
@@ -406,6 +524,7 @@ private struct SketchAlert: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape) { dismiss() }
         .accessibilityIdentifier("iconErrorAlert")
     }
 }

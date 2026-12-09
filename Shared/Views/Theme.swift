@@ -9,6 +9,8 @@ import AppKit
 enum Theme {
     static let paper = dynamic(light: 0xFFF8EC, dark: 0x251A17)
     static let slip = dynamic(light: 0xFFFAF1, dark: 0x3D2B26)
+    /// The book's sage linen cover, showing past the pages where the Duo's controls stand.
+    static let cover = dynamic(light: 0xC5CBB4, dark: 0x26291F)
     static let ink = dynamic(light: 0x2A1D17, dark: 0xFFF1DD)
     static let faded = dynamic(light: 0x705345, dark: 0xCFB5A5)
     /// Pencil rules between rows (the sketch's "fine" line).
@@ -32,9 +34,6 @@ enum Theme {
     /// Avenir Next: the humanist sans of the Finito sketches.
     static func text(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
         .custom(avenirName(weight), size: size, relativeTo: .body)
-    }
-    static func title(_ size: CGFloat, weight: Font.Weight = .heavy) -> Font {
-        text(size, weight)
     }
     static func avenirName(_ weight: Font.Weight) -> String {
         switch weight {
@@ -63,7 +62,11 @@ enum Theme {
     }
 
     private static func dynamic(light: UInt32, dark: UInt32) -> Color {
-        #if canImport(UIKit)
+        #if os(watchOS)
+        // The watch is always dark.
+        let (r, g, b) = rgb(dark)
+        return Color(red: r, green: g, blue: b)
+        #elseif canImport(UIKit)
         Color(UIColor { traits in
             let (r, g, b) = rgb(traits.userInterfaceStyle == .dark ? dark : light)
             return UIColor(red: r, green: g, blue: b, alpha: 1)
