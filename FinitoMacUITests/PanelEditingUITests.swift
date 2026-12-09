@@ -23,7 +23,7 @@ final class PanelEditingUITests: XCTestCase {
         }
         capture("mac-today")
         completed.click()
-        XCTAssertTrue(app.descendants(matching: .any)["completedTasksSummary"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["weekSummary"].waitForExistence(timeout: 5))
         capture("mac-completed")
         app.buttons["Back"].click()
         let settings = app.buttons["Settings"]
