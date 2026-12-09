@@ -62,7 +62,11 @@ enum Theme {
     }
 
     private static func dynamic(light: UInt32, dark: UInt32) -> Color {
-        #if canImport(UIKit)
+        #if os(watchOS)
+        // The watch is always dark.
+        let (r, g, b) = rgb(dark)
+        return Color(red: r, green: g, blue: b)
+        #elseif canImport(UIKit)
         Color(UIColor { traits in
             let (r, g, b) = rgb(traits.userInterfaceStyle == .dark ? dark : light)
             return UIColor(red: r, green: g, blue: b, alpha: 1)

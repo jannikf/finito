@@ -1,17 +1,9 @@
 import SwiftUI
 import WatchKit
 
-/// Finito's colours, as on the iPhone in the dark: the watch is always dark.
-enum WatchTheme {
-    static let ink = Color(red: 1, green: 0.945, blue: 0.867)
-    static let faded = Color(red: 0.812, green: 0.71, blue: 0.647)
-    static let slip = Color(red: 0.239, green: 0.169, blue: 0.149)
-    static let accent = Color(red: 1, green: 0.541, blue: 0.463)
-    static let butter = Color(red: 0.965, green: 0.788, blue: 0.271)
-}
-
-/// Today: Up Next as a card, the rest under it. A tap on a circle ticks the task; it's filed a
-/// moment later, so a second tap in that moment takes it back.
+/// Today: Up Next on its taped paper card with Gazza standing on it, the rest under it on ruled
+/// lines, as in the iPhone's notebook (always dark on the wrist). A tap on a circle ticks the
+/// task; it's filed a moment later, so a second tap in that moment takes it back.
 struct WatchTodayView: View {
     let sync: CloudSync?
     @Environment(FinitoStore.self) private var store
@@ -30,104 +22,143 @@ struct WatchTodayView: View {
                     allDone
                 }
             }
-            .navigationTitle("Finito")
+            .containerBackground(Theme.paper, for: .navigation)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Image(decorative: "FinitoWordmark")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: 24)
+                        .accessibilityElement()
+                        .accessibilityLabel("Finito")
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
         }
-        .tint(WatchTheme.accent)
+        .tint(Theme.accent)
     }
 
     private func list(first: TaskItem) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Up Next")
-                    .font(.system(.footnote, design: .rounded).weight(.semibold).italic())
-                    .foregroundStyle(WatchTheme.accent)
-                    .padding(.leading, 4)
+            VStack(alignment: .leading, spacing: 0) {
                 upNextCard(first)
+                    // Room for Gazza standing on the card.
+                    .padding(.top, 40)
                 let rest = Array(store.tasks.dropFirst())
                 if !rest.isEmpty {
                     Text(rest.count == 1 ? "1 more after it" : "\(rest.count) more after it")
-                        .font(.system(.footnote, design: .rounded))
-                        .foregroundStyle(WatchTheme.faded)
+                        .font(Theme.hand(17))
+                        .foregroundStyle(Theme.faded)
                         .padding(.leading, 4)
-                        .padding(.top, 4)
+                        .padding(.top, 10)
                     ForEach(rest) { task in
-                        row(task)
+                        row(task, ruled: task.id != rest.last?.id)
                     }
                 }
             }
+            .padding(.horizontal, 2)
         }
     }
 
     private func upNextCard(_ task: TaskItem) -> some View {
-        Button { toggle(task) } label: {
-            HStack(alignment: .center, spacing: 10) {
-                check(ticked.contains(task.id), size: 30)
-                Text(task.title)
-                    .font(.system(.title3, design: .rounded).weight(.semibold))
-                    .foregroundStyle(WatchTheme.ink)
-                    .strikethrough(ticked.contains(task.id), color: WatchTheme.ink.opacity(0.6))
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        let done = ticked.contains(task.id)
+        return Button { toggle(task) } label: {
+            HStack(alignment: .center, spacing: 8) {
+                check(done, size: 24)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Up Next")
+                        .font(Theme.text(12, .medium).italic())
+                        .foregroundStyle(Theme.faded)
+                    Text(task.title)
+                        .font(Theme.text(17, .semibold))
+                        .foregroundStyle(Theme.ink)
+                        .strikethrough(done, color: Theme.ink.opacity(0.6))
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(3)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(12)
-            .background(WatchTheme.slip, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .padding(.leading, 10)
+            .padding(.trailing, 8)
+            .padding(.vertical, 11)
+            .notebookCard(tapeRoll: task.id)
+            .overlay(alignment: .topTrailing) {
+                Image(decorative: "GazzaToday")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 66)
+                    .offset(x: -6, y: -47)
+                    .allowsHitTesting(false)
+            }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(ticked.contains(task.id) ? String(localized: "\(task.title), done") : task.title)
-        .accessibilityHint(ticked.contains(task.id) ? "Tap to undo" : "Tap to finish")
+        .accessibilityLabel(done ? String(localized: "\(task.title), done") : task.title)
+        .accessibilityValue("Up next")
+        .accessibilityHint(done ? "Tap to undo" : "Tap to finish")
     }
 
-    private func row(_ task: TaskItem) -> some View {
-        Button { toggle(task) } label: {
-            HStack(spacing: 10) {
-                check(ticked.contains(task.id), size: 22)
+    private func row(_ task: TaskItem, ruled: Bool) -> some View {
+        let done = ticked.contains(task.id)
+        return Button { toggle(task) } label: {
+            HStack(spacing: 8) {
+                check(done, size: 19)
                 Text(task.title)
-                    .font(.system(.body, design: .rounded))
-                    .foregroundStyle(WatchTheme.ink)
-                    .strikethrough(ticked.contains(task.id), color: WatchTheme.ink.opacity(0.6))
+                    .font(Theme.text(15))
+                    .foregroundStyle(done ? Theme.faded : Theme.ink)
+                    .strikethrough(done, color: Theme.ink.opacity(0.6))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.vertical, 6)
-            .padding(.horizontal, 4)
+            .padding(.vertical, 9)
+            .padding(.leading, 12)
             .contentShape(Rectangle())
+            .overlay(alignment: .bottom) {
+                if ruled {
+                    Rectangle().fill(Theme.rule).frame(height: 1).padding(.leading, 39)
+                }
+            }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(ticked.contains(task.id) ? String(localized: "\(task.title), done") : task.title)
-        .accessibilityHint(ticked.contains(task.id) ? "Tap to undo" : "Tap to finish")
+        .accessibilityLabel(done ? String(localized: "\(task.title), done") : task.title)
+        .accessibilityHint(done ? "Tap to undo" : "Tap to finish")
     }
 
+    /// The pencilled circle that fills with butter and grows the sun's rays, as on the iPhone.
     private func check(_ done: Bool, size: CGFloat) -> some View {
         ZStack {
             Circle()
-                .fill(done ? WatchTheme.butter : .clear)
-            Circle()
-                .strokeBorder(done ? WatchTheme.butter : WatchTheme.ink.opacity(0.8), lineWidth: 2)
-            if done {
-                Image(systemName: "checkmark")
-                    .font(.system(size: size * 0.45, weight: .bold))
-                    .foregroundStyle(Color.black.opacity(0.8))
-            }
+                .fill(Theme.butter)
+                .frame(width: size, height: size)
+                .scaleEffect(done ? 1 : 0)
+            SketchSun(size: size, rays: done ? 1 : 0)
         }
-        .frame(width: size, height: size)
-        .animation(.snappy(duration: 0.2), value: done)
+        .scaleEffect(done ? 1.12 : 1)
+        .frame(width: size + 8, height: size + 8)
+        .animation(.spring(response: 0.28, dampingFraction: 0.5), value: done)
     }
 
     private var allDone: some View {
         ScrollView {
-            VStack(spacing: 6) {
+            VStack(spacing: 2) {
                 Image("GazzaBouquet")
                     .resizable()
                     .scaledToFit()
-                    .frame(height: 90)
+                    .frame(height: 96)
                     .accessibilityHidden(true)
-                Text(store.filedToday.isEmpty ? "Nothing on today’s list." : "All done today. Bravissimo!")
-                    .font(.system(.headline, design: .rounded))
-                    .foregroundStyle(WatchTheme.ink)
+                Text(store.filedToday.isEmpty ? "Nothing on today’s list." : "All done!")
+                    .font(Theme.text(20, .bold))
+                    .foregroundStyle(Theme.ink)
                     .multilineTextAlignment(.center)
+                    .padding(.top, 4)
                 if !store.filedToday.isEmpty {
+                    Text("Bravissimo!")
+                        .font(Theme.hand(22))
+                        .foregroundStyle(Theme.accent)
+                        // Caveat's slant runs past its last letter's box.
+                        .padding(.horizontal, 6)
+                        .fixedSize()
                     Text(store.filedToday.count == 1 ? "1 task finished" : "\(store.filedToday.count) tasks finished")
-                        .font(.system(.footnote, design: .rounded))
-                        .foregroundStyle(WatchTheme.faded)
+                        .font(Theme.text(13))
+                        .foregroundStyle(Theme.faded)
                 }
             }
             .frame(maxWidth: .infinity)

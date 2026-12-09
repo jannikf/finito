@@ -235,6 +235,12 @@ targets:
       - path: Shared/Model/WidgetTicks.swift
       - path: Shared/Model/SharedTasks.swift
       - path: Shared/Sync
+      # The notebook's paper, pencil lines, tape and the sun a task turns into.
+      - path: Shared/Views/Theme.swift
+      - path: Shared/Views/SketchShapes.swift
+      - path: Shared/Views/SketchGlyph.swift
+      - path: Shared/Views/NotebookCard.swift
+      - path: Shared/Fonts/Caveat.ttf
     entitlements:
       path: FinitoWatch/FinitoWatch.entitlements
       properties:
