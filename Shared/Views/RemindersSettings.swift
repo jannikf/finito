@@ -12,7 +12,9 @@ struct RemindersSettingsRows: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Toggle(isOn: Binding(get: { bridge.isOn || asking }, set: switched)) {
+            // A closure, not `set: switched`: Xcode 26's compiler crashes turning the method into
+            // the binding's setter.
+            Toggle(isOn: Binding(get: { bridge.isOn || asking }, set: { on in switched(on) })) {
                 HStack(spacing: 13) {
                     if let icon { Image(systemName: icon).font(.system(size: 19, weight: .regular)).frame(width: 23).accessibilityHidden(true) }
                     Text("Show reminders").font(Theme.text(16.5, .medium))
