@@ -13,8 +13,7 @@ extension TodayView {
 
     func cleared() -> some View {
         WorkbenchState(cleared: true, completedCount: store.filedToday.count, reaction: reaction, withGazza: !isSpread,
-                       encores: store.encores, day: store.today, done: DoneToday.items(store),
-                       bringBack: { finisher.bringBack($0, in: store) }) {
+                       encores: store.encores, day: store.today) {
             turn(to: .completed)
         }
     }

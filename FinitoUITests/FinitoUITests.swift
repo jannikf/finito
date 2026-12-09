@@ -193,11 +193,16 @@ final class FinitoUITests: XCTestCase {
         let status = app.staticTexts["workbenchStatus"]
         XCTAssertTrue(status.waitForExistence(timeout: 3))
         XCTAssertEqual(status.label, "All done!")
-        // The finished tasks show under "All done!", and one can be brought back from there.
-        let doneWater = app.buttons["done-Water plants"]
-        revealBelow(doneWater, in: app)
-        doneWater.tap()
-        XCTAssertTrue(completed(app, 9).waitForExistence(timeout: 2))
+        // "All done!" leaves the finished tasks out; View completed lists them, and one can be
+        // put back from there.
+        XCTAssertFalse(app.buttons["done-Water plants"].exists)
+        app.buttons["View completed"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["todayFinished"].waitForExistence(timeout: 3))
+        let reopenWater = app.buttons["Reopen Water plants"]
+        if !reopenWater.isHittable { app.swipeUp() }
+        reopenWater.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["todayFinished"].waitForNonExistence(timeout: 3))
+        app.buttons["Today"].firstMatch.tap()
         XCTAssertTrue(app.buttons["complete-Water plants"].waitForExistence(timeout: 2))
         XCTAssertFalse(app.staticTexts["workbenchStatus"].exists)
         app.buttons["complete-Water plants"].tap()

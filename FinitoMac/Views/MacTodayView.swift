@@ -364,8 +364,7 @@ struct MacTodayView: View {
 
     func cleared() -> some View {
         WorkbenchState(cleared: true, completedCount: store.filedToday.count, reaction: reaction, compact: true,
-                       encores: store.encores, day: store.today, done: DoneToday.items(store),
-                       bringBack: { finisher.bringBack($0, in: store) }) {
+                       encores: store.encores, day: store.today) {
             model.route = .completedTasks
         }
     }

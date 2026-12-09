@@ -91,6 +91,7 @@ struct CompletedContent: View {
                 if !withGazza { Spacer().frame(height: 22) }
             }
             if hasWeek { week }
+            if dayDone { todayList }
         }
     }
 
@@ -115,6 +116,7 @@ struct CompletedContent: View {
                         CompletedOverview(count: store.filedToday.count, compact: compact)
                     }
                     if hasWeek { week }
+                    if dayDone { todayList }
                     if !store.earlierDays.isEmpty {
                         EarlierSection(days: store.earlierDays, today: store.today, calendar: store.calendar,
                                        compact: compact, openDay: onOpenDay, openAllDays: onOpenAllDays)
@@ -142,18 +144,21 @@ struct CompletedContent: View {
         let trailing: CGFloat = scrollingTitle == nil ? 56 : 29
         let gazzaTop: CGFloat = scrollingTitle == nil ? 6 : -20
         let wordsTop: CGFloat = scrollingTitle == nil ? 40 : 20
-        // The line runs from just past the review's words to just short of his beak (aimed a
-        // little under it, at his chin), which
-        // the picture has a sixteenth of the way down and a fifth of the way in.
+        // The line runs from just past the review's words to just short of his beak's tip,
+        // which the picture has a sixteenth of the way down and a fifth of the way in. (Not
+        // under it, at his chin: a Christmas beard fills that.) It stops at 55% of the way,
+        // so it points at him without touching him.
         let lines = 2 * 21 * words * 28 / 26
         let start = wordsTop + lines * 0.45
         let beak = gazzaTop + height * 0.06
-        let reach = 6 + height * 0.703 * 0.2 + 18
+        let reach = 6 + height * 0.703 * 0.2 + 14
         return ZStack(alignment: .topLeading) {
             HStack(alignment: .top, spacing: 6) {
                 GazzaSpeech(text: CompletedGazza.review(store.filedToday.count), size: 21 * words,
-                            pointer: SpeechPointer(at: 1, to: CGSize(width: reach, height: beak + 25 - start),
-                                                   bow: -3, beside: 0.45))
+                            pointer: SpeechPointer(at: 1, to: CGSize(width: reach * 0.55, height: (beak + 6 - start) * 0.55),
+                                                   bow: -3, beside: 0.45),
+                            // Flush right, so the line leaves from the words' end.
+                            flushRight: true)
                     .frame(width: (metrics.compact ? 140 : 155) * words)
                     .padding(.top, wordsTop)
                 ReferenceGazza(asset: "GazzaBouquet")
@@ -179,9 +184,29 @@ struct CompletedContent: View {
     }
 
     /// The last seven days as a chart, on the card Gazza perches on. Today's finished tasks
-    /// themselves are on Today.
+    /// are listed below it, in `todayList`.
     private var week: some View {
         WeekChart(days: WeekChart.days(in: store), compact: metrics.compact, calendar: store.calendar)
+    }
+
+    /// Today's list is cleared, and "All done!" there leaves its finished tasks out: they're
+    /// listed here instead.
+    private var dayDone: Bool { store.tasks.isEmpty && !store.filedToday.isEmpty }
+
+    /// Today's finished tasks on a card, newest first; a tap puts one back on the list.
+    private var todayList: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Today")
+                .font(Theme.text(metrics.compact ? 18 : 21, .bold))
+                .foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+            FinishedList(items: store.filedToday, metrics: metrics, tight: true)
+                .padding(.horizontal, metrics.compact ? 10 : 14)
+                .padding(.vertical, 6)
+                .notebookCard(tilted: false)
+                .accessibilityIdentifier("todayFinished")
+        }
+        .padding(.top, metrics.compact ? 26 : 30)
     }
 
     /// Anything finished in the last seven days, for the chart to show.
