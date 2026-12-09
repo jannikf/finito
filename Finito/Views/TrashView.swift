@@ -9,6 +9,7 @@ struct TrashView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
     @State private var confirmingEmpty = false
+    @State private var pageWidth: CGFloat = 0
     /// The fold, on the Duo opened up: Gazza and his line on the left page, the bin's
     /// contents on the right.
     var foldX: CGFloat? = nil
@@ -102,11 +103,22 @@ struct TrashView: View {
         }
     }
 
+    /// The fold and the page's width, once the page is measured and the fold is on it.
+    private var onFold: (fold: CGFloat, page: CGFloat)? {
+        guard let foldX, foldX < pageWidth else { return nil }
+        return (foldX, pageWidth)
+    }
+
     private var column: some View {
         ScrollView {
             if store.trashed.isEmpty {
                 empty
+                    // On the Duo opened up, on the fold, and no wider than the room either side
+                    // of it: the page ends at the button column, so its middle is short of the spine.
+                    .frame(maxWidth: onFold.map { 2 * ($0.page - $0.fold) - 2 * sketchInset } ?? .infinity)
+                    .frame(maxWidth: .infinity)
                     .padding(.horizontal, sketchInset)
+                    .offset(x: onFold.map { $0.fold - $0.page / 2 } ?? 0)
                     // Centred on the page as a whole, not just the room under the title.
                     .padding(.bottom, 160)
                     .containerRelativeFrame(.vertical)
@@ -129,6 +141,7 @@ struct TrashView: View {
                 .padding(.bottom, 28)
             }
         }
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { pageWidth = $0 }
         .scrollIndicators(.hidden)
     }
 
