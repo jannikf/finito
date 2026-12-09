@@ -34,6 +34,28 @@ final class PanelEditingUITests: XCTestCase {
         app.terminate()
     }
 
+    /// The README's Mac screenshots: Today and Completed, in Gazza's usual clothes.
+    func testReleaseScreenshots() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FinitoDemo", "-FinitoShowPanel", "-panelPinned", "YES",
+                               "-gazzaCostume", "none", "-appearance", "light"]
+        app.launch()
+        let completed = app.buttons["completedTasksButton"]
+        XCTAssertTrue(completed.waitForExistence(timeout: 10))
+        func capture(_ name: String) {
+            Thread.sleep(forTimeInterval: 2.5)
+            let attachment = XCTAttachment(screenshot: app.dialogs.firstMatch.screenshot())
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        capture("mac-today")
+        completed.click()
+        XCTAssertTrue(app.descendants(matching: .any)["weekSummary"].waitForExistence(timeout: 5))
+        capture("mac-completed")
+        app.terminate()
+    }
+
     /// Completed before anything is finished today: Gazza conducts on the week's card, as on
     /// the iPhone.
     func testCompletedWithNothingToday() throws {
