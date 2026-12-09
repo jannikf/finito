@@ -25,12 +25,21 @@ struct GazzaSpeech: View {
     let text: String
     var size: CGFloat = 26
     var pointer = SpeechPointer()
+    /// Centred over Gazza; set flush right where the words stand beside him, so the line
+    /// leaves from their end.
+    var flushRight = false
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// How far the words have faded in, 0 to 1.
-    @State private var shown: Double = 0
+    @State private var shown: Double = GazzaSpeech.still ? 1 : 0
     /// The pencil line toward Gazza, drawn once the words are.
-    @State private var pointed: Double = 0
+    @State private var pointed: Double = GazzaSpeech.still ? 1 : 0
+
+    /// Tests that render Gazza's words to an image: drawn at once, with no fade (an image is
+    /// drawn before any animation runs), and, with `hidesPointer`, without the pencil line.
+    static var still = false
+    static var hidesPointer = false
+    static var hidesWords = false
 
     /// How long the words take to fade in.
     private static let fadeTime = 0.35
@@ -41,9 +50,10 @@ struct GazzaSpeech: View {
 
     var body: some View {
         lettering
-            .opacity(shown)
+            .frame(maxWidth: .infinity, alignment: flushRight ? .trailing : .center)
+            .opacity(Self.hidesWords ? 0 : shown)
             .foregroundStyle(Theme.ink)
-            .multilineTextAlignment(.center)
+            .multilineTextAlignment(flushRight ? .trailing : .center)
             .fixedSize(horizontal: false, vertical: true)
             .rotationEffect(.degrees(-3))
             .overlay(alignment: .bottomLeading) {
@@ -55,7 +65,7 @@ struct GazzaSpeech: View {
                                 bow: pointer.bow)
                         .fill(Theme.ink.opacity(0.9))
                 }
-                .opacity(pointed)
+                .opacity(Self.hidesPointer ? 0 : pointed)
             }
             // A line beside the words, toward a Gazza standing level with them, takes no room below.
             .padding(.bottom, pointer.beside == nil ? pointer.to.height + gap : 0)
@@ -68,6 +78,7 @@ struct GazzaSpeech: View {
 
     /// Fades the words in from nothing: on first appearing and whenever they change.
     private func write() async {
+        if Self.still { return }
         if reduceMotion {
             shown = 1
             pointed = 1

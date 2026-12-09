@@ -17,6 +17,11 @@ struct TodayOverture: View {
         }
     }
 
+    /// Overwhelmed, his raised wing covers his head and beak, and above him there's no room
+    /// for his words clear of it, of a Christmas hat and of the header: they stand to his
+    /// left instead, under "Today", with the line across to his wing.
+    static func speaksBeside(_ pose: GazzaPose) -> Bool { pose == .overwhelmed }
+
     let reaction: GazzaReaction
     var openCount: Int
     var compact = false
@@ -49,6 +54,32 @@ struct TodayOverture: View {
     /// On iPhone Gazza stands a little higher on the card; the Mac keeps him where the art
     /// puts him.
     private var lift: CGFloat { compact ? 0 : GazzaTaskPortrait.cardLift }
+
+    /// The words beside him (see `speaksBeside`), measured from the stage's top and from
+    /// the left edge of Gazza's column. His wing's tip is 42 pt into the picture, which
+    /// overhangs the column by 21 (27 on the Mac), and 40 pt below its top.
+    private var besideWords: some View {
+        let words: CGFloat = 140
+        let fromColumn: CGFloat = 26
+        let top: CGFloat = (compact ? 96 : 76) + (compact ? 92 : 86) * (textScale - 1)
+        let portraitTop: CGFloat = (compact ? 217 : 191) + (compact ? 92 : 86) * (textScale - 1)
+            - GazzaTaskPortrait.portraitHeight - lift
+        let wingTip = CGPoint(x: (compact ? -27 : -21) + 42, y: portraitTop + 40)
+        let size: CGFloat = 22
+        let gap = size * 6 / 26
+        // The line leaves the words' end, 0.4 of the way down two lines, and stops short of
+        // the wing.
+        let start = CGPoint(x: -fromColumn + gap, y: top + 2 * size * 28 / 26 * textScale * 0.4)
+        return GazzaSpeech(text: reaction.line, size: size,
+                           pointer: SpeechPointer(at: 1, to: CGSize(width: wingTip.x - 6 - start.x,
+                                                                   height: wingTip.y - start.y),
+                                                  bow: -3, beside: 0.4),
+                           flushRight: true)
+            .frame(width: words)
+            .padding(.top, top)
+            .padding(.trailing, (compact ? 168 : 180) + fromColumn)
+            .swapVeiled()
+    }
 
     var body: some View {
         if textSize.isAccessibilitySize || !withGazza {
@@ -91,6 +122,7 @@ struct TodayOverture: View {
                                                        to: Self.run, bow: 7))
                         .frame(width: width)
                         .offset(x: centre)
+                        .opacity(Self.speaksBeside(reaction.pose) ? 0 : 1)
                         .frame(maxWidth: .infinity, minHeight: (compact ? 55 : 45) * textScale,
                                maxHeight: (compact ? 92 : 86) * textScale, alignment: .bottom)
                         // The line ends just above the beak, inside the portrait's frame.
@@ -104,6 +136,9 @@ struct TodayOverture: View {
                 .swapVeiled()
             }
             .frame(height: (compact ? 217 : 191) + (compact ? 92 : 86) * (textScale - 1))
+            .overlay(alignment: .topTrailing) {
+                if Self.speaksBeside(reaction.pose) { besideWords }
+            }
             .padding(.top, 14)
         }
     }
