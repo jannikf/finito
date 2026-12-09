@@ -34,6 +34,14 @@ turned off) as soon as the first costume is in the catalogue.
   carnival mask, a bow tie. The bare legs stay reserved for the accidental reveals.
 - Transparent background, as the other pictures.
 
+## Drawn so far
+
+Christmas: the three Up Next poses (`GazzaReveal…`), `GazzaEmptyTrousers`, `GazzaCleared`,
+`GazzaBouquet`, `GazzaConductor`, `GazzaLounging` and `GazzaRescue`. The masters (in
+`Brand/Finito/gazza-christmas` of the artwork folder) came at other canvas sizes; each was
+fitted onto its usual picture's canvas, scaled so Gazza stands as tall and with his feet on
+the same line, so the card's overlap and the speech line still meet him.
+
 ## Trying one out
 
 Launch with `-gazzaCostume christmas` (or any suffix above) to dress him whatever the date,

@@ -45,7 +45,13 @@ final class GazzaCostumeTests: XCTestCase {
         let defaults = UserDefaults(suiteName: "GazzaCostumeTests")!
         defaults.removePersistentDomain(forName: "GazzaCostumeTests")
         let christmas = calendar.date(from: DateComponents(year: 2026, month: 12, day: 7))!
-        // No costume has been drawn yet: always the usual picture.
+        // A picture with a Christmas costume wears it; one without keeps the usual picture.
+        XCTAssertEqual(GazzaWardrobe.asset("GazzaCleared", on: christmas, calendar: calendar, defaults: defaults), "GazzaCleared-christmas")
+        XCTAssertEqual(GazzaWardrobe.asset("GazzaWelcomeBow", on: christmas, calendar: calendar, defaults: defaults), "GazzaWelcomeBow")
+        // And none out of season, or with costumes turned off.
+        let june = calendar.date(from: DateComponents(year: 2026, month: 6, day: 7))!
+        XCTAssertEqual(GazzaWardrobe.asset("GazzaCleared", on: june, calendar: calendar, defaults: defaults), "GazzaCleared")
+        defaults.set(false, forKey: SettingsKey.seasonalCostumes)
         XCTAssertEqual(GazzaWardrobe.asset("GazzaCleared", on: christmas, calendar: calendar, defaults: defaults), "GazzaCleared")
         defaults.set("halloween", forKey: GazzaWardrobe.overrideKey)
         XCTAssertEqual(GazzaWardrobe.costume(on: christmas, calendar: calendar, defaults: defaults), .halloween)
