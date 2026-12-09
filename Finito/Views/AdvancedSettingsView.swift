@@ -58,35 +58,34 @@ struct AdvancedSettingsView: View {
 
     private var planning: some View {
         section("Planning") {
-            toggle("Later days", icon: "calendar", isOn: $laterDays, id: "laterDaysToggle")
+            toggle("Later days", detail: SettingDetail.laterDays, icon: "calendar", isOn: $laterDays, id: "laterDaysToggle")
             rule
-            toggle("Someday", icon: "tray", isOn: $someday, id: "somedayToggle")
+            toggle("Someday", detail: SettingDetail.someday, icon: "tray", isOn: $someday, id: "somedayToggle")
             rule
-            toggle("Understand dates as you type", icon: "text.magnifyingglass", isOn: $understandsPhrases, id: "phrasesToggle")
+            toggle("Understand dates as you type", detail: SettingDetail.phrases, icon: "text.magnifyingglass",
+                   isOn: $understandsPhrases, id: "phrasesToggle")
             if StepsModel.isAvailable {
                 rule
-                toggle("Suggest steps for big tasks", icon: "list.bullet.indent", isOn: $suggestsSteps, id: "stepsToggle")
+                toggle("Suggest steps for big tasks", detail: SettingDetail.steps, icon: "list.bullet.indent",
+                       isOn: $suggestsSteps, id: "stepsToggle")
             }
             rule
-            toggle("Suggest Up Next", icon: "sparkles", isOn: $suggestsUpNext, id: "upNextToggle")
+            toggle("Suggest Up Next", detail: SettingDetail.upNext, icon: "sparkles", isOn: $suggestsUpNext, id: "upNextToggle")
                 .onChange(of: suggestsUpNext) { _, on in
                     if on { Task { await UpNextCalendar.shared.requestAccess() } }
                 }
             rule
-            toggle("Offer prep for meetings", icon: "person.2.wave.2", isOn: $prepsMeetings, id: "meetingPrepToggle")
+            toggle("Offer prep for meetings", detail: SettingDetail.meetingPrep, icon: "person.2.wave.2",
+                   isOn: $prepsMeetings, id: "meetingPrepToggle")
                 .onChange(of: prepsMeetings) { _, on in
                     if on { Task { await UpNextCalendar.shared.requestAccess() } }
                 }
-        } note: {
-            footnote(StepsModel.isAvailable
-                     ? "Later days and Someday are the choices in a task’s Plan. “Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title. Suggested steps come from Apple Intelligence reading the task’s title on this device. Suggest Up Next marks a task that suits the time better, from the clock, the estimates and, if you allow it, your calendar, all on this device. Prep for meetings offers today’s next meeting with others invited as a task, at the end of the list."
-                     : "Later days and Someday are the choices in a task’s Plan. “Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and those words come off its title. Suggest Up Next marks a task that suits the time better, from the clock, the estimates and, if you allow it, your calendar, all on this device. Prep for meetings offers today’s next meeting with others invited as a task, at the end of the list.")
         }
     }
 
     private var estimating: some View {
         section("Estimates") {
-            toggle("Time estimates", icon: "clock", isOn: $estimates, id: "estimatesToggle")
+            toggle("Time estimates", detail: SettingDetail.estimates, icon: "clock", isOn: $estimates, id: "estimatesToggle")
             if estimates {
                 rule
                 VStack(alignment: .leading, spacing: 6) {
@@ -105,55 +104,49 @@ struct AdvancedSettingsView: View {
                 }
                 .padding(.top, 15).padding(.bottom, 12)
             }
-        } note: {
-            footnote("Give a task an estimate from its Plan. When today’s add up to more than a full day, Today says so.")
         }
     }
 
     @ViewBuilder
     private var today: some View {
         section("Today") {
-            toggle("Focus timer", icon: "timer", isOn: $focusTimer, id: "focusTimerToggle")
+            toggle("Focus timer", detail: SettingDetail.focusTimer, icon: "timer", isOn: $focusTimer, id: "focusTimerToggle")
             // Only where Live Activities can show (not every iPad), or while it's on.
             if UpNextActivity.isAvailable || liveActivityOn {
                 rule
-                toggle("Up Next on the Lock Screen", icon: "lock.iphone", isOn: $liveActivityOn, id: "liveActivityToggle")
+                toggle("Up Next on the Lock Screen", detail: SettingDetail.lockScreen, icon: "lock.iphone",
+                       isOn: $liveActivityOn, id: "liveActivityToggle")
                     .onChange(of: liveActivityOn) { _, _ in UpNextActivity.shared?.refresh() }
             }
-        } note: {
-            footnote("The focus timer sits on the Up Next card. On the Lock Screen and in the Dynamic Island, Up Next keeps its circle to finish it.")
         }
     }
 
     private var gazza: some View {
         section("Gazza") {
-            toggle("Encores", icon: "star", isOn: $encores, id: "encoresToggle")
+            toggle("Encores", detail: SettingDetail.encores, icon: "star", isOn: $encores, id: "encoresToggle")
             rule
-            toggle("Share the finished day", icon: "square.and.arrow.up", isOn: $dayCard, id: "dayCardToggle")
+            toggle("Share the finished day", detail: SettingDetail.dayCard, icon: "square.and.arrow.up",
+                   isOn: $dayCard, id: "dayCardToggle")
             rule
-            toggle("La Stagione", icon: "theatermasks", isOn: $season, id: "seasonToggle")
+            toggle("La Stagione", detail: SettingDetail.season, icon: "theatermasks", isOn: $season, id: "seasonToggle")
             // Only once a costume has been drawn.
             if GazzaWardrobe.hasAnyCostume {
                 rule
-                toggle("Gazza dresses for the season", icon: "tshirt", isOn: $seasonalCostumes, id: "costumesToggle")
+                toggle("Gazza dresses for the season", detail: SettingDetail.costumes, icon: "tshirt",
+                       isOn: $seasonalCostumes, id: "costumesToggle")
             }
-        } note: {
-            footnote("Encores count the days in a row the list is cleared. A finished day can be shared as a picture, without task titles. La Stagione looks back on a year, under Completed.")
         }
     }
 
     private var sharing: some View {
         section("Sharing") {
-            toggle("Shared list", icon: "person.2", isOn: $sharedList, id: "sharedListToggle")
-        } note: {
-            footnote("A list you share with someone through iCloud, from Settings. Off hides it in Settings and in Plan while you’re not on one.")
+            toggle("Shared list", detail: SettingDetail.sharedList, icon: "person.2", isOn: $sharedList, id: "sharedListToggle")
         }
     }
 
     // MARK: Pieces
 
-    private func section<Rows: View, Note: View>(_ title: LocalizedStringResource, @ViewBuilder rows: () -> Rows,
-                                                 @ViewBuilder note: () -> Note) -> some View {
+    private func section<Rows: View>(_ title: LocalizedStringResource, @ViewBuilder rows: () -> Rows) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             SketchSectionLabel(title: String(localized: title))
                 .padding(.top, 23)
@@ -162,15 +155,26 @@ struct AdvancedSettingsView: View {
                 .padding(.trailing, 13)
                 .sketchCard()
                 .padding(.top, 9)
-            note()
-                .padding(.top, 8)
         }
     }
 
     private var rule: some View { SketchRule(opacity: 0.61).padding(.trailing, 1) }
 
-    private func toggle(_ title: LocalizedStringKey, icon: String, isOn: Binding<Bool>, id: String) -> some View {
-        Toggle(isOn: isOn) { rowTitle(title, icon: icon) }
+    /// A setting: its name, and under it a line on what it does.
+    private func toggle(_ title: LocalizedStringKey, detail: LocalizedStringResource, icon: String,
+                        isOn: Binding<Bool>, id: String) -> some View {
+        Toggle(isOn: isOn) {
+            VStack(alignment: .leading, spacing: 3) {
+                rowTitle(title, icon: icon)
+                Text(detail)
+                    .font(Theme.text(13.5))
+                    .foregroundStyle(Theme.faded)
+                    .lineSpacing(1)
+                    .fixedSize(horizontal: false, vertical: true)
+                    // Under the name, past the icon.
+                    .padding(.leading, 36)
+            }
+        }
             .toggleStyle(SketchToggleStyle())
             .padding(.top, 13).padding(.bottom, 12)
             .accessibilityIdentifier(id)

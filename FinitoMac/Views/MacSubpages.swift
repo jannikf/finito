@@ -405,69 +405,58 @@ private struct MacAdvancedPage: View {
                     .padding(.bottom, 16)
 
                 SettingsSection(String(localized: "Planning")) {
-                    ToggleRow(title: String(localized: "Later days"), isOn: $laterDays, height: 44)
+                    ToggleRow(title: String(localized: "Later days"), detail: SettingDetail.laterDays, isOn: $laterDays)
                     SettingsRule()
-                    ToggleRow(title: String(localized: "Someday"), isOn: $someday, height: 44)
-                    note("Later days and Someday are the choices in a task’s Plan.")
-                        .padding(.bottom, 6)
+                    ToggleRow(title: String(localized: "Someday"), detail: SettingDetail.someday, isOn: $someday)
                     SettingsRule()
-                    ToggleRow(title: String(localized: "Understand dates as you type"), isOn: $understandsPhrases, height: 44)
-                    note("“Call mum tomorrow”, “pay rent every 1st”, “write report 2h”: the task is planned, repeated or estimated, and the words come off its title.")
-                        .padding(.bottom, 6)
+                    ToggleRow(title: String(localized: "Understand dates as you type"), detail: SettingDetail.phrases,
+                              isOn: $understandsPhrases)
                     if StepsModel.isAvailable {
-                        ToggleRow(title: String(localized: "Suggest steps for big tasks"), isOn: $suggestsSteps, height: 44)
-                        note("Apple Intelligence reads a task’s title on this Mac to suggest smaller tasks, from Plan or Repeat…. Nothing leaves the Mac.")
-                            .padding(.bottom, 6)
+                        SettingsRule()
+                        ToggleRow(title: String(localized: "Suggest steps for big tasks"), detail: SettingDetail.steps,
+                                  isOn: $suggestsSteps)
                     }
-                    ToggleRow(title: String(localized: "Suggest Up Next"), isOn: $suggestsUpNext, height: 44)
+                    SettingsRule()
+                    ToggleRow(title: String(localized: "Suggest Up Next"), detail: SettingDetail.upNext, isOn: $suggestsUpNext)
                         .onChange(of: suggestsUpNext) { _, on in
                             if on { Task { await UpNextCalendar.shared.requestAccess() } }
                         }
-                    note("A task that suits the time better than Up Next gets a mark: one that fits before your next event, a quick one late in the day. From the clock, the estimates and, if you allow it, your calendar, on this Mac.")
-                        .padding(.bottom, 6)
-                    ToggleRow(title: String(localized: "Offer prep for meetings"), isOn: $prepsMeetings, height: 44)
+                    SettingsRule()
+                    ToggleRow(title: String(localized: "Offer prep for meetings"), detail: SettingDetail.meetingPrep,
+                              isOn: $prepsMeetings)
                         .onChange(of: prepsMeetings) { _, on in
                             if on { Task { await UpNextCalendar.shared.requestAccess() } }
                         }
-                    note("Today’s next meeting with others invited shows at the end of the list as a task to add, such as “Prep for Design review”. From your calendar, on this Mac.")
-                        .padding(.bottom, 10)
                 }
 
                 SettingsSection(String(localized: "Estimates")) {
-                    ToggleRow(title: String(localized: "Time estimates"), isOn: $estimates, height: 44)
+                    ToggleRow(title: String(localized: "Time estimates"), detail: SettingDetail.estimates, isOn: $estimates)
                     if estimates {
                         SliderRow(title: String(localized: "A full day"), value: $dayHours, range: 2...12, step: 0.5,
-                                  detail: Estimate.short(Int(dayHours * 60)), top: 8, bottom: 4)
+                                  detail: Estimate.short(Int(dayHours * 60)), top: 8, bottom: 10)
                     }
-                    note("Give tasks an estimate from Plan or Repeat…. When today’s add up to more than a full day, Today says so.")
-                        .padding(.bottom, 10)
                 }
 
                 SettingsSection(String(localized: "Today")) {
-                    ToggleRow(title: String(localized: "Focus timer"), isOn: $focusTimer, height: 44)
-                    note("The focus timer sits on the Up Next card.")
-                        .padding(.bottom, 10)
+                    ToggleRow(title: String(localized: "Focus timer"), detail: SettingDetail.focusTimer, isOn: $focusTimer)
                 }
 
                 SettingsSection(String(localized: "Gazza")) {
-                    ToggleRow(title: String(localized: "Encores"), isOn: $encores, height: 44)
+                    ToggleRow(title: String(localized: "Encores"), detail: SettingDetail.encores, isOn: $encores)
                     SettingsRule()
-                    ToggleRow(title: String(localized: "Share the finished day"), isOn: $dayCard, height: 44)
+                    ToggleRow(title: String(localized: "Share the finished day"), detail: SettingDetail.dayCard, isOn: $dayCard)
                     SettingsRule()
-                    ToggleRow(title: String(localized: "La Stagione"), isOn: $season, height: 44)
+                    ToggleRow(title: String(localized: "La Stagione"), detail: SettingDetail.season, isOn: $season)
                     // Only once a costume has been drawn.
                     if GazzaWardrobe.hasAnyCostume {
                         SettingsRule()
-                        ToggleRow(title: String(localized: "Gazza dresses for the season"), isOn: $seasonalCostumes, height: 44)
+                        ToggleRow(title: String(localized: "Gazza dresses for the season"), detail: SettingDetail.costumes,
+                                  isOn: $seasonalCostumes)
                     }
-                    note("Encores count the days in a row the list is cleared. A finished day can be shared as a picture, without task titles. La Stagione looks back on a year, under Completed.")
-                        .padding(.bottom, 10)
                 }
 
                 SettingsSection(String(localized: "Sharing")) {
-                    ToggleRow(title: String(localized: "Shared list"), isOn: $sharedList, height: 44)
-                    note("A list you share with someone through iCloud, from Settings. Off hides it in Settings and in Plan while you’re not on one.")
-                        .padding(.bottom, 10)
+                    ToggleRow(title: String(localized: "Shared list"), detail: SettingDetail.sharedList, isOn: $sharedList)
                 }
             }
             .padding(.horizontal, MacPage.inset)
@@ -515,18 +504,29 @@ private struct SettingsRule: View {
 
 private struct ToggleRow: View {
     let title: String
+    /// A line under the name on what the setting does (Advanced).
+    var detail: LocalizedStringResource? = nil
     @Binding var isOn: Bool
     var height: CGFloat = 44
 
     var body: some View {
         Toggle(isOn: $isOn) {
-            Text(title)
-                .font(Theme.text(16.5, .medium))
-                .foregroundStyle(Theme.ink)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(Theme.text(16.5, .medium))
+                    .foregroundStyle(Theme.ink)
+                if let detail {
+                    Text(detail)
+                        .font(Theme.text(13))
+                        .foregroundStyle(Theme.faded)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
         .toggleStyle(SketchToggleStyle())
         .padding(.leading, 1)
-        .frame(height: height)
+        .padding(.vertical, detail == nil ? 0 : 10)
+        .frame(minHeight: height)
     }
 }
 
