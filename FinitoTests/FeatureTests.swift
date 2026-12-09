@@ -20,8 +20,8 @@ final class FeatureTests: XCTestCase {
         for feature in features { UserDefaults.standard.set(false, forKey: feature.key) }
     }
 
-    func testEverythingStartsOn() {
-        XCTAssertTrue(Feature.allCases.allSatisfy(\.isOn))
+    func testExtrasStartOff() {
+        XCTAssertEqual(Set(Feature.allCases.filter { !$0.startsOn }), [.laterDays, .someday, .focusTimer])
         XCTAssertEqual(Set(Feature.allCases.map(\.key)).count, Feature.allCases.count)
     }
 

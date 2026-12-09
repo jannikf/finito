@@ -42,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     override init() {
         UserDefaults.standard.register(defaults: [SettingsKey.sound: true, SettingsKey.edgeDelay: 0.35,
                                                   SettingsKey.autoUpdate: true])
+        UserDefaults.standard.register(defaults: Feature.registeredDefaults)
         store = FinitoStore.forLaunch()
         sync = Launch.isEphemeral ? nil : CloudSync(store: store)
         reminders = Launch.isEphemeral ? nil : ReminderBridge(store: store)

@@ -1,7 +1,7 @@
 import Foundation
 
-/// The parts of Finito that can be turned off in Settings → Advanced. All are on to start
-/// with. Off hides the feature's controls; nothing that was made with it is lost, and what's
+/// The parts of Finito that can be turned on and off in Settings → Advanced. Most are on to
+/// start with; the ones that add to a simple list (see `startsOn`) wait to be asked for. Off hides the feature's controls; nothing that was made with it is lost, and what's
 /// already planned, estimated or shared carries on.
 enum Feature: String, CaseIterable, Sendable {
     /// Planning a task for tomorrow or a later day (Plan, the Mac's Do Tomorrow).
@@ -23,6 +23,21 @@ enum Feature: String, CaseIterable, Sendable {
 
     var key: String { "feature." + rawValue }
 
+    /// Whether it's on before anyone has chosen.
+    var startsOn: Bool {
+        switch self {
+        case .laterDays, .someday, .focusTimer: false
+        default: true
+        }
+    }
+
+    /// Each feature's starting value, registered at launch so every `@AppStorage(feature.key)`
+    /// reads it too. The demo (and the UI tests, which run it) and the unit tests start with
+    /// everything on, so they cover every feature.
+    static var registeredDefaults: [String: Any] {
+        Dictionary(uniqueKeysWithValues: allCases.map { ($0.key, Launch.isEphemeral || $0.startsOn) })
+    }
+
     /// Whether it's on; for code outside views (views use `@AppStorage(feature.key)`).
-    var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+    var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? startsOn }
 }

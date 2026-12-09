@@ -8,8 +8,8 @@ struct PlanPicker: View {
     var today: Date = Date()
     /// A reminder's task has a day or none: Reminders has no Someday.
     var allowsSomeday = true
-    @AppStorage(Feature.laterDays.key) private var laterDays = true
-    @AppStorage(Feature.someday.key) private var someday = true
+    @AppStorage(Feature.laterDays.key) private var laterDays = false
+    @AppStorage(Feature.someday.key) private var someday = false
     /// The calendar is open under "On a day".
     @State private var choosingDay = false
 

@@ -6,7 +6,7 @@ struct ImportReview: View {
     let result: TaskImport.Result
     let cancel: () -> Void
     let add: (FinitoStore.ImportUndated) -> Void
-    @AppStorage(Feature.someday.key) private var somedayOn = true
+    @AppStorage(Feature.someday.key) private var somedayOn = false
     @State private var toSomeday = false
 
     private var count: Int { result.items.count }

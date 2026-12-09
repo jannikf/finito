@@ -5,8 +5,10 @@ import SwiftUI
 struct MacRepeatPopover: View {
     let taskID: UUID
     @Environment(FinitoStore.self) private var store
-    @AppStorage(Feature.laterDays.key) private var laterDays = true
-    @AppStorage(Feature.someday.key) private var someday = true
+    @AppStorage(Feature.laterDays.key) private var laterDays = false
+    @AppStorage(Feature.someday.key) private var someday = false
+    /// Steps are offered only once turned on in Settings → Advanced.
+    @AppStorage(SettingsKey.suggestSteps) private var suggestsSteps = false
     @AppStorage(Feature.estimates.key) private var estimates = true
     @AppStorage(Feature.sharedList.key) private var sharedList = true
     @Environment(\.dismiss) private var dismiss
@@ -48,7 +50,7 @@ struct MacRepeatPopover: View {
                 SharedListChoice(taskID: taskID, compact: true, onMoved: { dismiss() })
                     .padding(.top, 4)
             }
-            if StepsModel.isAvailable, !fromReminders, store.repeatRule(for: taskID) == nil, store.task(taskID) != nil {
+            if StepsModel.isAvailable, suggestsSteps, !fromReminders, store.repeatRule(for: taskID) == nil, store.task(taskID) != nil {
                 heading("Steps")
                 StepsSuggester(taskID: taskID, onBrokenUp: { dismiss() }, compact: true)
                     .padding(.top, 6)

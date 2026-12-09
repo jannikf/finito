@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// In the Plan choices: break the task into a few small ones, suggested by the on-device
-/// model. The first time, it asks before reading the title. The suggestions can be picked
+/// model, once "Suggest steps for big tasks" is on in Settings → Advanced. The suggestions can be picked
 /// over; adding them puts them in the task's place, and the task goes to the trash.
 struct StepsSuggester: View {
     let taskID: UUID
@@ -9,7 +9,6 @@ struct StepsSuggester: View {
     var onBrokenUp: () -> Void
     var compact = false
     @Environment(FinitoStore.self) private var store
-    @AppStorage(SettingsKey.suggestSteps) private var allowed = false
     @State private var state = Phase.idle
 
     enum Phase: Equatable {
@@ -29,15 +28,11 @@ struct StepsSuggester: View {
         VStack(alignment: .leading, spacing: 10) {
             switch state {
             case .idle:
-                Text(allowed ? "Turn this into a few small tasks."
-                             : "Apple Intelligence can suggest a few small tasks to do instead. It reads this task’s title on this device; nothing leaves it.")
+                Text("Turn this into a few small tasks.")
                     .font(Theme.text(fontSize - 1))
                     .foregroundStyle(Theme.faded)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(allowed ? "Suggest steps" : "Allow and suggest steps") {
-                    allowed = true
-                    suggest()
-                }
+                Button("Suggest steps", action: suggest)
                 .buttonStyle(SketchButtonStyle(primary: false, height: compact ? 34 : 44, fontSize: fontSize))
                 .accessibilityIdentifier("suggestSteps")
             case .thinking:

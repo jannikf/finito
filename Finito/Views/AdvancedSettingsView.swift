@@ -3,10 +3,10 @@ import SwiftUI
 /// Settings → Advanced: Finito's newer parts, each to turn on or off. Off hides the part;
 /// nothing made with it is lost.
 struct AdvancedSettingsView: View {
-    @AppStorage(Feature.laterDays.key) private var laterDays = true
-    @AppStorage(Feature.someday.key) private var someday = true
+    @AppStorage(Feature.laterDays.key) private var laterDays = false
+    @AppStorage(Feature.someday.key) private var someday = false
     @AppStorage(Feature.estimates.key) private var estimates = true
-    @AppStorage(Feature.focusTimer.key) private var focusTimer = true
+    @AppStorage(Feature.focusTimer.key) private var focusTimer = false
     @AppStorage(Feature.sharedList.key) private var sharedList = true
     @AppStorage(Feature.encores.key) private var encores = true
     @AppStorage(Feature.dayCard.key) private var dayCard = true

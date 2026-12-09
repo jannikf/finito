@@ -189,7 +189,7 @@ struct FocusChip: View {
     let task: TaskItem
     let timer: FocusTimer
     let action: () -> Void
-    @AppStorage(Feature.focusTimer.key) private var focusOn = true
+    @AppStorage(Feature.focusTimer.key) private var focusOn = false
 
     /// The visible gap between the chip and the Up Next card's top and right edges.
     static let cornerInset: CGFloat = 10

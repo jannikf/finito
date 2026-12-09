@@ -58,6 +58,7 @@ struct FinitoApp: App {
 
     init() {
         UserDefaults.standard.register(defaults: [SettingsKey.sound: true, SettingsKey.haptics: true])
+        UserDefaults.standard.register(defaults: Feature.registeredDefaults)
         let store = FinitoStore.forLaunch()
         if Launch.isEphemeral {
             IntentServices.register(store: store, sync: nil)
