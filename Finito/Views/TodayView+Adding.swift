@@ -34,7 +34,10 @@ extension TodayView {
                 .padding(.leading, RowMetrics.checkCentre - 22)
             VStack(alignment: .leading, spacing: 6) {
                 if card { UpNextLabel() }
-                draftField(card: card)
+                HStack(alignment: .center, spacing: 0) {
+                    draftField(card: card)
+                    draftPlanButton(card: card)
+                }
             }
             .padding(.leading, card ? 6 : 4)
         }
@@ -47,6 +50,31 @@ extension TodayView {
         .transition(.opacity)
     }
 
+    /// Plan or repeat the task being typed, as a task being renamed can: the icon adds it,
+    /// then opens the sheet for it. Its slot takes a hairline of height, so the row keeps the
+    /// field's height, and the field the same width as the title it becomes.
+    func draftPlanButton(card: Bool) -> some View {
+        Color.clear
+            .frame(width: TaskRow.repeatSlot - 7, height: 1)
+            .overlay {
+                if draftTyped {
+                    Button {
+                        plansDraft = true
+                        // Ending the typing adds what's typed; the sheet opens for it there.
+                        endTyping()
+                    } label: {
+                        SketchGlyph(kind: .repeats, size: card ? 22 : 19, color: Theme.ink)
+                            .frame(width: 40, height: 40)
+                            .contentShape(Rectangle())
+                            .offset(x: 3)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Plan or Repeat")
+                    .accessibilityIdentifier("draftRepeatButton")
+                }
+            }
+    }
+
     func draftField(card: Bool) -> some View {
         let size: CGFloat = card ? 23 : 18
         // Scaled like Theme.text, so the words don't change size when the row becomes a task.
@@ -54,7 +82,8 @@ extension TodayView {
         let font = UIFontMetrics(forTextStyle: .body).scaledFont(for: base)
         return AddTaskField(placeholder: String(localized: "New task"), font: font,
                             onClose: { committed in endDraft(animated: !committed) },
-                            onBackspaceEmpty: editTaskAboveDraft) { title in
+                            onBackspaceEmpty: editTaskAboveDraft,
+                            onTyped: { draftTyped = $0 }) { title in
             // The typed row becomes the task where it stands, and a fresh empty row takes
             // its place underneath: no animation, so nothing seems to slide or fade.
             var still = Transaction()
@@ -68,6 +97,10 @@ extension TodayView {
                     finisher.react(.added, in: store)
                     // The field empties for the next one: say the task went on the list.
                     Announce.say(store.addedSentence(task, phrase))
+                    if plansDraft {
+                        plansDraft = false
+                        DispatchQueue.main.async { openRepeat(for: task) }
+                    }
                 }
             }
         }
@@ -133,6 +166,8 @@ extension TodayView {
             drafting = false
             draftAfter = nil
         }
+        draftTyped = false
+        plansDraft = false
         // No on-screen keyboard came (a hardware one): the room made for it goes again.
         if keyboardHeight == 0 { settleList() }
         // Nothing was added after all: Gazza's "more?!" has nothing left to be about.

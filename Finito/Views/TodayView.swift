@@ -80,6 +80,10 @@ struct TodayView: View {
     @State var draftNumber = 0
     /// The task the typing row stands under; nil puts it at the end of the list.
     @State var draftAfter: UUID?
+    /// Something is typed in the new task's row, so it shows the Plan/Repeat icon.
+    @State var draftTyped = false
+    /// That icon was tapped: once the typed task is added, its Plan/Repeat sheet opens.
+    @State var plansDraft = false
     /// Today first, completed tasks to its right. Screenshots can start on completed work with
     /// -FinitoShowCompleted.
     enum Page: Hashable { case today, completed }

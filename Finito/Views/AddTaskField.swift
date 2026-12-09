@@ -10,6 +10,8 @@ struct AddTaskField: UIViewRepresentable {
     var onClose: (_ committed: Bool) -> Void
     /// Backspace with nothing typed.
     var onBackspaceEmpty: (() -> Void)? = nil
+    /// Whether anything is typed, as it changes.
+    var onTyped: ((Bool) -> Void)? = nil
     var onSubmit: (String) -> Void
 
     /// Takes the keyboard as soon as it is on screen, so it can appear mid-animation.
@@ -33,6 +35,7 @@ struct AddTaskField: UIViewRepresentable {
         let field = FocusingTextField()
         field.onBackspaceEmpty = onBackspaceEmpty
         field.delegate = context.coordinator
+        field.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
         field.returnKeyType = .default
         field.autocapitalizationType = .sentences
         field.clearButtonMode = .never
@@ -58,6 +61,7 @@ struct AddTaskField: UIViewRepresentable {
         }
         context.coordinator.onSubmit = onSubmit
         context.coordinator.onClose = onClose
+        context.coordinator.onTyped = onTyped
     }
 
     /// In the field's own font, so "New task" sits where the typed words will.
@@ -78,6 +82,17 @@ struct AddTaskField: UIViewRepresentable {
     final class Coordinator: NSObject, UITextFieldDelegate {
         var onSubmit: (String) -> Void
         var onClose: (Bool) -> Void
+        var onTyped: ((Bool) -> Void)?
+        private var typed = false
+
+        @objc func changed(_ field: UITextField) { report(field) }
+
+        private func report(_ field: UITextField) {
+            let now = !(field.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            guard now != typed else { return }
+            typed = now
+            onTyped?(now)
+        }
 
         init(onSubmit: @escaping (String) -> Void, onClose: @escaping (Bool) -> Void) {
             self.onSubmit = onSubmit
@@ -91,6 +106,7 @@ struct AddTaskField: UIViewRepresentable {
                 onSubmit(text)
                 textField.text = ""
             }
+            report(textField)
             onClose(!text.isEmpty)
         }
 
@@ -103,6 +119,7 @@ struct AddTaskField: UIViewRepresentable {
                 onSubmit(text)
                 textField.text = ""
             }
+            report(textField)
             return false // keep the keyboard up
         }
     }

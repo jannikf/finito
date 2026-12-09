@@ -310,9 +310,10 @@ extension View {
 }
 
 /// The row's plan-or-repeat button: the repeat mark, red once the task repeats.
-private struct RowScheduleButton: View {
+struct RowScheduleButton: View {
     let repeats: Bool
     let hasReminder: Bool
+    var identifier = "repeatButton"
     let action: () -> Void
     @State private var hovering = false
 
@@ -327,7 +328,7 @@ private struct RowScheduleButton: View {
         .onHover { hovering = $0 }
         .help(hasReminder ? "Plan…" : "Plan or Repeat…")
         .accessibilityLabel(hasReminder ? "Plan…" : "Plan or Repeat…")
-        .accessibilityIdentifier("repeatButton")
+        .accessibilityIdentifier(identifier)
     }
 }
 
@@ -335,10 +336,6 @@ private struct RowScheduleButton: View {
 private struct RowTrashButton: View {
     let action: () -> Void
     @State private var hovering = false
-    /// How wide Focus and the estimate are in the Up Next card's bottom corner: the title
-    /// keeps clear of them.
-    @State private var cornerWidth: CGFloat = 0
-    @AppStorage(Feature.estimates.key) private var estimatesOn = true
 
     var body: some View {
         Button(action: action) {

@@ -27,6 +27,17 @@ extension MacTodayView {
                 }
                 .accessibilityIdentifier("addTaskField")
                 .padding(.leading, 9)
+            // Plan or repeat the task being typed: the icon adds it, then opens its choices.
+            // Its slot is always kept, so the field doesn't narrow as typing starts.
+            ZStack {
+                if !draft.trimmingCharacters(in: .whitespaces).isEmpty {
+                    RowScheduleButton(repeats: false, hasReminder: false, identifier: "draftRepeatButton") {
+                        planDraft()
+                    }
+                }
+            }
+            .frame(width: 29, height: 29)
+            .padding(.trailing, 12)
         }
         .frame(minHeight: 45)
         .transition(.opacity)
@@ -107,6 +118,15 @@ extension MacTodayView {
             }
         }
         return true
+    }
+
+    /// The draft row's Plan/Repeat icon: adds what's typed, then opens its choices on the new
+    /// task's row.
+    func planDraft() {
+        guard commitDraft() else { return }
+        endDraft(animated: false)
+        let id = lastAddedID
+        DispatchQueue.main.async { repeatingID = id }
     }
 
     /// Return: add the task and keep a fresh row for the next one; Return on an empty row ends.
