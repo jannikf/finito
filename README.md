@@ -5,7 +5,7 @@
 <h1 align="center">Finito</h1>
 
 <p align="center">
-  <b>Get through everyday tasks one at a time, on iPhone and Mac.</b><br>
+  <b>Get through everyday tasks one at a time, on iPhone, iPad, Apple Watch and Mac.</b><br>
   Finish a task with a pencilled tick, a soft click, and a little encouragement from Gazza. No account, no tracking: your tasks sync through your own iCloud.
 </p>
 
@@ -20,7 +20,17 @@
 <p align="center">
   <img src="docs/images/iphone.png" height="560" alt="Finito on iPhone: Gazza on the Up Next card, today's list below">
   &nbsp;&nbsp;
+  <img src="docs/images/iphone-completed.png" height="560" alt="Completed on iPhone: today's finished tasks and the week as a chart">
+  &nbsp;&nbsp;
   <img src="docs/images/mac-panel.png" height="560" alt="The Finito side panel on the Mac">
+</p>
+
+<p align="center">
+  <img src="docs/images/iphone-plan.png" height="420" alt="Planning a task: repeat, a later day, an estimate">
+  &nbsp;&nbsp;
+  <img src="docs/images/iphone-focus.png" height="420" alt="The focus timer, with Gazza conducting">
+  &nbsp;&nbsp;
+  <img src="docs/images/iphone-dark.png" height="420" alt="All done, in dark mode">
 </p>
 
 ## Why Finito
@@ -28,17 +38,19 @@
 - **One thing at a time.** The top task is your Up Next. Everything else waits below it.
 - **Finishing feels good.** A task is ticked and struck through, and a small check travels to the completed-work icon with a soft click. Gazza, the operatic Italian magpie, comments on how the day is going from the top of the notebook. Clear the list and he takes a bow.
 - **Always a step away on the Mac.** Rest the pointer on the right edge of the screen and a side panel slides in. Move away and it slides out again.
-- **Every day starts fresh.** Unfinished tasks carry over in order. Completed tasks stay in a dated history, grouped by month, with the most recent days one tap away.
+- **Every day starts fresh.** Unfinished tasks carry over in order. Completed shows today's finished tasks and the week as a chart, every earlier day is kept, and La Stagione looks back on your year.
+- **Plan only as much as you want.** Type "pay rent every month" and Finito understands it. Repeat tasks, and in Settings → Advanced turn on later days, Someday, estimates and a focus timer.
+- **Wherever you are.** Widgets, the Lock Screen, a Live Activity and Apple Watch show Up Next. Siri, Shortcuts, the share sheet and the Action button add tasks. Apple Reminders show on Today, and a list can be shared with people you invite.
 - **Private.** Tasks live on your devices and in your own private iCloud database. There's no server and no analytics.
 
 ## Install
 
-- **iPhone:** coming soon to the App Store as **Finito Daily** (in review).
+- **iPhone:** [**Finito Daily** on the App Store](https://apps.apple.com/app/finito-daily/id6842168048). From 1.4.0 it also runs on iPad and Apple Watch.
 - **Mac:** download **Finito-x.y.z.dmg** from the [latest release](https://github.com/jannikf/finito/releases/latest), open it and drag **Finito** to **Applications**. It's signed with a Developer ID and notarized by Apple, so it opens without warnings. New versions install themselves: Finito checks once a day and asks first. You can also choose **Check for Updates…** in the menu bar menu or in Settings.
 
 ## Using it
 
-**iPhone.** Tap **+** and type a task, then press Return: the row stays open for the next one, and the + turns into **Done** to put the keyboard away. Tap the circle to finish a task, tap the text to edit it, and swipe to remove. Touch and hold a task and drag it to reorder; drop it on the top card to make it Up Next, and the list scrolls if you hold it near the top or bottom. Undo appears after each finished task. Tap the sunset icon next to Settings, or swipe left, to see what you’ve completed today and on previous days; **All days** opens the full history.
+**iPhone.** Tap **+** and type a task, then press Return: the row stays open for the next one, and the + turns into **Done** to put the keyboard away. Tap the circle to finish a task (Settings can make it a hold instead), tap the text to edit it, and swipe to remove. While editing, the icon at the end of the row plans the task: repeat it, give it an estimate, or move it to a later day. Touch and hold a task and drag it to reorder; drop it on the top card to make it Up Next, and the list scrolls if you hold it near the top or bottom. Undo appears after each finished task. Tap the sunset icon next to Settings, or swipe left, to see what you’ve completed today and on previous days; **All days** opens the full history.
 
 **Mac.** A menu-bar app with no Dock icon. Rest the pointer on the right edge of any screen and the panel slides in. It closes when the pointer leaves, when you click elsewhere or when you press Esc. The pin button keeps it open. The panel doesn't take keyboard focus until you click into it, so it never steals your typing.
 
@@ -83,7 +95,7 @@ open Finito.xcodeproj
 
 Run the `Finito` scheme on an iPhone, or `FinitoMac` on My Mac. To run it under your own Apple account, change `DEVELOPMENT_TEAM`, the bundle IDs and the iCloud container in `project.yml` and the entitlements files.
 
-The launch argument `-FinitoDemo` loads sample content that is never saved or synced. Add `-FinitoCrowded`, `-FinitoLong`, `-FinitoEmpty`, `-FinitoCleared`, `-FinitoShowCompleted` or `-FinitoOnboarding` for visual review. Add `-appearance dark` to inspect dark mode. On the Mac, `-FinitoShowPanel` opens the panel on launch.
+The launch argument `-FinitoDemo` loads sample content that is never saved or synced. Add `-FinitoCrowded`, `-FinitoLong`, `-FinitoEmpty`, `-FinitoCleared`, `-FinitoNothingToday`, `-FinitoShowCompleted` or `-FinitoOnboarding` for visual review, and `-gazzaCostume christmas` or `none` to dress Gazza whatever the date. `FinitoUITests/ReleaseScreenshots` takes the README and App Store screenshots. Add `-appearance dark` to inspect dark mode. On the Mac, `-FinitoShowPanel` opens the panel on launch.
 
 The CloudKit schema is created automatically in the Development environment. Before a TestFlight or App Store release, deploy it to Production in the CloudKit Console.
 
