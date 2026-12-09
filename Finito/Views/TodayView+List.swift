@@ -206,9 +206,11 @@ extension TodayView {
             .opacity(isDragged ? 0 : 1)
             .background { if isDragged { DropPlaceholder() } }
             .swapVeiled()
-            .listRowInsets(index == 0
-                           ? EdgeInsets(top: 0, leading: rowInset, bottom: 14, trailing: rowInset)
-                           : EdgeInsets(top: 0, leading: rowInset, bottom: 0, trailing: rowInset))
+            // The room under the Up Next card is part of the row, not its list inset: the list
+            // only changes a row's insets after an animation, so when Up Next went the rows
+            // slid up and then dropped by this much once the next task became the card.
+            .padding(.bottom, index == 0 ? 14 : 0)
+            .listRowInsets(EdgeInsets(top: 0, leading: rowInset, bottom: 0, trailing: rowInset))
             .listRowBackground(taskRowBackground(index: index))
             .listRowSeparator(.hidden)
             .zIndex(1)
