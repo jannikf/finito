@@ -10,23 +10,33 @@ struct PlanPicker: View {
     var allowsSomeday = true
     @AppStorage(Feature.laterDays.key) private var laterDays = true
     @AppStorage(Feature.someday.key) private var someday = true
+    /// The calendar is open under "On a day".
+    @State private var choosingDay = false
 
     /// Whether there's anything to choose beyond Today (Settings → Advanced).
     static var hasChoices: Bool { Feature.laterDays.isOn || Feature.someday.isOn }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            option("Today", chosen: plan == nil) { plan = nil }
+            option("Today", chosen: plan == nil && !choosingDay) { plan = nil; choosingDay = false }
             if laterDays {
-            option("Tomorrow", chosen: plan == tomorrowPlan) { plan = tomorrowPlan }
-            option("On a day", chosen: isPickedDay) { plan = .on(pickedDay, calendar: calendar) } detail: {
-                DatePicker("Day", selection: Binding(get: { pickedDay },
-                                                     set: { plan = .on($0, calendar: calendar) }),
-                           in: tomorrow..., displayedComponents: .date)
-                    .labelsHidden()
-                    .datePickerStyle(.compact)
-                    .tint(Theme.accent)
-                    .accessibilityIdentifier("planDay")
+            option("Tomorrow", chosen: plan == tomorrowPlan) { plan = tomorrowPlan; choosingDay = false }
+            option("On a day", chosen: isPickedDay || choosingDay) {
+                withAnimation(.snappy(duration: 0.2)) { choosingDay.toggle() }
+            } detail: {
+                if isPickedDay {
+                    Text(pickedDay.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
+                        .font(Theme.text(15, .medium))
+                        .foregroundStyle(Theme.faded)
+                }
+            }
+            if choosingDay {
+                SketchCalendar(selection: pickedDay, from: tomorrow, calendar: calendar) { day in
+                    plan = .on(day, calendar: calendar)
+                    withAnimation(.snappy(duration: 0.2)) { choosingDay = false }
+                }
+                .padding(.bottom, 6)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
             }
             if someday && allowsSomeday { option("Someday", chosen: plan == .someday) { plan = .someday } }

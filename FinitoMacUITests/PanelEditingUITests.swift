@@ -34,6 +34,82 @@ final class PanelEditingUITests: XCTestCase {
         app.terminate()
     }
 
+    /// Hovering Up Next shows its bin; the Focus chip in the card's corner must stay clear of it.
+    func testUpNextHoverKeepsFocusClearOfTheBin() throws {
+        let app = launch()
+        let upNext = app.buttons.matching(NSPredicate(format: "value BEGINSWITH 'Up next'")).firstMatch
+        XCTAssertTrue(upNext.waitForExistence(timeout: 10))
+        // Let the panel settle, or the first hover can land before the row tracks the pointer.
+        Thread.sleep(forTimeInterval: 1)
+        app.buttons["addTaskButton"].hover()
+        upNext.hover()
+        let trash = app.buttons["rowTrash"]
+        let focus = app.buttons["focusChip"]
+        XCTAssertTrue(trash.waitForExistence(timeout: 3))
+        XCTAssertTrue(focus.exists)
+        Thread.sleep(forTimeInterval: 0.4)
+        let attachment = XCTAttachment(screenshot: app.dialogs.firstMatch.screenshot())
+        attachment.name = "mac-upnext-hover"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        // The chip's frame includes room for taps above and below it; compare what is drawn.
+        let chip = focus.frame.insetBy(dx: 0, dy: 8)
+        XCTAssertFalse(chip.intersects(trash.frame), "Focus \(chip) overlaps the bin \(trash.frame)")
+        // Focus sits in the card's bottom corner, and plan-or-repeat beside the bin.
+        let schedule = app.buttons["repeatButton"]
+        XCTAssertTrue(schedule.exists)
+        XCTAssertFalse(chip.intersects(schedule.frame))
+        XCTAssertGreaterThan(chip.midY, trash.frame.maxY, "Focus should be below the hover tools")
+        app.terminate()
+    }
+
+    /// The schedule button opens Plan; "On a day" opens the notebook calendar, and picking a
+    /// day there plans the task off Today.
+    func testScheduleButtonPlansADayFromTheCalendar() throws {
+        let app = launch()
+        let task = app.buttons["Do laundry"]
+        XCTAssertTrue(task.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 1)
+        app.buttons["addTaskButton"].hover()
+        task.hover()
+        let schedule = app.buttons["repeatButton"]
+        XCTAssertTrue(schedule.waitForExistence(timeout: 3))
+        schedule.click()
+        let onADay = app.buttons["On a day"]
+        XCTAssertTrue(onADay.waitForExistence(timeout: 3))
+        onADay.click()
+        let calendar = app.descendants(matching: .any)["planDay"]
+        XCTAssertTrue(calendar.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 0.4)
+        let attachment = XCTAttachment(screenshot: app.popovers.firstMatch.screenshot())
+        attachment.name = "mac-plan-calendar"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        // A week out is chosen to start; the next month's arrow, then any open day, plans it.
+        calendar.buttons["Next month"].click()
+        let day = calendar.buttons.matching(NSPredicate(format: "isEnabled == true AND label CONTAINS ' '")).element(boundBy: 10)
+        XCTAssertTrue(day.waitForExistence(timeout: 2))
+        day.click()
+        XCTAssertTrue(app.buttons["Do laundry"].waitForNonExistence(timeout: 3), "the task should leave Today")
+        app.terminate()
+    }
+
+    /// The faint outline round a title being renamed.
+    func testRenameOutlineScreenshot() throws {
+        let app = launch()
+        let task = app.buttons["Book a haircut"]
+        XCTAssertTrue(task.waitForExistence(timeout: 10))
+        task.click()
+        XCTAssertTrue(app.textFields["Task"].waitForExistence(timeout: 2))
+        Thread.sleep(forTimeInterval: 0.4)
+        let attachment = XCTAttachment(screenshot: app.dialogs.firstMatch.screenshot())
+        attachment.name = "mac-rename-outline"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        app.typeKey(.escape, modifierFlags: [])
+        app.terminate()
+    }
+
     func testSingleClickEditsWithCaretAtEndAndClickOutsideSaves() throws {
         let app = launch()
 

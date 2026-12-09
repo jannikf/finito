@@ -42,6 +42,10 @@ struct MacTaskRow: View {
     /// (Return, Backspace), and the field mustn't open on a stale draft.
     @State private var draftLoaded = false
     @State private var hovering = false
+    /// How wide Focus and the estimate are in the Up Next card's bottom corner: the title
+    /// keeps clear of them.
+    @State private var cornerWidth: CGFloat = 0
+    @AppStorage(Feature.estimates.key) private var estimatesOn = true
 
     private var isEditing: Bool { editingID == task.id }
     private var tomorrow: Date { store.calendar.date(byAdding: .day, value: 1, to: store.today) ?? store.today }
@@ -105,25 +109,61 @@ struct MacTaskRow: View {
                 UpNextLabel()
                     .frame(maxWidth: .infinity, alignment: .leading)
                 title
+                    // Clear of Focus in the corner below, editing or not, so the title wraps
+                    // the same either way and a rename never changes the card's height.
+                    .padding(.trailing, max(0, cornerWidth + FocusChip.cornerInset + 6 - 12 - 29))
             }
             .padding(.leading, 9)
             .frame(maxWidth: .infinity, alignment: .leading)
-            trailingControl
+            trailingControl(showsTools: false)
         }
         .padding(.trailing, 12)
         .padding(.top, 14)
         .padding(.bottom, 19)
         .frame(minHeight: 88)
-        .overlay(alignment: .bottomTrailing) {
-            if !isEditing { UpNextEstimate(minutes: task.estimate) }
-        }
-        // In the card's corner, as far from its top as from its right edge.
+        // The hover tools sit in the top corner, Focus and the estimate in the bottom one.
         .overlay(alignment: .topTrailing) {
-            if let onFocus, !lifted, !isEditing {
-                FocusChip(task: task, timer: .shared, action: onFocus)
-                    .padding(.top, FocusChip.cornerInset - FocusChip.tapRoom)
-                    .padding(.trailing, FocusChip.cornerInset)
+            if !lifted, !isEditing, hovering, !isStruck {
+                hoverTools
+                    .padding(.top, FocusChip.cornerInset - 2)
+                    .padding(.trailing, FocusChip.cornerInset - 2)
+                    .transition(.opacity)
             }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if !lifted { bottomCorner }
+        }
+    }
+
+    /// The estimate, then Focus, as far from the card's bottom as from its right edge. Hidden
+    /// rather than removed while editing, so its width (and the title's) stays put.
+    private var bottomCorner: some View {
+        HStack(spacing: 10) {
+            if let minutes = task.estimate, estimatesOn {
+                Text(Estimate.short(minutes))
+                    .font(Theme.text(15, .medium))
+                    .foregroundStyle(Theme.faded)
+                    .fixedSize()
+                    .accessibilityHidden(true)
+            }
+            if let onFocus {
+                FocusChip(task: task, timer: .shared, action: onFocus)
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cornerWidth = $0 }
+        .padding(.bottom, FocusChip.cornerInset - FocusChip.tapRoom)
+        .padding(.trailing, FocusChip.cornerInset)
+        .opacity(isEditing ? 0 : 1)
+        .allowsHitTesting(!isEditing)
+    }
+
+    /// Plan or repeat, and delete: shown while the pointer is over the task.
+    private var hoverTools: some View {
+        HStack(spacing: 2) {
+            RowScheduleButton(repeats: repeats, hasReminder: task.reminder != nil) {
+                repeatingID.wrappedValue = task.id
+            }
+            RowTrashButton(action: onDelete)
         }
     }
 
@@ -134,7 +174,7 @@ struct MacTaskRow: View {
             title
                 .padding(.leading, 9)
                 .padding(.vertical, 10)
-            trailingControl
+            trailingControl(showsTools: true)
                 .padding(.trailing, 6)
         }
         .frame(minHeight: 45)
@@ -159,17 +199,17 @@ struct MacTaskRow: View {
         }
     }
 
-    /// The grip while dragged; otherwise a trash button that shows while the pointer is over
-    /// the row, so a task can go without the right-click menu. The slot is always there, so
-    /// the title never shifts.
-    private var trailingControl: some View {
+    /// The grip while dragged; otherwise plan-or-repeat and delete buttons that show while the
+    /// pointer is over the row, so neither needs the right-click menu. The slot is always
+    /// there, so the title never shifts. Up Next shows them in its top corner instead.
+    private func trailingControl(showsTools: Bool) -> some View {
         Color.clear
-            .frame(width: 29, height: 29)
-            .overlay {
+            .frame(width: showsTools ? 58 : 29, height: 29)
+            .overlay(alignment: .trailing) {
                 if lifted {
                     LiftedGrip()
-                } else if hovering && !isEditing && !isStruck {
-                    RowTrashButton(action: onDelete)
+                } else if showsTools && hovering && !isEditing && !isStruck {
+                    hoverTools
                         .transition(.opacity)
                 }
             }
@@ -269,10 +309,36 @@ extension View {
     func textPointer(_ enabled: Bool) -> some View { modifier(TextPointer(enabled: enabled)) }
 }
 
+/// The row's plan-or-repeat button: the repeat mark, red once the task repeats.
+private struct RowScheduleButton: View {
+    let repeats: Bool
+    let hasReminder: Bool
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            SketchGlyph(kind: .repeats, size: 16, color: repeats || hovering ? Theme.accent : Theme.faded)
+                .frame(width: 29, height: 29)
+                .background(hovering ? Theme.rule.opacity(0.45) : .clear, in: SketchShape(radius: 7))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help(hasReminder ? "Plan…" : "Plan or Repeat…")
+        .accessibilityLabel(hasReminder ? "Plan…" : "Plan or Repeat…")
+        .accessibilityIdentifier("repeatButton")
+    }
+}
+
 /// The row's delete button: a faded bin that turns red under the pointer.
 private struct RowTrashButton: View {
     let action: () -> Void
     @State private var hovering = false
+    /// How wide Focus and the estimate are in the Up Next card's bottom corner: the title
+    /// keeps clear of them.
+    @State private var cornerWidth: CGFloat = 0
+    @AppStorage(Feature.estimates.key) private var estimatesOn = true
 
     var body: some View {
         Button(action: action) {
@@ -287,5 +353,6 @@ private struct RowTrashButton: View {
         .onHover { hovering = $0 }
         .help("Delete")
         .accessibilityLabel("Delete")
+        .accessibilityIdentifier("rowTrash")
     }
 }
