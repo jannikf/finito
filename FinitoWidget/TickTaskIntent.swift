@@ -37,6 +37,10 @@ struct TickTaskIntent: AppIntent {
     /// Files the task in iCloud: its completed record saved, the task record deleted. False if
     /// iCloud couldn't be reached in time; the app sends it later then.
     private static func send(_ tick: WidgetTick) async -> Bool {
+        #if DIRECT_DISTRIBUTION
+        // The Developer ID build's widget has no iCloud of its own: the app sends it.
+        return false
+        #else
         let filed = tick.filed
         let record = CKRecord(recordType: FiledItem.recordType, recordID: RecordMapper.recordID(filed.id))
         filed.fill(record)
@@ -61,5 +65,6 @@ struct TickTaskIntent: AppIntent {
         } catch {
             return false
         }
+        #endif
     }
 }

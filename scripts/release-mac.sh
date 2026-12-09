@@ -71,8 +71,15 @@ ENTITLEMENTS="$WORK/Finito.entitlements"
 cp FinitoMac/FinitoMacDirect.entitlements "$ENTITLEMENTS"
 /usr/libexec/PlistBuddy -c "Add :com.apple.application-identifier string $TEAM.app.finito.Finito.mac" \
     -c "Add :com.apple.developer.team-identifier string $TEAM" "$ENTITLEMENTS"
+# What's inside is signed first, the app last, as its signature covers theirs: the widget with
+# its own entitlements (the App Sandbox and the shared app group).
+for appex in "$APP"/Contents/PlugIns/*.appex; do
+    [ -d "$appex" ] || continue
+    codesign --force --options runtime --timestamp \
+        --entitlements FinitoWidget/FinitoMacWidgetDirect.entitlements --sign "$IDENTITY" "$appex"
+done
 codesign --force --options runtime --timestamp --entitlements "$ENTITLEMENTS" --sign "$IDENTITY" "$APP"
-codesign --verify --strict --verbose=2 "$APP"
+codesign --verify --strict --deep --verbose=2 "$APP"
 lipo -archs "$APP/Contents/MacOS/Finito"
 
 # 2. Disk image with a drag-to-Applications link.
