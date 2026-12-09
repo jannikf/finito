@@ -35,6 +35,8 @@ struct CompletedContent: View {
     /// the page keeps its title in a header.
     var scrollingTitle: String? = nil
     @Environment(FinitoStore.self) private var store
+    /// The empty page's heights: the page, what Gazza and his words take, and the title over them.
+    @State private var emptyRoom = (page: CGSize.zero, content: CGFloat(0), title: CGFloat(0))
 
     private var isEmpty: Bool {
         store.filedToday.isEmpty && store.tasks.isEmpty && store.earlierDays.isEmpty
@@ -99,12 +101,23 @@ struct CompletedContent: View {
         let compact = metrics.compact
         return ScrollView {
             if isEmpty {
+                // Centred on the page as a whole, not just the room under the title, as far as
+                // it fits: on a short page (the Duo opened up) it starts under the title instead,
+                // rather than rising into the header, and the page scrolls.
+                let centred = (emptyRoom.page.height - (compact ? 90 : 160) - emptyRoom.content) / 2
                 CompletedEmptyState(compact: compact)
                     .padding(.horizontal, metrics.inset)
-                    // Centred on the page as a whole, not just the room under the title.
-                    .padding(.bottom, compact ? 90 : 160)
-                    .containerRelativeFrame(.vertical)
-                    .overlay(alignment: .topLeading) { pageTitle.padding(.horizontal, metrics.inset) }
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { emptyRoom.content = $0 }
+                    // On the Duo opened up, on the fold: the page ends at the button column, so
+                    // its middle is short of the spine.
+                    .offset(x: foldX.map { $0 - emptyRoom.page.width / 2 } ?? 0)
+                    .padding(.top, max(centred, emptyRoom.title + 14))
+                    .padding(.bottom, 28)
+                    .frame(maxWidth: .infinity, minHeight: emptyRoom.page.height, alignment: .top)
+                    .overlay(alignment: .topLeading) {
+                        pageTitle.padding(.horizontal, metrics.inset)
+                            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { emptyRoom.title = $0 }
+                    }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     pageTitle
@@ -128,6 +141,7 @@ struct CompletedContent: View {
                 .padding(.bottom, 28)
             }
         }
+        .onGeometryChange(for: CGSize.self, of: { $0.size }) { emptyRoom.page = $0 }
         .scrollIndicators(metrics.scrollIndicators)
     }
 
