@@ -35,7 +35,7 @@ jobs:
           xcodebuild test -scheme FinitoMac -destination 'platform=macOS' \
             -only-testing:FinitoMacTests \
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" > mac.log 2>&1 || status=$?
-          grep -E "error:" mac.log | sort -u | head -30 || true
+          grep -iE -B2 -A12 "error|stack dump|please submit|signal" mac.log | head -150 || true
           tail -40 mac.log
           exit $status
 
@@ -44,6 +44,6 @@ jobs:
           status=0
           xcodebuild build -scheme Finito -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO > ios.log 2>&1 || status=$?
-          grep -E "error:" ios.log | sort -u | head -30 || true
+          grep -iE -B2 -A12 "error|stack dump|please submit|signal" ios.log | head -150 || true
           tail -20 ios.log
           exit $status
