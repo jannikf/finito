@@ -110,7 +110,8 @@ struct CompletedContent: View {
                     pageTitle
                     // Under a scrolling title Gazza perches on the card just as on the open
                     // spread's left page, so opening the Duo keeps the page as it was.
-                    if scrollingTitle != nil && !store.filedToday.isEmpty {
+                    // With nothing finished today he perches all the same, on the week's card.
+                    if scrollingTitle != nil && (!store.filedToday.isEmpty || hasWeek) {
                         perchedOverview()
                     } else {
                         CompletedOverview(count: store.filedToday.count, compact: compact)
@@ -136,9 +137,13 @@ struct CompletedContent: View {
     /// bottom, as he's drawn for. He's the same shut and opened up: the spread's left page
     /// is the shut screen, widened.
     private func perchedOverview() -> some View {
+        let count = store.filedToday.count
+        // Nothing finished yet today: he's still conducting, in a wider picture, kept a little
+        // lower so he's no bigger than with his bouquet.
+        let conducting = count == 0
         let scale: CGFloat = scrollingTitle == nil ? 1 : 1.55
         let words = min(scale, 1.15)
-        let height = 94 * scale
+        let height = (conducting ? 80 : 94) * scale
         // Where he stands: his right edge this far in from the card's, his top this far from
         // under the title (above it, under a scrolling title, rising up beside it).
         let trailing: CGFloat = scrollingTitle == nil ? 56 : 29
@@ -153,22 +158,33 @@ struct CompletedContent: View {
         let lines = 2 * 21 * words * 28 / 26
         let beak = gazzaTop + height * 0.06 - wordsTop
         let reach = 6 + height * 0.703 * 0.2 + 14
-        let from = CGPoint(x: wordsWidth - 6, y: -6)
-        let to = CGPoint(x: wordsWidth + gap + reach * 0.55 - 8,
-                         y: lines * 0.45 + (beak + 6 - lines * 0.45) * 0.55 - 20)
+        // Room between his words and him: more while conducting, where the line has to stop
+        // at the edge of his picture.
+        let spacing: CGFloat = conducting ? 30 : 6
+        // Where the line leaves the words, from their top: just above the end of the first
+        // line, or conducting, past its end and a little lower. (The ends below were tuned
+        // from 6 above the words, hence the 6.)
+        let from = conducting ? CGPoint(x: wordsWidth + 14, y: 20) : CGPoint(x: wordsWidth - 6, y: 0)
+        // Conducting, his raised wing and baton are between his words and his beak, so the
+        // line stops at the picture's edge, short of the baton's tip, a tenth of the way down.
+        let to = conducting
+            ? CGPoint(x: wordsWidth + spacing - 4, y: gazzaTop + 94 * scale - height - wordsTop + height * 0.1)
+            : CGPoint(x: wordsWidth + gap + reach * 0.55 - 8,
+                      y: lines * 0.45 + (beak + 6 - lines * 0.45) * 0.55 - 20)
         return ZStack(alignment: .topLeading) {
-            HStack(alignment: .top, spacing: 6) {
-                GazzaSpeech(text: CompletedGazza.review(store.filedToday.count), size: 21 * words,
+            HStack(alignment: .top, spacing: spacing) {
+                GazzaSpeech(text: CompletedGazza.review(count), size: 21 * words,
                             pointer: SpeechPointer(at: (from.x - gap) / wordsWidth,
-                                                   to: CGSize(width: to.x - from.x, height: to.y - from.y),
-                                                   bow: -3, beside: 0),
+                                                   to: CGSize(width: to.x - from.x, height: to.y + 6 - from.y),
+                                                   bow: -3, beside: from.y / lines),
                             // Flush right, so the line leaves from the words' end.
                             flushRight: true)
                     .frame(width: wordsWidth)
                     .padding(.top, wordsTop)
-                ReferenceGazza(asset: "GazzaBouquet")
+                ReferenceGazza(asset: conducting ? "GazzaConductor" : "GazzaBouquet")
                     .frame(height: height)
-                    .padding(.top, gazzaTop)
+                    // As tall a stage either way, so he stands on the card.
+                    .padding(.top, gazzaTop + 94 * scale - height)
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
             .padding(.trailing, trailing)

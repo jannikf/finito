@@ -99,7 +99,7 @@ struct CompletedEmptyState: View {
     var body: some View {
         VStack(spacing: 0) {
             GazzaSpeech(text: String(localized: "The reviews are not in yet."), size: compact ? 22 : 26,
-                        pointer: SpeechPointer(at: 0.62, to: CGSize(width: 44, height: 34), bow: -8))
+                        pointer: SpeechPointer(at: 0.38, to: CGSize(width: -44, height: 34), bow: 8))
                 .frame(width: compact ? 190 : 220)
                 // The line reaches a little way into the portrait, toward his beak.
                 .padding(.bottom, -14)

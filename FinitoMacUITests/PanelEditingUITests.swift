@@ -34,6 +34,23 @@ final class PanelEditingUITests: XCTestCase {
         app.terminate()
     }
 
+    /// Completed before anything is finished today: Gazza conducts on the week's card, as on
+    /// the iPhone.
+    func testCompletedWithNothingToday() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FinitoDemo", "-FinitoNothingToday", "-FinitoShowPanel", "-panelPinned", "YES"]
+        app.launch()
+        let completed = app.buttons["completedTasksButton"]
+        XCTAssertTrue(completed.waitForExistence(timeout: 10))
+        completed.click()
+        XCTAssertTrue(app.descendants(matching: .any)["weekSummary"].waitForExistence(timeout: 5))
+        let attachment = XCTAttachment(screenshot: app.dialogs.firstMatch.screenshot())
+        attachment.name = "mac-completed-nothing-today"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        app.terminate()
+    }
+
     /// Hovering Up Next shows its bin; the Focus chip in the card's corner must stay clear of it.
     func testUpNextHoverKeepsFocusClearOfTheBin() throws {
         let app = launch()

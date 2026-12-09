@@ -15,7 +15,7 @@ extension FinitoStore {
         if Launch.has(.finale) { titles = [String(localized: "Return library books")] }
         if Launch.has(.cleared) { titles = [] }
         let tasks = titles.enumerated().map { TaskItem(title: $1, createdAt: now, sortKey: Double($0)) }
-        let past: [(Int, [String])] = [
+        var past: [(Int, [String])] = [
             (0, [String(localized: "Water the plants"), String(localized: "Pay electricity bill"), String(localized: "Pick up dry cleaning")]),
             (1, [String(localized: "Renew passport photo"), String(localized: "Email landlord"), String(localized: "Buy birthday card"), String(localized: "Clean the fridge")]),
             (3, [String(localized: "Schedule dentist"), String(localized: "Back up phone")]),
@@ -29,6 +29,7 @@ extension FinitoStore {
             (38, [String(localized: "Defrost freezer"), String(localized: "Fix the shelf")]),
             (44, [String(localized: "File tax papers"), String(localized: "Book flu jab"), String(localized: "Clean the oven")]),
         ]
+        if Launch.has(.nothingToday) { past.removeFirst() }
         let filed = past.reversed().flatMap { daysAgo, titles in
             let day = cal.date(byAdding: .day, value: -daysAgo, to: now)!
             return titles.enumerated().map { i, title in

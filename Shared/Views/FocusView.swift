@@ -73,7 +73,8 @@ struct FocusView: View {
     private func conductor(running: Bool, line: String) -> some View {
         VStack(spacing: 4) {
             GazzaSpeech(text: line, size: compact ? 22 : 26,
-                        pointer: SpeechPointer(at: 0.6, to: CGSize(width: 10, height: 22), bow: 6))
+                        // Down toward his beak, which is left of centre: he faces left.
+                        pointer: SpeechPointer(at: 0.42, to: CGSize(width: -10, height: 22), bow: -6))
                 .frame(maxWidth: 300)
                 .frame(height: compact ? 60 : 72, alignment: .bottom)
                 .accessibilityLabel(Text("Gazza: \(line)"))

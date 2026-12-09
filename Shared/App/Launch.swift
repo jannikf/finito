@@ -12,6 +12,8 @@ enum LaunchFlag: String {
     case long = "-FinitoLong"
     case finale = "-FinitoFinale"
     case cleared = "-FinitoCleared"
+    /// The sample history with nothing finished yet today.
+    case nothingToday = "-FinitoNothingToday"
     /// Leave the sample trash empty.
     case emptyTrash = "-FinitoEmptyTrash"
     /// iPhone and Mac: open on the Completed page.
