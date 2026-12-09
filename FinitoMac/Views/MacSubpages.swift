@@ -10,8 +10,11 @@ struct MacSubpage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SketchNavHeader(title: title, subtitle: subtitle, back: goBack, inset: MacPage.inset, inlineTitle: title == "Settings")
+            SketchNavHeader(title: title, subtitle: subtitle, back: goBack, inset: MacPage.inset, inlineTitle: title == String(localized: "Settings"),
+                            showsTitle: !titleScrolls)
                 .padding(.top, 24)
+                // With the title scrolling, the header ends a fade's height under the back row.
+                .padding(.bottom, titleScrolls ? HeaderFade.underWordmark - 6 : 0)
                 .background {
                     // ⌘[ goes back, like the chevron.
                     Button("Back", action: goBack)
@@ -26,36 +29,49 @@ struct MacSubpage: View {
                 case .completedTasks: CompletedTasksPage()
                 case .allDays: AllDaysPage()
                 case .day(let date): DayPage(date: date)
+                case .season(let year): SeasonContent(year: year, metrics: .mac(inset: MacPage.inset))
                 case .settings: MacSettingsPage()
+                case .advanced: MacAdvancedPage()
+                case .later: MacLaterPage()
+                case .focus: EmptyView()  // PanelRootView shows the timer on its own
                 }
             }
-            .fadesUnderHeader()
+            .fadesUnderHeader(height: titleScrolls ? HeaderFade.underWordmark : HeaderFade.height)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
+
+    /// Completed sets its title in its own content, beside Gazza, as on the iPhone and the Duo.
+    private var titleScrolls: Bool { route == .completedTasks }
 
     private func goBack() {
         switch route {
         case .day: model.route = model.dayFromAllDays ? .allDays : .completedTasks
         case .allDays: model.route = .completedTasks
-        case .completedTasks, .settings: model.route = nil
+        case .season: model.route = .allDays
+        case .advanced: model.route = .settings
+        case .completedTasks, .settings, .later, .focus: model.route = nil
         }
     }
 
     private var title: String {
         switch route {
-        case .completedTasks: "Completed"
-        case .allDays: "All days"
+        case .completedTasks: String(localized: "Completed")
+        case .allDays: String(localized: "All days")
         case .day(let date): date.formatted(.dateTime.weekday(.wide))
-        case .settings: "Settings"
+        case .season: String(localized: "La Stagione")
+        case .settings: String(localized: "Settings")
+        case .advanced: String(localized: "Advanced")
+        case .later: String(localized: "Later")
+        case .focus: String(localized: "Focus")
         }
     }
 
     private var subtitle: String? {
         switch route {
-        case .allDays: nil
-        case .day(let date): store.archiveDay(date).map { "\(date.formatted(.dateTime.day().month(.wide))) · \($0.items.count) completed" }
-        case .completedTasks, .settings: nil
+        case .allDays, .season: nil
+        case .day(let date): store.archiveDay(date)?.subtitle
+        case .completedTasks, .settings, .advanced, .later, .focus: nil
         }
     }
 }
@@ -65,150 +81,53 @@ private enum MacPage {
     static let inset: CGFloat = 28
 }
 
-// MARK: - Completed tasks
+// MARK: - Completed
 
-/// Completed tasks: the day so far on a card, what's finished and what's still open, and
-/// earlier days underneath.
 private struct CompletedTasksPage: View {
-    @Environment(FinitoStore.self) private var store
     @Environment(PanelModel.self) private var model
 
     var body: some View {
-        let items = store.filedToday
-        ScrollView {
-            if items.isEmpty && store.tasks.isEmpty && store.earlierDays.isEmpty {
-                CompletedEmptyState(compact: true)
-                    .padding(.horizontal, MacPage.inset)
-                    .padding(.bottom, 90)
-                    .containerRelativeFrame(.vertical)
-            } else {
-            VStack(alignment: .leading, spacing: 0) {
-                CompletedOverview(count: items.count, compact: true)
-                if !items.isEmpty {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("Finished")
-                            .font(Theme.text(19, .bold))
-                            .foregroundStyle(Theme.ink)
-                            .accessibilityAddTraits(.isHeader)
-                        ArchivedList(items: items.reversed())
-                    }
-                    .padding(14)
-                    .notebookCard(tilted: false)
-                }
-                if !store.tasks.isEmpty {
-                    SketchSectionLabel(title: "Still open · \(store.tasks.count)")
-                        .padding(.top, 24)
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(store.tasks.enumerated()), id: \.element.id) { index, task in
-                            OpenTaskRow(title: task.title, showsRule: index < store.tasks.count - 1)
-                        }
-                    }
-                    .padding(.top, 12)
-                }
-                if !store.earlierDays.isEmpty {
-                    EarlierSection(days: store.earlierDays, today: store.today, calendar: store.calendar, compact: true,
-                                   openDay: { day in
-                                       model.dayFromAllDays = false
-                                       model.route = .day(day.day)
-                                   },
-                                   openAllDays: { model.route = .allDays })
-                        .padding(.top, 30)
-                }
-            }
-            .padding(.horizontal, MacPage.inset)
-            .padding(.bottom, 28)
-            }
-        }
-        .scrollIndicators(.never)
+        CompletedContent(metrics: .mac(inset: MacPage.inset),
+                         onOpenDay: { day in
+                             model.dayFromAllDays = false
+                             model.route = .day(day.day)
+                         },
+                         onOpenAllDays: { model.route = .allDays },
+                         scrollingTitle: String(localized: "Completed"))
     }
 }
 
-/// A task still on today's list: an empty circle and its title, over a pencil rule.
-private struct OpenTaskRow: View {
-    let title: String
-    let showsRule: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 15) {
-                SketchCheck(size: 16)
-                Text(title)
-                    .font(Theme.text(15))
-                    .foregroundStyle(Theme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.leading, 4)
-            .padding(.vertical, 8)
-            .frame(minHeight: 28)
-            SketchRule(opacity: showsRule ? 0.47 : 0)
-                .padding(.leading, 35)
-                .padding(.top, 5)
-        }
-        .frame(minHeight: 40, alignment: .top)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), still open")
-    }
-}
-
-/// Finished tasks, newest first, ruled like the sketch's archive rows.
-private struct ArchivedList: View {
-    let items: [FiledItem]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(items) { item in
-                ArchivedTaskRow(title: item.title, time: item.filedAt)
-                    .padding(.leading, 5)
-                    .padding(.bottom, 2)
-            }
-        }
-    }
-}
-
-// MARK: - All days
-
-/// Every earlier day, grouped by month.
 private struct AllDaysPage: View {
-    @Environment(FinitoStore.self) private var store
     @Environment(PanelModel.self) private var model
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 28) {
-                HistoryList(days: store.earlierDays, calendar: store.calendar, rowHeight: 40) { day in
-                    model.dayFromAllDays = true
-                    model.route = .day(day.day)
-                }
-                ReferenceGazza(asset: "GazzaLounging").frame(height: 110)
-            }
-            .padding(.horizontal, MacPage.inset)
-            .padding(.top, 24)
-            .padding(.bottom, 28)
-        }
-        .scrollIndicators(.never)
+        AllDaysContent(metrics: .mac(inset: MacPage.inset), onOpenDay: { day in
+            model.dayFromAllDays = true
+            model.route = .day(day.day)
+        }, onOpenSeason: { model.route = .season($0) })
     }
 }
-
-// MARK: - Past day
 
 private struct DayPage: View {
     let date: Date
     @Environment(FinitoStore.self) private var store
 
     var body: some View {
+        if let day = store.archiveDay(date) {
+            DayContent(day: day, metrics: .mac(inset: MacPage.inset))
+        }
+    }
+}
+
+// MARK: - Later
+
+private struct MacLaterPage: View {
+    var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if let day = store.archiveDay(date) {
-                    ArchiveSpot(compact: true)
-                    ArchivedList(items: day.items.reversed())
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .notebookCard(tilted: false)
-                        .overGazza()
-                }
-            }
-            .padding(.horizontal, MacPage.inset)
-            .padding(.bottom, 28)
+            LaterList()
+                .padding(.horizontal, MacPage.inset)
+                .padding(.top, 16)
+                .padding(.bottom, 28)
         }
         .scrollIndicators(.never)
     }
@@ -222,26 +141,41 @@ private struct MacSettingsPage: View {
     @AppStorage(SettingsKey.autoUpdate) private var autoUpdate = true
     @AppStorage(SettingsKey.appearance) private var appearance = AppAppearance.system.rawValue
     @AppStorage(SettingsKey.panelSide) private var panelSide = PanelSide.right.rawValue
+    @AppStorage(SettingsKey.quickCaptureShortcut) private var captureShortcut = QuickCaptureShortcut.fallback.rawValue
+    @AppStorage(Feature.sharedList.key) private var sharedListOn = true
     @Environment(PanelModel.self) private var model
+    @Environment(FinitoStore.self) private var store
     @Environment(CloudSync.self) private var sync: CloudSync?
+    @Environment(ReminderBridge.self) private var reminders: ReminderBridge?
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var importResult: TaskImport.Result?
+    @AppStorage(SettingsKey.understandPhrases) private var understandsPhrases = true
 
     var body: some View {
         @Bindable var model = model
 
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                SettingsSection("Panel") {
-                    ChoiceRow(title: "Side", options: PanelSide.allCases.map { ($0.rawValue, $0.title) },
-                              selection: $panelSide)
+                SettingsSection(String(localized: "Panel")) {
+                    HStack(spacing: 12) {
+                        Text("Side")
+                            .font(Theme.text(16, .medium))
+                            .foregroundStyle(Theme.ink)
+                        Spacer(minLength: 8)
+                        PencilChoice(options: PanelSide.allCases.map { .init(value: $0.rawValue, title: Text(verbatim: $0.title)) },
+                                     selection: $panelSide, height: 30, optionWidth: 64)
+                    }
+                    .frame(minHeight: 45)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Side")
                     SettingsRule()
-                    SliderRow(title: "Reveal delay", value: $edgeDelay, range: 0.1...1.5, step: 0.05,
+                    SliderRow(title: String(localized: "Reveal delay"), value: $edgeDelay, range: 0.1...1.5, step: 0.05,
                               detail: edgeDelay.formatted(.number.precision(.fractionLength(2))) + " s")
                         .accessibilityLabel("Reveal delay")
                     SettingsRule()
-                    ToggleRow(title: "Keep panel open", isOn: $model.pinned, height: 41)
+                    ToggleRow(title: String(localized: "Keep panel open"), isOn: $model.pinned, height: 41)
                     SettingsRule()
-                    ToggleRow(title: "Open at login", isOn: $launchAtLogin, height: 45)
+                    ToggleRow(title: String(localized: "Open at login"), isOn: $launchAtLogin, height: 45)
                         .onChange(of: launchAtLogin) { _, on in
                             do {
                                 if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
@@ -251,13 +185,38 @@ private struct MacSettingsPage: View {
                         }
                 }
 
-                SettingsSection("Appearance") {
-                    AppearancePicker(selection: $appearance)
+                SettingsSection(String(localized: "Quick add")) {
+                    HStack(spacing: 12) {
+                        Text("Shortcut")
+                            .font(Theme.text(16, .medium))
+                            .foregroundStyle(Theme.ink)
+                        Spacer(minLength: 8)
+                        PencilChoice(options: QuickCaptureShortcut.allCases.map {
+                                         .init(value: $0.rawValue, title: Text(verbatim: $0.title).accessibilityLabel($0.spokenTitle))
+                                     },
+                                     selection: $captureShortcut, height: 30, optionWidth: 78,
+                                     identifierPrefix: "quickCaptureShortcut")
+                    }
+                    .frame(minHeight: 45)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Quick add shortcut")
+                    Text("Add a task from any app, without opening the panel.")
+                        .font(Theme.text(12.5))
+                        .italic()
+                        .foregroundStyle(Theme.faded)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, 10)
+                }
+
+                SettingsSection(String(localized: "Appearance")) {
+                    PencilChoice.appearance($appearance, height: 32, outline: 0.6)
+                        .padding(.vertical, 10)
+                        .padding(.horizontal, -6)
                         .onChange(of: appearance) { _, _ in AppAppearance.current.apply() }
                 }
 
-                SettingsSection("When all tasks are completed") {
-                    ToggleRow(title: "Sound", isOn: $soundOn, height: 52)
+                SettingsSection(String(localized: "When all tasks are completed")) {
+                    ToggleRow(title: String(localized: "Sound"), isOn: $soundOn, height: 52)
                     if soundOn {
                         FinishSoundPicker(rowHeight: 32)
                             .padding(.horizontal, -6)
@@ -265,14 +224,25 @@ private struct MacSettingsPage: View {
                     }
                 }
 
-                SettingsSection("Sync") {
+                if let reminders {
+                    VStack(alignment: .leading, spacing: 0) {
+                        SettingsSection(String(localized: "Apple Reminders"), bottom: 7) {
+                            RemindersSettingsRows(bridge: reminders, rowHeight: 50, listRowHeight: 36)
+                        }
+                        RemindersFootnote(bridge: reminders, size: 12.5)
+                            .padding(.bottom, 21)
+                    }
+                    .onAppear { reminders.recheckAccess() }
+                }
+
+                SettingsSection(String(localized: "Sync")) {
                     VStack(alignment: .leading, spacing: 11) {
                         HStack(alignment: .firstTextBaseline) {
                             Text("iCloud")
                                 .font(Theme.text(16.5, .medium))
                                 .foregroundStyle(Theme.ink)
                             Spacer(minLength: 12)
-                            Text(sync?.statusText ?? "Off in demo mode")
+                            Text(CloudSync.statusText(of: sync))
                                 .font(Theme.text(13.5))
                                 .foregroundStyle(Theme.faded)
                                 .multilineTextAlignment(.trailing)
@@ -286,17 +256,57 @@ private struct MacSettingsPage: View {
                     .padding(.bottom, 16)
                 }
 
+                if sharedListOn || store.sharedList != nil {
+                    SettingsSection(String(localized: "Shared list")) {
+                        SharedListControls(sync: sync, compact: true)
+                            .padding(.vertical, 10)
+                    }
+                }
+
+                Button { model.route = .advanced } label: {
+                    HStack(spacing: 0) {
+                        Text("Advanced")
+                            .font(Theme.text(16.5, .medium))
+                            .foregroundStyle(Theme.ink)
+                        Spacer(minLength: 8)
+                        SketchGlyph(kind: .right, size: 14)
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(height: 51)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .sketchCard(radius: 13)
+                .padding(.bottom, 12)
+                .accessibilityIdentifier("advancedRow")
+
+                Button(action: chooseFile) {
+                    HStack(spacing: 0) {
+                        Text("Import tasks…")
+                            .font(Theme.text(16.5, .medium))
+                            .foregroundStyle(Theme.ink)
+                        Spacer(minLength: 8)
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(height: 51)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .sketchCard(radius: 13)
+                .padding(.bottom, 21)
+                .accessibilityIdentifier("importRow")
+
                 #if DIRECT_DISTRIBUTION
-                SettingsSection("Updates") {
-                    ToggleRow(title: "Check automatically", isOn: $autoUpdate, height: 53)
+                SettingsSection(String(localized: "Updates")) {
+                    ToggleRow(title: String(localized: "Check automatically"), isOn: $autoUpdate, height: 53)
                     SettingsRule()
                     Button { Updater.shared.check(userInitiated: true) } label: {
                         HStack(spacing: 0) {
-                            Text("Check for Updates…")
+                            Text(String(localized: "Check for Updates…"))
                                 .font(Theme.text(16.5, .medium))
                                 .foregroundStyle(Theme.ink)
                             Spacer(minLength: 8)
-                            Text("Version \(Updater.shared.currentVersion)")
+                            Text(String(localized: "Version \(Updater.shared.currentVersion)"))
                                 .font(Theme.text(13.5))
                                 .foregroundStyle(Theme.faded)
                                 .padding(.trailing, 6)
@@ -321,15 +331,158 @@ private struct MacSettingsPage: View {
             .padding(.bottom, 32)
         }
         .scrollIndicators(.never)
+        .overlay {
+            if let importResult {
+                ZStack {
+                    Color.black.opacity(0.18)
+                        .accessibilityHidden(true)
+                    ImportReview(result: importResult) {
+                        closeImport()
+                    } add: { undated in
+                        store.importTasks(importResult.items, undated: undated)
+                        closeImport()
+                        model.route = nil
+                    }
+                    .padding(.horizontal, 22)
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.18), value: importResult)
+    }
+
+    /// The open panel takes the focus; the Finito panel stays put behind it, and until the
+    /// review is answered.
+    private func chooseFile() {
+        model.choosingFile = true
+        let open = NSOpenPanel()
+        open.allowedContentTypes = TaskImport.fileTypes
+        open.allowsMultipleSelection = false
+        open.canChooseDirectories = false
+        open.message = String(localized: "Choose a Todoist backup, a CSV file or a list of tasks.")
+        open.prompt = String(localized: "Import")
+        NSApp.activate()
+        open.begin { response in
+            MainActor.assumeIsolated {
+                guard response == .OK, let url = open.url else { model.choosingFile = false; return }
+                let data = (try? Data(contentsOf: url)) ?? Data()
+                importResult = TaskImport.read(data, fileName: url.lastPathComponent, understands: understandsPhrases,
+                                               today: store.now(), calendar: store.calendar)
+            }
+        }
+    }
+
+    private func closeImport() {
+        importResult = nil
+        model.choosingFile = false
+    }
+}
+
+// MARK: - Advanced
+
+/// Settings → Advanced: Finito's newer parts, each to turn on or off. Off hides the part;
+/// nothing made with it is lost.
+private struct MacAdvancedPage: View {
+    @AppStorage(Feature.laterDays.key) private var laterDays = false
+    @AppStorage(Feature.someday.key) private var someday = false
+    @AppStorage(Feature.estimates.key) private var estimates = true
+    @AppStorage(Feature.focusTimer.key) private var focusTimer = false
+    @AppStorage(Feature.sharedList.key) private var sharedList = true
+    @AppStorage(Feature.encores.key) private var encores = true
+    @AppStorage(Feature.dayCard.key) private var dayCard = true
+    @AppStorage(Feature.season.key) private var season = true
+    @AppStorage(SettingsKey.dayHours) private var dayHours = Estimate.defaultDayHours
+    @AppStorage(SettingsKey.understandPhrases) private var understandsPhrases = true
+    @AppStorage(SettingsKey.suggestSteps) private var suggestsSteps = false
+    @AppStorage(SettingsKey.suggestUpNext) private var suggestsUpNext = false
+    @AppStorage(SettingsKey.meetingPrep) private var prepsMeetings = false
+    @AppStorage(SettingsKey.seasonalCostumes) private var seasonalCostumes = true
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                note("Turn parts of Finito on or off. Turning one off hides it; nothing you made with it is lost.")
+                    .padding(.bottom, 16)
+
+                SettingsSection(String(localized: "Planning")) {
+                    ToggleRow(title: String(localized: "Later days"), detail: SettingDetail.laterDays, isOn: $laterDays)
+                    SettingsRule()
+                    ToggleRow(title: String(localized: "Someday"), detail: SettingDetail.someday, isOn: $someday)
+                    SettingsRule()
+                    ToggleRow(title: String(localized: "Understand dates as you type"), detail: SettingDetail.phrases,
+                              isOn: $understandsPhrases)
+                    if StepsModel.isAvailable {
+                        SettingsRule()
+                        ToggleRow(title: String(localized: "Suggest steps for big tasks"), detail: SettingDetail.steps,
+                                  isOn: $suggestsSteps)
+                    }
+                    SettingsRule()
+                    ToggleRow(title: String(localized: "Suggest Up Next"), detail: SettingDetail.upNext, isOn: $suggestsUpNext)
+                        .onChange(of: suggestsUpNext) { _, on in
+                            if on { Task { await UpNextCalendar.shared.requestAccess() } }
+                        }
+                    SettingsRule()
+                    ToggleRow(title: String(localized: "Offer prep for meetings"), detail: SettingDetail.meetingPrep,
+                              isOn: $prepsMeetings)
+                        .onChange(of: prepsMeetings) { _, on in
+                            if on { Task { await UpNextCalendar.shared.requestAccess() } }
+                        }
+                }
+
+                SettingsSection(String(localized: "Estimates")) {
+                    ToggleRow(title: String(localized: "Time estimates"), detail: SettingDetail.estimates, isOn: $estimates)
+                    if estimates {
+                        SliderRow(title: String(localized: "A full day"), value: $dayHours, range: 2...12, step: 0.5,
+                                  detail: Estimate.short(Int(dayHours * 60)), top: 8, bottom: 10)
+                    }
+                }
+
+                SettingsSection(String(localized: "Today")) {
+                    ToggleRow(title: String(localized: "Focus timer"), detail: SettingDetail.focusTimer, isOn: $focusTimer)
+                }
+
+                SettingsSection(String(localized: "Gazza")) {
+                    ToggleRow(title: String(localized: "Encores"), detail: SettingDetail.encores, isOn: $encores)
+                    SettingsRule()
+                    ToggleRow(title: String(localized: "Share the finished day"), detail: SettingDetail.dayCard, isOn: $dayCard)
+                    SettingsRule()
+                    ToggleRow(title: String(localized: "La Stagione"), detail: SettingDetail.season, isOn: $season)
+                    // Only once a costume has been drawn.
+                    if GazzaWardrobe.hasAnyCostume {
+                        SettingsRule()
+                        ToggleRow(title: String(localized: "Gazza dresses for the season"), detail: SettingDetail.costumes,
+                                  isOn: $seasonalCostumes)
+                    }
+                }
+
+                SettingsSection(String(localized: "Sharing")) {
+                    ToggleRow(title: String(localized: "Shared list"), detail: SettingDetail.sharedList, isOn: $sharedList)
+                }
+            }
+            .padding(.horizontal, MacPage.inset)
+            .padding(.top, 28)
+            .padding(.bottom, 32)
+        }
+        .scrollIndicators(.never)
+    }
+
+    private func note(_ text: LocalizedStringKey) -> some View {
+        Text(text)
+            .font(Theme.text(12.5))
+            .italic()
+            .foregroundStyle(Theme.faded)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
 /// A bold faded label over a paper card, as in the sketch's settings.
 private struct SettingsSection<Content: View>: View {
     let title: String
+    var bottom: CGFloat = 21
     @ViewBuilder let content: Content
-    init(_ title: String, @ViewBuilder content: () -> Content) {
+    init(_ title: String, bottom: CGFloat = 21, @ViewBuilder content: () -> Content) {
         self.title = title
+        self.bottom = bottom
         self.content = content()
     }
 
@@ -341,7 +494,7 @@ private struct SettingsSection<Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .sketchCard(radius: 13)
         }
-        .padding(.bottom, 21)
+        .padding(.bottom, bottom)
     }
 }
 
@@ -351,18 +504,29 @@ private struct SettingsRule: View {
 
 private struct ToggleRow: View {
     let title: String
+    /// A line under the name on what the setting does (Advanced).
+    var detail: LocalizedStringResource? = nil
     @Binding var isOn: Bool
     var height: CGFloat = 44
 
     var body: some View {
         Toggle(isOn: $isOn) {
-            Text(title)
-                .font(Theme.text(16.5, .medium))
-                .foregroundStyle(Theme.ink)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(Theme.text(16.5, .medium))
+                    .foregroundStyle(Theme.ink)
+                if let detail {
+                    Text(detail)
+                        .font(Theme.text(13))
+                        .foregroundStyle(Theme.faded)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
         .toggleStyle(SketchToggleStyle())
         .padding(.leading, 1)
-        .frame(height: height)
+        .padding(.vertical, detail == nil ? 0 : 10)
+        .frame(minHeight: height)
     }
 }
 
@@ -394,77 +558,5 @@ private struct SliderRow: View {
         }
         .padding(.top, top)
         .padding(.bottom, bottom)
-    }
-}
-
-/// A title with a few pencilled choices beside it, the chosen one highlighted.
-private struct ChoiceRow: View {
-    let title: String
-    let options: [(value: String, title: String)]
-    @Binding var selection: String
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Text(title)
-                .font(Theme.text(16, .medium))
-                .foregroundStyle(Theme.ink)
-            Spacer(minLength: 8)
-            HStack(spacing: 4) {
-                ForEach(options, id: \.value) { option in
-                    let chosen = selection == option.value
-                    Button { selection = option.value } label: {
-                        Text(option.title)
-                            .font(Theme.text(15, chosen ? .semibold : .medium))
-                            .foregroundStyle(chosen ? Theme.ink : Theme.faded)
-                            .frame(width: 64, height: 30)
-                            .background {
-                                if chosen {
-                                    SketchShape(radius: 9).fill(Theme.highlight)
-                                        .overlay { PencilStroke(shape: SketchShape(radius: 9), opacity: 0.6) }
-                                }
-                            }
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(chosen ? .isSelected : [])
-                }
-            }
-        }
-        .frame(minHeight: 45)
-        .animation(.snappy(duration: 0.2), value: selection)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(title)
-    }
-}
-
-/// System, Light or Dark: three pencilled choices, the chosen one highlighted.
-private struct AppearancePicker: View {
-    @Binding var selection: String
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(AppAppearance.allCases) { option in
-                let chosen = selection == option.rawValue
-                Button { selection = option.rawValue } label: {
-                    Text(option.title)
-                        .font(Theme.text(15, chosen ? .semibold : .medium))
-                        .foregroundStyle(chosen ? Theme.ink : Theme.faded)
-                        .frame(maxWidth: .infinity, minHeight: 32)
-                        .background {
-                            if chosen {
-                                SketchShape(radius: 9).fill(Theme.highlight)
-                                    .overlay { PencilStroke(shape: SketchShape(radius: 9), opacity: 0.6) }
-                            }
-                        }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(chosen ? .isSelected : [])
-            }
-        }
-        .padding(.vertical, 10)
-        .padding(.horizontal, -6)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Appearance")
     }
 }

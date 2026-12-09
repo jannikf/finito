@@ -81,4 +81,43 @@ final class TrashTests: XCTestCase {
         RecordMapper.fill(record, with: item)
         XCTAssertEqual(RecordMapper.parse(record), .trashed(item))
     }
+
+    func testTrashKeepsTasksForThirtyDays() {
+        var time = Date(timeIntervalSince1970: 1_000_000)
+        let s = FinitoStore(persistence: nil, now: { time })
+        var sent: [RecordChange] = []
+        s.onLocalChange = { sent += $0 }
+        let old = s.add("Old")!, recent = s.add("Recent")!
+        s.delete(old.id)
+        let oldTrashID = s.trashed[0].id
+        time += 20 * 86_400
+        s.delete(recent.id)
+
+        time += 9 * 86_400
+        sent = []
+        s.refreshDay()
+        XCTAssertEqual(s.trashed.map(\.title), ["Recent", "Old"])
+        XCTAssertTrue(sent.isEmpty)
+
+        time += 2 * 86_400
+        s.refreshDay()
+        XCTAssertEqual(s.trashed.map(\.title), ["Recent"])
+        XCTAssertEqual(sent, [.delete(oldTrashID)])
+    }
+
+    func testEmptyTrashDeletesEverythingForGood() {
+        let s = store()
+        var sent: [RecordChange] = []
+        s.onLocalChange = { sent += $0 }
+        let a = s.add("A")!, b = s.add("B")!
+        s.delete(a.id); s.delete(b.id)
+        let ids = s.trashed.map(\.id)
+        sent = []
+        s.emptyTrash()
+        XCTAssertTrue(s.trashed.isEmpty)
+        XCTAssertEqual(sent, ids.map { .delete($0) })
+        sent = []
+        s.emptyTrash()
+        XCTAssertTrue(sent.isEmpty)
+    }
 }

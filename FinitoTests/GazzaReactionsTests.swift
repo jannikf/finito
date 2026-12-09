@@ -5,6 +5,24 @@ import XCTest
 final class GazzaReactionsTests: XCTestCase {
     private let start = Date(timeIntervalSince1970: 1_000)
 
+    func testATapGivesAnotherLine() {
+        let director = GazzaDirector()
+        let first = director.resting(open: 3, completed: 1)
+        XCTAssertEqual(director.resting(open: 3, completed: 1).line, first.line, "The line holds while nothing changes")
+        director.anotherLine()
+        let second = director.resting(open: 3, completed: 1)
+        XCTAssertNotEqual(second.line, first.line)
+        XCTAssertEqual(second.pose, first.pose)
+    }
+
+    func testATapEndsALiveReaction() {
+        let director = GazzaDirector()
+        director.respond(to: .firstTask, open: 1)
+        XCTAssertNotNil(director.reaction)
+        director.anotherLine()
+        XCTAssertNil(director.reaction)
+    }
+
     func testWorkloadPosesCoverEmptyFinaleAndCrowdedStates() {
         XCTAssertEqual(GazzaReaction.resting(open: 0, completed: 0).pose, .sceptical)
         XCTAssertEqual(GazzaReaction.resting(open: 0, completed: 3).pose, .satisfied)
@@ -56,7 +74,7 @@ final class GazzaReactionsTests: XCTestCase {
             seen.insert(line)
             previous = line
         }
-        XCTAssertEqual(seen.count, GazzaDirector.Event.reordered.lines.count)
+        XCTAssertEqual(seen.count, min(20, GazzaDirector.Event.reordered.lines.count))
     }
 
     func testANewTaskAfterTheCurtainIsAnEncoreNotApplause() {
@@ -71,8 +89,7 @@ final class GazzaReactionsTests: XCTestCase {
         XCTAssertEqual(resting.pose, .excited)
         XCTAssertFalse(GazzaReaction.resting(open: 0, completed: 3).line.isEmpty)
         XCTAssertNotEqual(resting.line, "Magnifico. I'll take the credit.")
-        XCTAssertTrue(["Fine. One encore. ONE.", "An encore, for the fans.", "Back on stage? For you, si.",
-                       "One more bow. Then I leave."].contains(resting.line))
+        XCTAssertTrue(GazzaLines.soloEncore.contains(resting.line))
     }
 
     func testScenesFollowTheWholeSituation() {
@@ -163,8 +180,7 @@ final class GazzaReactionsTests: XCTestCase {
         director.respond(to: .added, open: 1, done: 5, now: start)
         XCTAssertTrue(director.afterCurtain)
         director.settle()
-        XCTAssertTrue(["Fine. One encore. ONE.", "An encore, for the fans.", "Back on stage? For you, si.",
-                       "One more bow. Then I leave."].contains(director.resting(open: 1, completed: 5, now: start).line))
+        XCTAssertTrue(GazzaLines.soloEncore.contains(director.resting(open: 1, completed: 5, now: start).line))
     }
 
     func testOrdinaryMomentsAreMostlyMetWithSilence() {
@@ -194,6 +210,23 @@ final class GazzaReactionsTests: XCTestCase {
         XCTAssertTrue(GazzaDirector.Event.finale.lines.contains(director.reaction!.line))
         director.respond(to: .completed, open: 0, done: 3, now: start.addingTimeInterval(4))
         XCTAssertTrue(GazzaDirector.Event.cleared.lines.contains(director.reaction!.line))
+    }
+
+    /// Each scene's lines come round like a deck: none twice until all have been heard,
+    /// and a relaunch picks up where the deck left off.
+    func testLinesAreDealtLikeADeckAndRememberedAcrossLaunches() {
+        let suite = "GazzaMemoryTests"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let lines = GazzaLines.completed
+        var heard: [String] = []
+        for _ in 0..<(lines.count / 2) { heard.append(GazzaMemory(defaults: defaults).pick(from: lines, in: "test")) }
+        let memory = GazzaMemory(defaults: defaults)
+        while heard.count < lines.count { heard.append(memory.pick(from: lines, in: "test")) }
+        XCTAssertEqual(Set(heard), Set(lines))
+        // A new round, but not opening with the line that ended the last.
+        XCTAssertNotEqual(memory.pick(from: lines, in: "test"), heard.last)
     }
 
     func testEveryRefinedSceneHasLines() {

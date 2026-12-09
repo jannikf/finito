@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Opens invitations to a shared list (Settings → Shared list). -->
+	<key>CKSharingSupported</key>
+	<true/>
+	<!-- Send to Things shows only where Things is installed. -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>things</string>
+	</array>
+</dict>
+</plist>

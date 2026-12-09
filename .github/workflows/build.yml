@@ -2,9 +2,9 @@ name: Build
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, dev]
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 concurrency:
@@ -20,6 +20,10 @@ jobs:
 
       - name: Toolchain
         run: |
+          # The newest Xcode on the runner: Finito uses the 2026 SDKs (iOS 27, macOS 27).
+          ls -d /Applications/Xcode*.app
+          newest="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$newest"
           xcodebuild -version
           brew install xcodegen
           xcodegen generate
@@ -27,13 +31,19 @@ jobs:
       # No signing identity on the runner, so build without signing. That's fine for a build check.
       - name: Build and test the Mac app
         run: |
+          status=0
           xcodebuild test -scheme FinitoMac -destination 'platform=macOS' \
             -only-testing:FinitoMacTests \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" | tail -40
-          exit ${PIPESTATUS[0]}
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" > mac.log 2>&1 || status=$?
+          grep -iE -B2 -A12 "error|stack dump|please submit|signal" mac.log | head -150 || true
+          tail -40 mac.log
+          exit $status
 
       - name: Build the iPhone app
         run: |
+          status=0
           xcodebuild build -scheme Finito -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO | tail -20
-          exit ${PIPESTATUS[0]}
+            CODE_SIGNING_ALLOWED=NO > ios.log 2>&1 || status=$?
+          grep -iE -B2 -A12 "error|stack dump|please submit|signal" ios.log | head -150 || true
+          tail -20 ios.log
+          exit $status

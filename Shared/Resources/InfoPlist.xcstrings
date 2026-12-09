@@ -1,0 +1,52 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSCalendarsFullAccessUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finito ser på denne enhed, hvornår din næste begivenhed starter, for at foreslå en opgave, der kan nås inden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finito looks at when your next event starts, on this device, to suggest a task that fits before it."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finito controlla, su questo dispositivo, quando inizia il tuo prossimo evento per suggerirti un’attività che ci stia prima."
+          }
+        }
+      }
+    },
+    "NSRemindersFullAccessUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finito viser påmindelserne fra de lister, du vælger, i I dag og fuldfører en påmindelse, når du krydser den af."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finito shows the reminders from the lists you pick on Today, and completes a reminder when you tick it off."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finito mostra in Oggi i promemoria degli elenchi che scegli e completa un promemoria quando lo spunti."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

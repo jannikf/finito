@@ -5,6 +5,11 @@ import SwiftUI
 struct FinishSoundPicker: View {
     @AppStorage(SettingsKey.finishSound) private var selection = FinishSound.standard.rawValue
     var rowHeight: CGFloat = 37
+    @Environment(\.dynamicTypeSize) private var textSize
+    /// Four across, fewer at the accessibility text sizes so the names stay whole.
+    private var columns: Int {
+        textSize >= .accessibility3 ? 1 : textSize.isAccessibilitySize ? 2 : 4
+    }
     /// A choice saved before its sound was removed shows as the one that now plays.
     private var current: FinishSound { FinishSound(rawValue: selection) ?? .standard }
 
@@ -16,7 +21,7 @@ struct FinishSoundPicker: View {
     }
 
     private func grid(_ sounds: [FinishSound]) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 4) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 4) {
             ForEach(sounds) { sound in
                 let chosen = sound == current
                 Button {
