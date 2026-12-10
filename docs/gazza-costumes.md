@@ -42,6 +42,10 @@ Christmas: the three Up Next poses (`GazzaReveal…`), `GazzaEmptyTrousers`, `Ga
 fitted onto its usual picture's canvas, scaled so Gazza stands as tall and with his feet on
 the same line, so the card's overlap and the speech line still meet him.
 
+New Year: the same nine, in an ivory dinner jacket and bow tie, with a champagne coupe for
+Encore and the seated `GazzaBouquet`. Masters are in `Brand/Finito/gazza-new-year`; the
+seated ones are the `-left` versions, facing in from the right of the page. Fitted the same way.
+
 ## Trying one out
 
 Launch with `-gazzaCostume christmas` (or any suffix above) to dress him whatever the date,
