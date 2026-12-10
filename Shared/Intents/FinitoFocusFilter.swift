@@ -44,9 +44,9 @@ struct ReminderListQuery: EntityQuery {
 
 struct FinitoFocusFilter: SetFocusFilterIntent {
     static let title: LocalizedStringResource = "Set Finito Filter"
-    static let description = IntentDescription("Choose which Apple Reminders show on Today during this Focus.")
+    static let description = IntentDescription("Choose which reminders show on Today during this Focus.")
 
-    @Parameter(title: "Show Apple Reminders", default: true)
+    @Parameter(title: "Show Reminders", default: true)
     var showsReminders: Bool
 
     /// Empty: the lists picked in Finito's Settings.
@@ -69,7 +69,7 @@ struct FinitoFocusFilter: SetFocusFilterIntent {
     }
 
     var displayRepresentation: DisplayRepresentation {
-        guard showsReminders else { return DisplayRepresentation(title: "No Apple Reminders") }
+        guard showsReminders else { return DisplayRepresentation(title: "No Reminders") }
         guard let lists, !lists.isEmpty else { return DisplayRepresentation(title: "All of Finito") }
         let names = lists.map(\.name).formatted(.list(type: .and))
         return DisplayRepresentation(title: "Reminders from \(names)")
