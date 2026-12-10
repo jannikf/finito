@@ -2704,18 +2704,18 @@
         }
       }
     },
-    "Choose which Apple Reminders show on Today during this Focus." : {
+    "Choose which reminders show on Today during this Focus." : {
       "localizations" : {
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vælg, hvilke Apple Påmindelser der vises i I dag under dette fokus."
+            "value" : "Vælg, hvilke påmindelser der vises i I dag under dette fokus."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scegli quali Promemoria di Apple mostrare in Oggi durante questa modalità Full immersion."
+            "value" : "Scegli quali promemoria mostrare in Oggi durante questa modalità Full immersion."
           }
         }
       }
@@ -5908,18 +5908,18 @@
         }
       }
     },
-    "No Apple Reminders" : {
+    "No Reminders" : {
       "localizations" : {
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ingen Apple Påmindelser"
+            "value" : "Ingen påmindelser"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nessun promemoria di Apple"
+            "value" : "Nessun promemoria"
           }
         }
       }
@@ -7716,22 +7716,6 @@
         }
       }
     },
-    "Show Apple Reminders" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vis Apple Påmindelser"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra Promemoria di Apple"
-          }
-        }
-      }
-    },
     "Show Finito" : {
       "localizations" : {
         "da" : {
@@ -7744,6 +7728,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostra Finito"
+          }
+        }
+      }
+    },
+    "Show Reminders" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis påmindelser"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra promemoria"
           }
         }
       }
