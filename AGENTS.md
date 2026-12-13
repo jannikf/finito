@@ -12,5 +12,6 @@ versions, milestones or CloudKit. In short:
 - Anything new saved to CloudKit (record type, field, share) goes into
   `FinitoMacTests/CloudSchemaSeed.swift`, and the schema is seeded and deployed to Production
   before the build goes out.
-- `main` and `dev` take pull requests only: `release/x.y.z → dev → main`.
+- `main` and `dev` take pull requests only: `release/x.y.z → dev → main`. Merging into `main`
+  doesn't finish a version; only an App Store submission or a closed milestone does.
 - The Xcode project is generated: run `xcodegen generate` after adding or removing files.
