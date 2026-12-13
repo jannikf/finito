@@ -1,10 +1,14 @@
 name: Build
 
+# The Mac and iPhone apps build side by side on two runners; `build` reports the result of both,
+# under the name the branch ruleset for main and dev requires.
+
 on:
   pull_request:
     branches: [main, dev]
+  # Code reaching main has just passed on its pull request, so only dev builds on push.
   push:
-    branches: [main, dev]
+    branches: [dev]
   workflow_dispatch:
 
 concurrency:
@@ -12,7 +16,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  mac:
+    name: Mac app
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -21,7 +26,6 @@ jobs:
       - name: Toolchain
         run: |
           # The newest Xcode on the runner: Finito uses the 2026 SDKs (iOS 27, macOS 27).
-          ls -d /Applications/Xcode*.app
           newest="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
           sudo xcode-select -s "$newest"
           xcodebuild -version
@@ -39,11 +43,41 @@ jobs:
           tail -40 mac.log
           exit $status
 
+  ios:
+    name: iPhone app
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Toolchain
+        run: |
+          newest="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen generate
+
+      # One simulator architecture: the generic destination would also build every target for
+      # x86_64, which a compile check doesn't need.
       - name: Build the iPhone app
         run: |
           status=0
           xcodebuild build -scheme Finito -destination 'generic/platform=iOS Simulator' \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
             CODE_SIGNING_ALLOWED=NO > ios.log 2>&1 || status=$?
           grep -iE -B2 -A12 "error|stack dump|please submit|signal" ios.log | head -150 || true
           tail -20 ios.log
           exit $status
+
+  build:
+    # Always runs, so a failed or cancelled app build fails this check rather than skipping it
+    # (a skipped required check would count as passed).
+    if: always()
+    needs: [mac, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Both apps built
+        run: |
+          echo "Mac: ${{ needs.mac.result }}, iPhone: ${{ needs.ios.result }}"
+          [ "${{ needs.mac.result }}" = success ] && [ "${{ needs.ios.result }}" = success ]
