@@ -106,6 +106,10 @@ struct TodayView: View {
     @State var dragScroll: CGFloat = 0
     /// Across, too: opened up, a carried task can cross the fold.
     @State var dragStartX: CGFloat = 0
+    /// Whether the held task has moved yet: until it does, its menu stays open.
+    @State var dragMoved = false
+    /// The held task's menu, open from the hold until a choice, a tap elsewhere or a drag.
+    @State var heldMenu: HeldMenu?
     @State var dragPointX: CGFloat = 0
     /// The left page, opened up: a task let go over it is finished.
     @State var donePageBox = FrameBox()
@@ -216,6 +220,7 @@ struct TodayView: View {
         .gazzaSettles(finisher.gazza)
         .overlay { FlightLayer(finisher: finisher, store: store).ignoresSafeArea() }
         .overlay { carriedFinishedSlip }
+        .overlay { heldMenuOverlay }
         // Over the book's own layers (grain, spine, curl), which would otherwise catch it: a
         // finished task dragged across from the left page comes back; text dropped from
         // another app (iPad, side by side) becomes a task. Only on Today's side of the fold.

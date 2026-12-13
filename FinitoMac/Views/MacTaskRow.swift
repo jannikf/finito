@@ -309,7 +309,7 @@ extension View {
     func textPointer(_ enabled: Bool) -> some View { modifier(TextPointer(enabled: enabled)) }
 }
 
-/// The row's plan-or-repeat button: the repeat mark, red once the task repeats.
+/// The row's plan-or-repeat button: a little calendar, red once the task repeats.
 struct RowScheduleButton: View {
     let repeats: Bool
     let hasReminder: Bool
@@ -319,7 +319,7 @@ struct RowScheduleButton: View {
 
     var body: some View {
         Button(action: action) {
-            SketchGlyph(kind: .repeats, size: 16, color: repeats || hovering ? Theme.accent : Theme.faded)
+            SketchGlyph(kind: .plan, size: 16, color: repeats || hovering ? Theme.accent : Theme.faded)
                 .frame(width: 29, height: 29)
                 .background(hovering ? Theme.rule.opacity(0.45) : .clear, in: SketchShape(radius: 7))
                 .contentShape(Rectangle())
