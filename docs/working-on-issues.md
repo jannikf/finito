@@ -3,6 +3,20 @@
 How a piece of work gets from a GitHub issue into a release, and the checks that keep it out of
 a version that has already shipped.
 
+## Who decides what
+
+The agent working on Finito runs the whole code flow on its own, without asking: commits,
+pushes, pull requests, merging them once `build` passes, `release/x.y.z → dev → main`, closing
+issues and keeping milestones right.
+
+Jannik decides two things, and only those:
+
+- **A Mac release:** publishing a new version of the Mac app on GitHub.
+- **An App Store submission:** sending a version to App Store review (or a build to TestFlight).
+  Submitting locks that version; see below.
+
+New UI still goes to Jannik to try on a device before it's merged.
+
 ## The one rule
 
 **A version that has gone to App Store review is finished.** From then on nothing is added to its
