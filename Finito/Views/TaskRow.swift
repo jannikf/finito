@@ -163,7 +163,7 @@ struct TaskRow: View {
         return (onRemove.map { [RowAction(name: String(localized: "Delete task"), perform: $0)] } ?? []) + moves
     }
 
-    /// The rename field, and after it the repeat icon.
+    /// The rename field, and after it the plan icon.
     /// The row must keep the title's height while editing: the icon's slot is only as tall as
     /// a hairline, and its 40pt tap area hangs over it without taking part in the layout.
     private var editorRow: some View {
@@ -175,13 +175,13 @@ struct TaskRow: View {
                 .overlay {
                     if let onRepeat, isEditing {
                         Button(action: onRepeat) {
-                            SketchGlyph(kind: .repeats, size: isFirst ? 22 : 19, color: repeats ? Theme.accent : Theme.ink)
+                            SketchGlyph(kind: .plan, size: isFirst ? 22 : 19, color: repeats ? Theme.accent : Theme.ink)
                                 .frame(width: 40, height: 40)
                                 .contentShape(Rectangle())
                                 .offset(x: 3)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(repeats ? "Change how it repeats" : "Repeat")
+                        .accessibilityLabel("Plan or Repeat")
                         .accessibilityIdentifier("repeatButton")
                     }
                 }
