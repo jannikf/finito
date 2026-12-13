@@ -125,4 +125,52 @@ final class SyncTests: XCTestCase {
         XCTAssertTrue(s.syncedItem(trashID) is TrashedItem)
         XCTAssertNil(s.syncedItem(UUID()))
     }
+
+    // MARK: Development vs Production on one device (#60)
+
+    private func stateFolder() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        return url
+    }
+
+    func testFreshDeviceUploadsItsTasks() throws {
+        let folder = try stateFolder()
+        for env in [CloudEnvironment.development, .production] {
+            let state = folder.appendingPathComponent(env.stateFileName)
+            XCTAssertFalse(CloudSync.syncedWithOtherEnvironment(stateURL: state, current: env))
+        }
+    }
+
+    func testReleaseBuildAfterXcodeBuildDropsTestTasks() throws {
+        let folder = try stateFolder()
+        try Data().write(to: folder.appendingPathComponent(CloudEnvironment.development.stateFileName))
+        let production = folder.appendingPathComponent(CloudEnvironment.production.stateFileName)
+        XCTAssertTrue(CloudSync.syncedWithOtherEnvironment(stateURL: production, current: .production))
+    }
+
+    func testXcodeBuildAfterReleaseBuildLeavesRealTasksInProduction() throws {
+        let folder = try stateFolder()
+        try Data().write(to: folder.appendingPathComponent(CloudEnvironment.production.stateFileName))
+        let development = folder.appendingPathComponent(CloudEnvironment.development.stateFileName)
+        XCTAssertTrue(CloudSync.syncedWithOtherEnvironment(stateURL: development, current: .development))
+    }
+
+    func testOwnStateFileIsNotTheOtherEnvironment() throws {
+        let folder = try stateFolder()
+        let production = folder.appendingPathComponent(CloudEnvironment.production.stateFileName)
+        try Data().write(to: production)
+        XCTAssertFalse(CloudSync.syncedWithOtherEnvironment(stateURL: production, current: .production))
+    }
+
+    func testDroppingLocalTasksDoesNotDeleteThemFromICloud() {
+        let s = store()
+        ["A", "B"].forEach { s.add($0) }
+        var log: [RecordChange] = []
+        s.onLocalChange = { log += $0 }
+        s.applyRemote(saved: [], deleted: s.allRecordIDs)
+        XCTAssertTrue(s.tasks.isEmpty)
+        XCTAssertEqual(log, [], "dropping local copies must not send deletes to iCloud")
+    }
 }
