@@ -46,6 +46,10 @@ jobs:
           if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
             echo "::error::Tag v$VERSION already exists"; exit 1
           fi
+          # The release page is what Mac users read: notes are written by hand, never generated.
+          [ -s "docs/release-notes/mac-$VERSION.md" ] || {
+            echo "::error::Write docs/release-notes/mac-$VERSION.md first (what changed, for people using Finito)"; exit 1
+          }
 
       - name: Toolchain
         run: |
@@ -91,7 +95,7 @@ jobs:
           gh release create "v$VERSION" dist/Finito-$VERSION.dmg dist/Finito-$VERSION.zip dist/SHA256SUMS.txt \
             --target "$GITHUB_SHA" \
             --title "Finito for Mac $VERSION" \
-            --generate-notes \
+            --notes-file "docs/release-notes/mac-$VERSION.md" \
             ${{ inputs.prerelease && '--prerelease' || '' }}
 
       - name: Clean up
