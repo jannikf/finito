@@ -280,7 +280,7 @@ extension TodayView {
                 if withAnimation(.snappy, { store.moveToTop(task.id) }) { finisher.react(.reordered, in: store) }
                 Announce.say(String(localized: "\(task.title) is up next"))
             },
-            moves: voiceMoves(for: task, at: index)
+            moves: voiceMoves(for: task, at: index) + planVoiceActions(for: task)
         )
     }
 

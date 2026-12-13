@@ -9,12 +9,30 @@ extension TodayView {
     /// The tasks in the order shown: during a drag, the dragged task sits at its drop position.
     var displayedTasks: [TaskItem] { TodayOrder.displayed(store.tasks, during: drag) }
 
-    /// Hold a task, then drag it. A quick swipe still scrolls the list or turns the page.
+    /// Hold a task and it lifts with its menu open (`heldMenuOverlay`). Let go and the menu
+    /// stays; move the finger and the menu goes and the task follows it to a new place. A quick
+    /// swipe still scrolls the list or turns the page.
     func reorderPress(_ phase: TaskReorderPress.Phase, _ carry: TaskReorderPress.Carry) {
         switch phase {
-        case .began: liftTask(at: carry.point, scroll: carry.scroll)
-        case .moved: trackDrag(carry)
-        case .ended: finishDrag()
+        case .began:
+            heldMenu = nil
+            liftTask(at: carry.point, scroll: carry.scroll)
+            dragMoved = false
+            if let drag {
+                withAnimation(.snappy(duration: 0.18)) { heldMenu = HeldMenu(id: drag.id, holding: true) }
+            }
+        case .moved:
+            if !dragMoved {
+                // The list scrolling by itself near an edge reports the same point: not a move.
+                guard hypot(carry.point.x - dragStartX, carry.point.y - dragStartY) > Self.holdMenuSlop else { return }
+                dragMoved = true
+                closeHeldMenu()
+            }
+            trackDrag(carry)
+        case .ended:
+            let keepsMenu = !dragMoved && heldMenu != nil
+            finishDrag()
+            if keepsMenu { heldMenu?.holding = false } else { heldMenu = nil }
         }
     }
 

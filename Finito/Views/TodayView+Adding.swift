@@ -63,7 +63,7 @@ extension TodayView {
                         // Ending the typing adds what's typed; the sheet opens for it there.
                         endTyping()
                     } label: {
-                        SketchGlyph(kind: .repeats, size: card ? 22 : 19, color: Theme.ink)
+                        SketchGlyph(kind: .plan, size: card ? 22 : 19, color: Theme.ink)
                             .frame(width: 40, height: 40)
                             .contentShape(Rectangle())
                             .offset(x: 3)

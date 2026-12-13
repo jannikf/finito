@@ -97,7 +97,7 @@ Run the `Finito` scheme on an iPhone, or `FinitoMac` on My Mac. To run it under 
 
 The launch argument `-FinitoDemo` loads sample content that is never saved or synced. Add `-FinitoCrowded`, `-FinitoLong`, `-FinitoEmpty`, `-FinitoCleared`, `-FinitoNothingToday`, `-FinitoShowCompleted` or `-FinitoOnboarding` for visual review, and `-gazzaCostume christmas` or `none` to dress Gazza whatever the date. `FinitoUITests/ReleaseScreenshots` takes the README and App Store screenshots. Add `-appearance dark` to inspect dark mode. On the Mac, `-FinitoShowPanel` opens the panel on launch.
 
-The CloudKit schema is created automatically in the Development environment. Before a TestFlight or App Store release, deploy it to Production in the CloudKit Console.
+The CloudKit schema is created in the Development environment by `FinitoMacTests/CloudSchemaSeed`. Before a TestFlight or App Store release, run it and deploy the schema to Production in the CloudKit Console. How issues, versions and releases are handled is in [docs/working-on-issues.md](docs/working-on-issues.md).
 
 ## Releasing the Mac app
 

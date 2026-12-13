@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The hand-drawn icons of the sketches, drawn in a unit square.
 enum SketchGlyphKind {
-    case plus, close, back, right, check, settings, pin, pinFilled, grip, sunset, repeats, home, bell
+    case plus, close, back, right, check, settings, pin, pinFilled, grip, sunset, repeats, home, bell, plan
 }
 
 struct SketchGlyph: View {
@@ -74,6 +74,17 @@ struct SketchGlyph: View {
                 ctx.stroke(dome, with: .color(color), style: StrokeStyle(lineWidth: weight, lineCap: .round))
                 line([(0.13, 0.72), (0.87, 0.71)], weight)
                 dot(0.5, 0.85, 0.075)
+            case .plan:
+                // A little calendar page on two rings, a few days pencilled in: plan this task.
+                let weight: CGFloat = size < 16 ? 1.25 : 1.5
+                line([(0.15, 0.25), (0.86, 0.24), (0.85, 0.87), (0.14, 0.86), (0.15, 0.25)], weight)
+                line([(0.15, 0.42), (0.85, 0.41)], weight * 0.8)
+                line([(0.34, 0.12), (0.34, 0.31)], weight)
+                line([(0.66, 0.11), (0.66, 0.30)], weight)
+                let r: CGFloat = size < 16 ? 0.055 : 0.048
+                for (x, y) in [(0.33, 0.58), (0.5, 0.58), (0.67, 0.58), (0.33, 0.73), (0.5, 0.73)] as [(CGFloat, CGFloat)] {
+                    dot(x, y, r)
+                }
             case .grip:
                 for y in [0.28, 0.5, 0.72] as [CGFloat] { dot(0.38, y); dot(0.63, y) }
             case .repeats:

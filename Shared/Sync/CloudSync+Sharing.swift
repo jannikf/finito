@@ -52,9 +52,9 @@ extension CloudSync {
         let zoneID = RecordMapper.zone(.ownShared)
         let database = container.privateCloudDatabase
         _ = try await database.modifyRecordZones(saving: [CKRecordZone(zoneID: zoneID)], deleting: [])
-        store.joinSharedList(.ownShared)
         let id = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zoneID)
         if let existing = try? await database.record(for: id) as? CKShare {
+            store.joinSharedList(.ownShared)
             share = existing
             return existing
         }
@@ -62,9 +62,20 @@ extension CloudSync {
         share[CKShare.SystemFieldKey.title] = String(localized: "Finito shared list") as NSString
         share.publicPermission = .none
         let (saved, _) = try await database.modifyRecords(saving: [share], deleting: [])
-        guard case .success(let record)? = saved[id], let made = record as? CKShare else {
+        let made: CKShare
+        switch saved[id] {
+        case .success(let record as CKShare)?:
+            made = record
+        case .failure(let error)?:
+            // Often "can't create type cloudkit.share in Production": deploy the schema (see CloudSchemaSeed).
+            log.error("Couldn't save the share: \(error.localizedDescription)")
+            throw error
+        default:
+            log.error("Couldn't save the share: no record came back")
             throw CKError(.internalError)
         }
+        // Only now is there a list to put tasks on: a failed share leaves Settings as it was.
+        store.joinSharedList(.ownShared)
         self.share = made
         return made
     }
