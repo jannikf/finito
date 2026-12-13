@@ -6,8 +6,9 @@ import XCTest
 /// and a field the app has never written can't be deployed; without it in Production, the App
 /// Store and released Mac apps can't save it.
 ///
-/// Saves one record of each type, with every field set, into a zone of its own in the signed-in
-/// account's private Development database, then deletes the zone (the schema keeps the fields).
+/// Saves one record of each type, with every field set, and a zone-wide share (for shared lists)
+/// into a zone of its own in the signed-in account's private Development database, then deletes
+/// the zone (the schema keeps the types and fields).
 /// Only runs when asked:
 ///
 ///     TEST_RUNNER_FINITO_SEED_SCHEMA=1 xcodebuild test -scheme FinitoMac \
@@ -43,6 +44,14 @@ final class CloudSchemaSeed: XCTestCase {
         let (saved, _) = try await database.modifyRecords(saving: records, deleting: [])
         for (id, result) in saved {
             if case .failure(let error) = result { XCTFail("\(id.recordName): \(error)") }
+        }
+        // A shared list is a zone-wide share: saving one teaches the schema `cloudkit.share`,
+        // without which Production can't make the share link ("Couldn't Add People").
+        let share = CKShare(recordZoneID: zone.zoneID)
+        share[CKShare.SystemFieldKey.title] = text
+        let (sharedSaved, _) = try await database.modifyRecords(saving: [share], deleting: [])
+        for (id, result) in sharedSaved {
+            if case .failure(let error) = result { XCTFail("share \(id.recordName): \(error)") }
         }
         _ = try await database.deleteRecordZone(withID: zone.zoneID)
     }
