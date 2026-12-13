@@ -8,14 +8,17 @@ a version that has already shipped.
 **A version that has gone to App Store review is finished.** From then on nothing is added to its
 branch, its milestone or its version number. New work, however small, goes into the next version.
 
-A version is finished once any of these is true:
+A version is finished once either of these is true:
 
 - a build of it has been submitted for App Store review (or released),
-- its `dev → main` pull request has been merged,
 - its GitHub milestone is closed.
 
-TestFlight betas don't finish a version: a beta is an early look, and more can still go in. Only
-the App Store submission does.
+Two things that *don't* finish a version:
+
+- **TestFlight betas.** A beta is an early look, and more can still go in.
+- **Merging into `main`.** Work goes `dev → main` whenever it's ready, often several times while
+  a version is still open (1.4.0 did, with #43, #46 and #48). `main` is the latest finished work,
+  not the latest release.
 
 ## Before starting any work
 
@@ -72,8 +75,9 @@ put new work.
 4. Move the old milestone's still-open issues to the new one.
 
 Version numbers: a new feature means the next minor version (1.5.0 after 1.4.0). A fix for the
-version in the App Store, with nothing else in it, is a patch version (1.4.1), branched from
-`main`.
+version in the App Store, with nothing else in it, is a patch version (1.4.1), branched from the
+commit the shipped build was made from (its "Raise the build number" commit), not from `main`,
+which may already hold the next version's work.
 
 ## Releasing a version
 
