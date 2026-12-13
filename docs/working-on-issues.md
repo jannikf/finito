@@ -101,7 +101,10 @@ which may already hold the next version's work.
    can't save a type or field that Production doesn't have.
 3. Pull request `release/x.y.z → dev`, then `dev → main` (both are protected: pull request and a
    passing `build` check, no direct pushes).
-4. Upload the build, submit it, then start the next version straight away.
+4. **Mac release notes:** write `docs/release-notes/mac-x.y.z.md` for people using Finito, in the
+   style of the earlier ones: one line per change they'll notice, no pull requests or CI and
+   guide changes. The release workflow refuses to run without it and puts it on the release page.
+5. Upload the build, submit it, then start the next version straight away.
 
 ## CloudKit schema
 
