@@ -21,7 +21,7 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     DEVELOPMENT_TEAM: 37GC6X887W
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: "1.5.0"
+    MARKETING_VERSION: "1.6.0"
     CURRENT_PROJECT_VERSION: "1"
     # Danish and Italian (Shared/Resources/*.xcstrings); builds list the strings they find.
     SWIFT_EMIT_LOC_STRINGS: YES
