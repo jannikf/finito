@@ -104,7 +104,9 @@ which may already hold the next version's work.
 4. **Mac release notes:** write `docs/release-notes/mac-x.y.z.md` for people using Finito, in the
    style of the earlier ones: one line per change they'll notice, no pull requests or CI and
    guide changes. The release workflow refuses to run without it and puts it on the release page.
-5. Upload the build, submit it, then start the next version straight away.
+5. Upload the build, submit it, then start the next version straight away. Jannik's own steps
+   (CloudKit deploy, TestFlight check, App Store Connect) are in
+   [app-store-guide.md](app-store-guide.md).
 
 ## CloudKit schema
 
