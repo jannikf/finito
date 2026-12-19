@@ -22,6 +22,7 @@ struct CompleteCheck: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var filled = false
     @State private var tickDraw: CGFloat = 0
+    @State private var popped = false
 
     var body: some View {
         ZStack {
@@ -36,7 +37,7 @@ struct CompleteCheck: View {
                 .frame(width: size, height: size)
             SketchTick(size: size * 0.66, progress: isStruck ? 1 : tickDraw)
         }
-        .scaleEffect(filled || isStruck ? 1.12 : 1)
+        .scaleEffect(popped ? 1.12 : 1)
         .frame(width: box, height: box)
         .contentShape(Rectangle())
         .onTapGesture { finish() }
@@ -61,6 +62,11 @@ struct CompleteCheck: View {
         #endif
         withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.5)) {
             filled = true
+            popped = !reduceMotion
+        }
+        // Back to its own size before it drops, the size of the ticks in Done.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {
+            withAnimation(.spring(response: 0.24, dampingFraction: 0.8)) { popped = false }
         }
         // The short stroke, then the long one, quick as a pencil.
         withAnimation(reduceMotion ? nil : .easeOut(duration: SketchTick.drawDuration)) {

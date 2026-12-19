@@ -84,8 +84,11 @@ final class Finisher {
 
     private func file(_ task: TaskItem, in store: FinitoStore) {
         frameBook.frames[task.id] = nil
-        striking.remove(task.id)
-        guard let receipt = store.file(task.id) else { return }
+        guard let receipt = store.file(task.id) else { striking.remove(task.id); return }
+        // Still struck while its row leaves the list: taken out of `striking` now, the row
+        // turned back into an open task for its last frames, and blinked.
+        let id = task.id
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.striking.remove(id) }
         self.receipt = receipt
         if isShowingToday { react(.completed, in: store) }
         if isShowingToday {
@@ -97,6 +100,7 @@ final class Finisher {
     /// A task tapped in Done goes back at the end of the list, never straight to Up Next
     /// (unless the list is empty). A reminder is reopened in Reminders too.
     func bringBack(_ item: FiledItem, in store: FinitoStore) {
+        striking.remove(item.id)
         withAnimation(.snappy) {
             store.reopen(item.id)
             if receipt?.filedID == item.id { receipt = nil }
