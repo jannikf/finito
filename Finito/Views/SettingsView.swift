@@ -32,16 +32,28 @@ struct SettingsView: View {
     var inBook = false
 
     var body: some View {
-        SketchPage(title: String(localized: "Settings"), trailing: inBook ? nil : (String(localized: "Done"), { dismiss() }), headerID: "settingsHeader") {
-            if let foldX { spread(foldX: foldX) } else { column }
-        }
-        .overlay { overlays }
-        .overlay {
-            if showAdvanced {
-                AdvancedSettingsView(foldX: foldX) {
-                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { showAdvanced = false }
+        Group {
+            if inBook {
+                // A page of the Duo's book, inside Today's own navigation: Advanced is laid
+                // over it, spread over both pages.
+                settingsPage
+                    .overlay {
+                        if showAdvanced {
+                            AdvancedSettingsView(foldX: foldX) {
+                                withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { showAdvanced = false }
+                            }
+                            .transition(reduceMotion ? .opacity : .move(edge: .trailing))
+                        }
+                    }
+            } else {
+                // Over Today: Advanced is pushed, so it swipes back to Settings like every
+                // other page that slides in (SwipeBack.swift).
+                NavigationStack {
+                    settingsPage
+                        .navigationDestination(isPresented: $showAdvanced) {
+                            AdvancedSettingsView { showAdvanced = false }
+                        }
                 }
-                .transition(reduceMotion ? .opacity : .move(edge: .trailing))
             }
         }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: TaskImport.fileTypes) { picked in
@@ -64,6 +76,13 @@ struct SettingsView: View {
             }
         }
         #endif
+    }
+
+    private var settingsPage: some View {
+        SketchPage(title: String(localized: "Settings"), trailing: inBook ? nil : (String(localized: "Done"), { dismiss() }), headerID: "settingsHeader") {
+            if let foldX { spread(foldX: foldX) } else { column }
+        }
+        .overlay { overlays }
     }
 
     /// Finishing a task on the left page; where it's kept and how it looks on the right.
