@@ -6,16 +6,12 @@ import UIKit
 
 extension TodayView {
     func emptyWorkbench() -> some View {
-        WorkbenchState(cleared: false, completedCount: 0, reaction: reaction, withGazza: !isSpread) {
-            turn(to: .completed)
-        }
+        WorkbenchState(cleared: false, completedCount: 0, reaction: reaction, withGazza: !isSpread)
     }
 
     func cleared() -> some View {
         WorkbenchState(cleared: true, completedCount: store.filedToday.count, reaction: reaction, withGazza: !isSpread,
-                       encores: store.encores, day: store.today) {
-            turn(to: .completed)
-        }
+                       encores: store.encores, day: store.today)
     }
 
     // MARK: Adding

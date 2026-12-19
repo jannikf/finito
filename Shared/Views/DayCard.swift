@@ -65,16 +65,19 @@ struct ShareDayButton: View {
             if let card {
                 ShareLink(item: card, subject: Text("All done!"),
                           preview: SharePreview(Text("All done today"), image: card)) {
-                    HStack(spacing: 6) {
+                    // Small and quiet: a pencil-outlined word under the day's line, not a
+                    // big button, with the tap room of one.
+                    HStack(spacing: 5) {
                         Image(systemName: "square.and.arrow.up")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.system(size: 13, weight: .semibold))
                         Text("Share the day")
-                            .font(Theme.text(17, .semibold))
+                            .font(Theme.text(15, .medium))
                     }
                     .foregroundStyle(Theme.ink)
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 44)
-                    .sketchCard(radius: 14, strength: 0.6)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 32)
+                    .sketchCard(radius: 11, fill: .clear, strength: 0.55)
+                    .padding(.vertical, 6)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -83,6 +86,7 @@ struct ShareDayButton: View {
             } else {
                 // Holds the button's place while the card is drawn, so nothing moves.
                 Color.clear.frame(width: 1, height: 44)
+                    .accessibilityHidden(true)
             }
         }
         .task(id: "\(finished)-\(encores)") {

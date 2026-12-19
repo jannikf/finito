@@ -11,12 +11,15 @@ struct WorkbenchState: View {
     var encores = 0
     /// Today, for the card shared from "All done!".
     var day = Date()
-    let openCompleted: () -> Void
     @AppStorage(Feature.encores.key) private var encoresOn = true
     @AppStorage(Feature.dayCard.key) private var dayCardOn = true
 
-    private var completedSummary: String {
-        completedCount == 1 ? String(localized: "1 task completed today") : String(localized: "\(completedCount) tasks completed today")
+    /// One quiet line under "All done!": "5 tasks today · 3 days in a row". The days in a row
+    /// show from the second. The finished tasks themselves are behind the Completed icon.
+    private var summary: String {
+        let tasks = completedCount == 1 ? String(localized: "1 task today") : String(localized: "\(completedCount) tasks today")
+        guard encores >= 2, encoresOn else { return tasks }
+        return tasks + " · " + String(localized: "\(encores) days in a row")
     }
 
     var body: some View {
@@ -53,36 +56,35 @@ struct WorkbenchState: View {
             VStack(spacing: 0) {
                 if withGazza {
                     ReferenceGazza(asset: cleared ? "GazzaCleared" : "GazzaEmptyTrousers")
-                        .frame(height: compact ? 210 : 260)
+                        // A little smaller when cleared, so "All done!" has room to breathe
+                        // and the page fits a small iPhone without scrolling.
+                        .frame(height: compact ? 210 : cleared ? 236 : 260)
                         .padding(.top, 14)
                 }
                 Text(cleared ? "All done!" : "A clear workbench.")
                     .font(Theme.text(cleared ? (compact ? 34 : 40) : (compact ? 25 : 28), .bold))
                     .foregroundStyle(Theme.ink)
                     .multilineTextAlignment(.center)
-                    .padding(.top, 22)
+                    .padding(.top, cleared ? 28 : 22)
                     .accessibilityIdentifier("workbenchStatus")
-                if cleared { NotebookUnderline(width: 145).padding(.top, 4) }
-                Text(cleared ? completedSummary : String(localized: "Tap + to add your first task."))
-                    .font(Theme.text(compact ? 16 : 18))
-                    .foregroundStyle(Theme.ink)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 16)
-                if cleared, encores >= 2, encoresOn {
-                    EncoreNote(count: encores)
-                        .padding(.top, 10)
-                }
                 if cleared {
-                    Button("View completed", action: openCompleted)
-                        .buttonStyle(.plain)
-                        .font(Theme.text(18, .medium))
-                        .foregroundStyle(Theme.accent)
-                        .underline()
+                    NotebookUnderline(width: 145).padding(.top, 4)
+                    Text(summary)
+                        .font(Theme.text(compact ? 15 : 16, .medium))
+                        .foregroundStyle(Theme.faded)
+                        .multilineTextAlignment(.center)
                         .padding(.top, 18)
+                        .accessibilityIdentifier("clearedSummary")
                     if dayCardOn {
                         ShareDayButton(day: day, finished: completedCount, encores: encoresOn ? encores : 0)
-                            .padding(.top, 14)
+                            .padding(.top, 20)
                     }
+                } else {
+                    Text("Tap + to add your first task.")
+                        .font(Theme.text(compact ? 16 : 18))
+                        .foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 16)
                 }
             }
             .swapVeiled()
@@ -90,27 +92,5 @@ struct WorkbenchState: View {
         .padding(.horizontal, compact ? 28 : 23)
         .padding(.bottom, 100)
         .frame(maxWidth: .infinity)
-    }
-}
-
-/// Under "All done!": the days in a row the list has been cleared, as encores.
-struct EncoreNote: View {
-    let count: Int
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "star.fill")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Theme.butter)
-            Text("Encore! \(count) days in a row")
-                .font(Theme.text(16, .semibold))
-                .foregroundStyle(Theme.accent)
-        }
-        .padding(.horizontal, 12)
-        .frame(minHeight: 32)
-        .sketchCard(radius: 16, strength: 0.5)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Encore: \(count) days in a row with the list cleared"))
-        .accessibilityIdentifier("encores")
     }
 }

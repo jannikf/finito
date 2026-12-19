@@ -64,8 +64,7 @@ final class GazzaSpeechPlacementReport: XCTestCase {
                 .frame(width: compact ? 362 : 356))
         }
         return AnyView(WorkbenchState(cleared: c.cleared, completedCount: c.cleared ? 4 : 0,
-                                      reaction: GazzaReaction(line: line, pose: .satisfied), compact: compact,
-                                      openCompleted: {})
+                                      reaction: GazzaReaction(line: line, pose: .satisfied), compact: compact)
             .page
             .frame(width: compact ? 420 : 402)
             .fixedSize(horizontal: false, vertical: true))
