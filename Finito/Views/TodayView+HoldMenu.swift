@@ -9,6 +9,8 @@ struct HeldMenu: Equatable {
     let id: UUID
     /// The finger is still down: the menu waits to see whether it lets go or drags.
     var holding: Bool
+    /// The choice whose own choices the menu shows instead (Postpone's days), if one is open.
+    var submenu: String? = nil
 }
 
 /// One choice in a held task's menu.
@@ -16,8 +18,12 @@ struct HeldMenuItem: Identifiable {
     let name: String
     let icon: String
     var destructive = false
-    let perform: () -> Void
-    var id: String { name }
+    /// What VoiceOver calls it, when the name alone needs its parent: "Postpone to tomorrow".
+    var spoken: String? = nil
+    /// Choosing it shows these instead, with a row back.
+    var children: [HeldMenuItem] = []
+    var perform: () -> Void = {}
+    var id: String { icon }
 }
 
 extension TodayView {
@@ -39,7 +45,7 @@ extension TodayView {
         return items
     }
 
-    /// Planning, a later day and the shared list: in the menu, and for VoiceOver as actions.
+    /// Planning, postponing and the shared list: in the menu, and for VoiceOver as actions.
     func planMenuItems(for task: TaskItem) -> [HeldMenuItem] {
         var items: [HeldMenuItem] = []
         // A reminder repeats the way Reminders says.
@@ -47,14 +53,10 @@ extension TodayView {
                                   icon: "calendar") {
             openRepeat(for: task)
         })
-        if Feature.laterDays.isOn {
-            items.append(HeldMenuItem(name: String(localized: "Do Tomorrow"), icon: "sunrise") {
-                let tomorrow = store.calendar.date(byAdding: .day, value: 1, to: store.today) ?? store.today
-                let plan = TaskPlan.on(tomorrow, calendar: store.calendar)
-                withAnimation(.snappy) { store.setPlan(task.id, to: plan) }
-                Announce.say(String(localized: "\(task.title) moved to \(plan.label(calendar: store.calendar, today: store.today))"))
-            })
-        }
+        items.append(HeldMenuItem(name: String(localized: "Postpone"), icon: "clock.arrow.circlepath",
+                                  children: Postpone.allCases.map { until in
+            HeldMenuItem(name: until.name, icon: until.icon, spoken: until.spoken) { postpone(task, until) }
+        }))
         if store.canShare(task.id), Feature.sharedList.isOn || task.list != nil {
             let shared = task.list != nil
             items.append(HeldMenuItem(name: shared ? String(localized: "Take off the shared list") : String(localized: "Put on the shared list"),
@@ -67,77 +69,129 @@ extension TodayView {
         return items
     }
 
-    /// The menu's planning choices for VoiceOver, which reaches them through the Actions rotor.
+    /// The menu's planning choices for VoiceOver, which reaches them through the Actions rotor:
+    /// a choice with choices of its own is each of those.
     func planVoiceActions(for task: TaskItem) -> [RowAction] {
-        planMenuItems(for: task).map { item in RowAction(name: item.name, perform: item.perform) }
+        planMenuItems(for: task)
+            .flatMap { $0.children.isEmpty ? [$0] : $0.children }
+            .map { item in RowAction(name: item.spoken ?? item.name, perform: item.perform) }
+    }
+
+    /// Off Today until tomorrow or next Monday, with an Undo slip.
+    func postpone(_ task: TaskItem, _ until: Postpone) {
+        if editingID == task.id { endTyping() }
+        finisher.postpone(task, until, in: store, animation: reduceMotion ? nil : .snappy)
     }
 
     func closeHeldMenu() {
         withAnimation(.easeOut(duration: 0.12)) { heldMenu = nil }
     }
 
-    /// The held task's menu, under the row (or over it, near the bottom), with the rest of the
-    /// screen catching a tap to close it.
-    @ViewBuilder
-    var heldMenuOverlay: some View {
-        if let menu = heldMenu, let task = store.task(menu.id), let row = finisher.frameBook.frames[menu.id] {
-            GeometryReader { geo in
-                let page = geo.frame(in: .global)
-                let items = heldMenuItems(for: task)
-                let width = min(260, row.width - 24)
-                let height = CGFloat(items.count) * 46 + 8
-                let below = row.maxY + 8 + height < page.maxY - 24
-                let top = below ? row.maxY + 8 : max(page.minY + 8, row.minY - 8 - height)
-                ZStack(alignment: .topLeading) {
-                    // A tap anywhere else closes it; the finger that opened it doesn't count.
-                    Color.black.opacity(0.001)
-                        .contentShape(Rectangle())
-                        .onTapGesture { closeHeldMenu() }
-                        .allowsHitTesting(!menu.holding)
-                        .accessibilityHidden(true)
-                    menuCard(items, width: width)
-                        .offset(x: row.maxX - width - page.minX - 8, y: top - page.minY)
-                }
-            }
-            .ignoresSafeArea()
-            .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
-        }
+    /// Holding another task while a menu is open: the menu moves to it, and it can be dragged,
+    /// in the one press. The press lands on the menu's backdrop, which passes it on.
+    private func pressThroughMenu(_ phase: TaskReorderPress.Phase, _ carry: TaskReorderPress.Carry) {
+        if phase == .began { pressedThroughMenu = true }
+        reorderPress(phase, carry)
+        if phase == .ended { pressedThroughMenu = false }
     }
 
-    private func menuCard(_ items: [HeldMenuItem], width: CGFloat) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                if index > 0 {
-                    Rectangle().fill(Theme.rule).frame(height: 1).padding(.horizontal, 12)
-                        .accessibilityHidden(true)
+    /// The held task's menu, under the row (or over it, near the bottom), with the rest of the
+    /// screen catching a touch: a tap or a swipe closes it, and holding another task moves the
+    /// menu to that one.
+    @ViewBuilder
+    var heldMenuOverlay: some View {
+        ZStack(alignment: .topLeading) {
+            if heldMenu != nil || pressedThroughMenu {
+                TaskReorderPress.Backdrop(canBegin: { liftableIndex(at: $0) != nil }, onPress: pressThroughMenu) {
+                    // The finger that opened the menu doesn't count.
+                    if heldMenu?.holding == false, !pressedThroughMenu { closeHeldMenu() }
                 }
-                Button {
-                    closeHeldMenu()
-                    item.perform()
-                } label: {
-                    HStack(spacing: 12) {
-                        Text(item.name)
-                            .font(Theme.text(17, .medium))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                        Spacer(minLength: 0)
-                        Image(systemName: item.icon)
-                            .font(.system(size: 15, weight: .medium))
-                            .frame(width: 22)
-                            .accessibilityHidden(true)
-                    }
-                    .foregroundStyle(item.destructive ? Theme.accent : Theme.ink)
-                    .padding(.horizontal, 16)
-                    .frame(height: 45)
-                    .contentShape(Rectangle())
+                .accessibilityHidden(true)
+            }
+            if let menu = heldMenu, let task = store.task(menu.id), let row = finisher.frameBook.frames[menu.id] {
+                GeometryReader { geo in
+                    let page = geo.frame(in: .global)
+                    let all = heldMenuItems(for: task)
+                    let open = menu.submenu.flatMap { id in all.first { $0.id == id } }
+                    let rows = open.map { $0.children.count + 1 } ?? all.count
+                    let width = min(260, row.width - 24)
+                    let height = CGFloat(rows) * 46 + 8
+                    let below = row.maxY + 8 + height < page.maxY - 24
+                    let top = below ? row.maxY + 8 : max(page.minY + 8, row.minY - 8 - height)
+                    menuCard(all, open: open, width: width)
+                        .offset(x: row.maxX - width - page.minX - 8, y: top - page.minY)
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("heldMenu.\(item.icon)")
+                .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
             }
         }
+        .ignoresSafeArea()
+    }
+
+    /// The menu's rows; with a choice open, its own choices under a row back.
+    private func menuCard(_ items: [HeldMenuItem], open: HeldMenuItem?, width: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            if let open {
+                menuRow(HeldMenuItem(name: open.name, icon: "chevron.left"), back: true) {
+                    withAnimation(.snappy(duration: 0.18)) { heldMenu?.submenu = nil }
+                }
+                ForEach(open.children) { item in
+                    menuRule
+                    menuRow(item) { closeHeldMenu(); item.perform() }
+                }
+            } else {
+                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                    if index > 0 { menuRule }
+                    menuRow(item) {
+                        if item.children.isEmpty {
+                            closeHeldMenu()
+                            item.perform()
+                        } else {
+                            withAnimation(.snappy(duration: 0.18)) { heldMenu?.submenu = item.id }
+                        }
+                    }
+                }
+            }
+        }
+        .id(open?.id)
+        .transition(.opacity)
         .padding(.vertical, 4)
         .frame(width: width)
         .sketchCard()
         .shadow(color: .black.opacity(0.12), radius: 14, y: 6)
+    }
+
+    private var menuRule: some View {
+        Rectangle().fill(Theme.rule).frame(height: 1).padding(.horizontal, 12)
+            .accessibilityHidden(true)
+    }
+
+    private func menuRow(_ item: HeldMenuItem, back: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: back ? 6 : 12) {
+                if back {
+                    Image(systemName: item.icon)
+                        .font(.system(size: 15, weight: .semibold))
+                        .accessibilityHidden(true)
+                }
+                Text(item.name)
+                    .font(Theme.text(17, back ? .semibold : .medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                if !back {
+                    Image(systemName: item.children.isEmpty ? item.icon : "chevron.right")
+                        .font(.system(size: 15, weight: .medium))
+                        .frame(width: 22)
+                        .accessibilityHidden(true)
+                }
+            }
+            .foregroundStyle(item.destructive ? Theme.accent : Theme.ink)
+            .padding(.horizontal, 16)
+            .frame(height: 45)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(back ? String(localized: "Back to the menu") : item.name)
+        .accessibilityIdentifier("heldMenu.\(item.icon)")
     }
 }

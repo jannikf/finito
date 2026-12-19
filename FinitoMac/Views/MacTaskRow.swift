@@ -32,6 +32,8 @@ struct MacTaskRow: View {
     var moves: [RowAction] = []
     /// Planned for later from the menu: off today's list.
     var onPlan: (TaskPlan) -> Void = { _ in }
+    /// Off today's list until tomorrow or next Monday, from the menu.
+    var onPostpone: (Postpone) -> Void = { _ in }
     /// Up Next only: a focus timer for it.
     var onFocus: (() -> Void)? = nil
     /// Suggested for Up Next, and why: a chip at the row's end that moves it there.
@@ -42,13 +44,14 @@ struct MacTaskRow: View {
     /// (Return, Backspace), and the field mustn't open on a stale draft.
     @State private var draftLoaded = false
     @State private var hovering = false
+    /// The right-click menu is open: the task is marked, so it's clear which one it's for.
+    @State private var menuOpen = false
     /// How wide Focus and the estimate are in the Up Next card's bottom corner: the title
     /// keeps clear of them.
     @State private var cornerWidth: CGFloat = 0
     @AppStorage(Feature.estimates.key) private var estimatesOn = true
 
     private var isEditing: Bool { editingID == task.id }
-    private var tomorrow: Date { store.calendar.date(byAdding: .day, value: 1, to: store.today) ?? store.today }
     private var choosingRepeat: Binding<Bool> {
         Binding(get: { repeatingID.wrappedValue == task.id },
                 set: { if !$0, repeatingID.wrappedValue == task.id { repeatingID.wrappedValue = nil } })
@@ -68,11 +71,16 @@ struct MacTaskRow: View {
         .contentShape(Rectangle())
         .transition(.opacity)
         .background(HoverTracker { h in withAnimation(.easeOut(duration: 0.12)) { hovering = h } })
+        .background(ContextMenuWatch { menuOpen = $0 })
         .contextMenu {
             Button("Edit") { beginEditing() }
             if let onMoveToTop { Button("Move to Top", action: onMoveToTop) }
             if !lifted {
-                if Feature.laterDays.isOn { Button("Do Tomorrow") { onPlan(.on(tomorrow, calendar: store.calendar)) } }
+                Menu("Postpone") {
+                    ForEach(Postpone.allCases, id: \.self) { until in
+                        Button(until.name) { onPostpone(until) }
+                    }
+                }
                 // A reminder has no Someday, and repeats as Reminders says.
                 if Feature.someday.isOn, task.reminder == nil { Button("Move to Someday") { onPlan(.someday) } }
                 Button(task.reminder == nil ? "Plan or Repeat…" : "Plan…") { repeatingID.wrappedValue = task.id }
@@ -133,6 +141,8 @@ struct MacTaskRow: View {
         .overlay(alignment: .bottomTrailing) {
             if !lifted { bottomCorner }
         }
+        // Inside the card's paper.
+        .menuMarked(menuOpen && !lifted, inset: EdgeInsets(top: 7, leading: 7, bottom: 9, trailing: 7), radius: 10)
     }
 
     /// The estimate, then Focus, as far from the card's bottom as from its right edge. Hidden
@@ -186,10 +196,11 @@ struct MacTaskRow: View {
             }
         }
         .background {
-            if hovering && !isEditing && !lifted {
+            if hovering && !menuOpen && !isEditing && !lifted {
                 SketchShape(radius: 9).fill(Theme.slip.opacity(0.7))
             }
         }
+        .menuMarked(menuOpen && !lifted)
         .overlay(alignment: .bottom) {
             if showsDivider && !lifted {
                 SketchRule(opacity: 0.61)
@@ -231,6 +242,7 @@ struct MacTaskRow: View {
         actions.append(RowAction(name: task.reminder == nil ? String(localized: "Repeat…") : String(localized: "Plan…")) {
             repeatingID.wrappedValue = task.id
         })
+        actions += Postpone.allCases.map { until in RowAction(name: until.spoken) { onPostpone(until) } }
         return actions + moves
     }
 

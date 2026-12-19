@@ -376,6 +376,22 @@
         }
       }
     },
+    "%@: %@. Undo is at the top." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@. Fortryd ligger øverst."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@. Annulla è in alto."
+          }
+        }
+      }
+    },
     "%@: %lld finished" : {
       "localizations" : {
         "da" : {
@@ -2048,6 +2064,22 @@
         }
       }
     },
+    "Back to the menu" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilbage til menuen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna al menu"
+          }
+        }
+      }
+    },
     "Back up phone" : {
       "localizations" : {
         "da" : {
@@ -3340,22 +3372,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diva"
-          }
-        }
-      }
-    },
-    "Do Tomorrow" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gør i morgen"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fai domani"
           }
         }
       }
@@ -6832,6 +6848,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pomodoro"
+          }
+        }
+      }
+    },
+    "Postpone" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Udskyd"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimanda"
+          }
+        }
+      }
+    },
+    "Postpone to next week" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Udskyd til næste uge"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimanda alla settimana prossima"
+          }
+        }
+      }
+    },
+    "Postpone to tomorrow" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Udskyd til i morgen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimanda a domani"
+          }
+        }
+      }
+    },
+    "Postponed to Monday" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Udskudt til mandag"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimandata a lunedì"
+          }
+        }
+      }
+    },
+    "Postponed to tomorrow" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Udskudt til i morgen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimandata a domani"
           }
         }
       }

@@ -96,11 +96,63 @@ extension TaskPlan {
         }
     }
 
-    /// The start of next week, as the calendar starts its weeks.
+    /// Next week: Monday next week, whatever day the region starts its weeks on. From a
+    /// Sunday, that's the next day.
     static func nextWeek(calendar: Calendar, today: Date) -> TaskPlan {
-        let start = calendar.nextDate(after: today, matching: DateComponents(weekday: calendar.firstWeekday),
-                                      matchingPolicy: .nextTime) ?? today.addingTimeInterval(7 * 86_400)
-        return .on(start, calendar: calendar)
+        let start = calendar.startOfDay(for: today)
+        let monday = calendar.nextDate(after: start, matching: DateComponents(weekday: 2), matchingPolicy: .nextTime)
+        return .on(monday ?? start.addingTimeInterval(7 * 86_400), calendar: calendar)
+    }
+}
+
+/// Postponing a task from its menu: it leaves Today and comes back on that day.
+enum Postpone: CaseIterable, Sendable {
+    /// Back tomorrow.
+    case tomorrow
+    /// Back on Monday next week; from a Sunday, that's the next day.
+    case nextWeek
+
+    /// The day it comes back.
+    func plan(calendar: Calendar, today: Date) -> TaskPlan {
+        let start = calendar.startOfDay(for: today)
+        switch self {
+        case .tomorrow:
+            return .on(calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400),
+                       calendar: calendar)
+        case .nextWeek:
+            return TaskPlan.nextWeek(calendar: calendar, today: today)
+        }
+    }
+
+    /// Its choice in the menu.
+    var name: String {
+        switch self {
+        case .tomorrow: String(localized: "Tomorrow")
+        case .nextWeek: String(localized: "Next Week")
+        }
+    }
+
+    /// Its VoiceOver action.
+    var spoken: String {
+        switch self {
+        case .tomorrow: String(localized: "Postpone to tomorrow")
+        case .nextWeek: String(localized: "Postpone to next week")
+        }
+    }
+
+    /// On the Undo slip afterwards.
+    var done: String {
+        switch self {
+        case .tomorrow: String(localized: "Postponed to tomorrow")
+        case .nextWeek: String(localized: "Postponed to Monday")
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .tomorrow: "sunrise"
+        case .nextWeek: "calendar.badge.clock"
+        }
     }
 }
 

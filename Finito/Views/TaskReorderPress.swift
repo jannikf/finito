@@ -72,6 +72,56 @@ enum TaskReorderPress {
         }
     }
 
+    /// What's under an open task menu: a tap or a swipe closes the menu, and holding a task lifts
+    /// it, as the list's own press would. All in UIKit, so the hold can't lose to the tap: the
+    /// tap and the swipe wait for the hold to fail first.
+    struct Backdrop: UIViewRepresentable {
+        var canBegin: (CGPoint) -> Bool
+        var onPress: (Phase, Carry) -> Void
+        var onDismiss: () -> Void
+
+        func makeCoordinator() -> Coordinator { Coordinator() }
+
+        func makeUIView(context: Context) -> UIView {
+            let view = UIView()
+            view.backgroundColor = .clear
+            let coordinator = context.coordinator
+            let press = UILongPressGestureRecognizer(target: coordinator.carrier, action: #selector(Carrier.pressed(_:)))
+            press.minimumPressDuration = 0.35
+            press.allowableMovement = 8
+            press.delegate = coordinator.carrier
+            coordinator.carrier.listUnderFinger = true
+            let tap = UITapGestureRecognizer(target: coordinator, action: #selector(Coordinator.dismiss(_:)))
+            tap.require(toFail: press)
+            let pan = UIPanGestureRecognizer(target: coordinator, action: #selector(Coordinator.dismiss(_:)))
+            pan.require(toFail: press)
+            [press, tap, pan].forEach(view.addGestureRecognizer)
+            return view
+        }
+
+        func updateUIView(_ view: UIView, context: Context) {
+            let coordinator = context.coordinator
+            coordinator.onDismiss = onDismiss
+            // Held still where there's no task to lift: that closes the menu too.
+            coordinator.carrier.canBegin = { [canBegin, onDismiss] point in
+                if canBegin(point) { return true }
+                onDismiss()
+                return false
+            }
+            coordinator.carrier.onPress = onPress
+        }
+
+        @MainActor
+        final class Coordinator: NSObject {
+            let carrier = Carrier()
+            var onDismiss: () -> Void = {}
+
+            @objc func dismiss(_ gesture: UIGestureRecognizer) {
+                if gesture.state == .ended || gesture.state == .began { onDismiss() }
+            }
+        }
+    }
+
     /// Carries a lifted task: passes the finger on, and scrolls the list while the finger rests
     /// near its top or bottom edge.
     @MainActor
@@ -84,6 +134,9 @@ enum TaskReorderPress {
         static let edge: CGFloat = 72
         static let topSpeed: CGFloat = 900
 
+        /// Pressed on something laid over the list (an open menu's backdrop): the list is the
+        /// scroll view under the finger, not one around the press.
+        var listUnderFinger = false
         private weak var scrollView: UIScrollView?
         private var point: CGPoint = .zero
         private var link: CADisplayLink?
@@ -97,14 +150,31 @@ enum TaskReorderPress {
 
         func begin(_ press: UILongPressGestureRecognizer, at point: CGPoint) {
             self.point = point
-            // The list is the nearest scroll view around the finger (the pages are another).
-            var view = press.view.flatMap { $0.hitTest(press.location(in: $0), with: nil) }
-            while let v = view, !(v is UIScrollView) { view = v.superview }
-            scrollView = view as? UIScrollView
+            if listUnderFinger {
+                scrollView = press.view?.window.flatMap { window in
+                    Self.list(at: press.location(in: window), in: window, window: window)
+                }
+            } else {
+                // The list is the nearest scroll view around the finger (the pages are another).
+                var view = press.view.flatMap { $0.hitTest(press.location(in: $0), with: nil) }
+                while let v = view, !(v is UIScrollView) { view = v.superview }
+                scrollView = view as? UIScrollView
+            }
             onPress(.began, carry)
             let link = CADisplayLink(target: self, selector: #selector(step))
             link.add(to: .main, forMode: .common)
             self.link = link
+        }
+
+        /// A press made in UIKit rather than through SwiftUI, on screen like the rows' frames.
+        @objc func pressed(_ press: UILongPressGestureRecognizer) {
+            let point = press.location(in: nil)
+            switch press.state {
+            case .began: begin(press, at: point)
+            case .changed: move(to: point)
+            case .ended, .cancelled, .failed: end(at: point)
+            default: break
+            }
         }
 
         func move(to point: CGPoint) {
@@ -117,6 +187,20 @@ enum TaskReorderPress {
             link = nil
             onPress(.ended, carry)
             scrollView = nil
+        }
+
+        /// The innermost scroll view on show at `point` (in the window), leaving out text views:
+        /// the list, inside the pages.
+        private static func list(at point: CGPoint, in view: UIView, window: UIWindow) -> UIScrollView? {
+            guard !view.isHidden, view.alpha > 0.01 else { return nil }
+            for sub in view.subviews.reversed() {
+                if let found = list(at: point, in: sub, window: window) { return found }
+            }
+            if let scroll = view as? UIScrollView, !(scroll is UITextView),
+               scroll.convert(scroll.bounds, to: window).contains(point) {
+                return scroll
+            }
+            return nil
         }
 
         private static func lowest(_ list: UIScrollView) -> CGFloat { -list.adjustedContentInset.top }

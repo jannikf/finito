@@ -4,7 +4,7 @@ import Foundation
 /// start with; the ones that add to a simple list (see `startsOn`) wait to be asked for. Off hides the feature's controls; nothing that was made with it is lost, and what's
 /// already planned, estimated or shared carries on.
 enum Feature: String, CaseIterable, Sendable {
-    /// Planning a task for tomorrow or a later day (Plan, the Mac's Do Tomorrow).
+    /// Planning a task for a later day you pick (Plan). Postpone, in the task menu, is always on.
     case laterDays
     /// Putting a task on the Someday shelf.
     case someday

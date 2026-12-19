@@ -110,6 +110,9 @@ struct TodayView: View {
     @State var dragMoved = false
     /// The held task's menu, open from the hold until a choice, a tap elsewhere or a drag.
     @State var heldMenu: HeldMenu?
+    /// Another task held while a menu was open: the press began on the menu's backdrop, which
+    /// stays until it ends, or the drag would lose its finger.
+    @State var pressedThroughMenu = false
     @State var dragPointX: CGFloat = 0
     /// The left page, opened up: a task let go over it is finished.
     @State var donePageBox = FrameBox()

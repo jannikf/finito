@@ -133,3 +133,51 @@ extension View {
         }
     }
 }
+
+// MARK: - The task whose menu is open
+
+/// A soft Limone wash with a pencil outline behind a task while its menu is open, like a line
+/// marked in the notebook, so it's clear which task the menu belongs to.
+struct MenuMark: View {
+    var radius: CGFloat = 9
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let shape = SketchShape(radius: radius, wobble: 0.5)
+        // Limone reads much stronger on the dark paper.
+        Pigment(shape: shape, color: Theme.butter)
+            .opacity(colorScheme == .dark ? 0.16 : 0.3)
+            .overlay { PencilStroke(shape: shape, opacity: 0.55, width: 0.9) }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// Marks the task while its menu is open: the wash comes in with the menu and fades out
+    /// as it closes (at once with Reduce Motion), and VoiceOver hears the task as selected.
+    func menuMarked(_ shown: Bool, inset: EdgeInsets = EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0),
+                    radius: CGFloat = 9) -> some View {
+        modifier(MenuMarked(shown: shown, inset: inset, radius: radius))
+    }
+}
+
+private struct MenuMarked: ViewModifier {
+    let shown: Bool
+    let inset: EdgeInsets
+    let radius: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                if shown {
+                    MenuMark(radius: radius)
+                        .padding(inset)
+                        .transition(.opacity)
+                }
+            }
+            .animation(reduceMotion ? nil : (shown ? .snappy(duration: 0.18) : .easeOut(duration: 0.12)), value: shown)
+            .accessibilityAddTraits(shown ? .isSelected : [])
+    }
+}

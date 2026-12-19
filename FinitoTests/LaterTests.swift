@@ -30,7 +30,7 @@ final class LaterTests: XCTestCase {
         XCTAssertEqual(TaskPlan.on(day(8), calendar: calendar).label(calendar: calendar, today: today), "Tomorrow")
         XCTAssertEqual(TaskPlan.someday.label(calendar: calendar, today: today), "Someday")
         XCTAssertEqual(TaskPlan.nextWeek(calendar: calendar, today: today).date(calendar: calendar)
-                           .map { calendar.component(.weekday, from: $0) }, calendar.firstWeekday)
+                           .map { calendar.component(.weekday, from: $0) }, 2, "Monday")
     }
 
     func testPlanningTakesATaskOffTodayUntilItsDay() {

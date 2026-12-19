@@ -346,6 +346,10 @@ struct MacTodayView: View {
                 if editingID == task.id { editingID = nil }
                 withAnimation(.snappy) { store.setPlan(task.id, to: plan) }
             },
+            onPostpone: { until in
+                if editingID == task.id { editingID = nil }
+                finisher.postpone(task, until, in: store)
+            },
             onFocus: index == 0 ? {
                 editingID = nil
                 let timer = FocusTimer.shared

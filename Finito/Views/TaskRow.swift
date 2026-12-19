@@ -43,6 +43,8 @@ struct TaskRow: View {
     var onHint: () -> Void = {}
     /// VoiceOver's stand-ins for dragging: move up, down, to Up Next.
     var moves: [RowAction] = []
+    /// Its menu is open: the task is marked, so it's clear which one the menu is for.
+    var menuOpen = false
     private var isEditing: Bool { editingID == task.id }
     private var showsEditor: Bool { isEditing || handingOver.wrappedValue == task.id }
     /// The same as the title, so a renamed task doesn't change size when it's saved.
@@ -89,6 +91,8 @@ struct TaskRow: View {
                     .padding(.trailing, FocusChip.cornerInset)
             }
         }
+        // Inside the card's paper.
+        .menuMarked(menuOpen, inset: EdgeInsets(top: 7, leading: 7, bottom: 9, trailing: 7), radius: 10)
         .clipShape(Rectangle())
         .modifier(CardPaper(drawn: !lifted, tape: tapeHeld ? nil : task.id))
     }
@@ -115,6 +119,7 @@ struct TaskRow: View {
             }
         }
         .clipShape(Rectangle())
+        .menuMarked(menuOpen)
     }
 
     /// Only on the lifted slip: shows it's being carried.

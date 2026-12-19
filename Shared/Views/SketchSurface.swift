@@ -111,15 +111,19 @@ struct PopButtonStyle: ButtonStyle {
 struct UndoToast: View {
     let title: String
     var verb = String(localized: "Finished")
+    /// Said instead of the verb and title: "Postponed to tomorrow".
+    var message: String? = nil
     var onUndo: () -> Void
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = 47
 
     var body: some View {
         HStack(spacing: 12) {
-            Text("\(verb) “\(title)”")
-                .font(Theme.text(14, .medium))
-                .foregroundStyle(Theme.ivory)
-                .lineLimit(1)
+            Group {
+                if let message { Text(message) } else { Text("\(verb) “\(title)”") }
+            }
+            .font(Theme.text(14, .medium))
+            .foregroundStyle(Theme.ivory)
+            .lineLimit(1)
             Spacer(minLength: 4)
             Button("Undo", action: onUndo)
                 .buttonStyle(.plain)
