@@ -139,41 +139,51 @@ extension View {
 /// A soft Limone wash with a pencil outline behind a task while its menu is open, like a line
 /// marked in the notebook, so it's clear which task the menu belongs to.
 struct MenuMark: View {
-    var radius: CGFloat = 9
+    /// On Up Next's card: the wash covers the card's own paper, in its shape and at its tilt,
+    /// with no outline of its own, so it reads as the card being marked rather than a box in it.
+    var onCard = false
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let shape = SketchShape(radius: radius, wobble: 0.5)
         // Limone reads much stronger on the dark paper.
-        Pigment(shape: shape, color: Theme.butter)
-            .opacity(colorScheme == .dark ? 0.16 : 0.3)
-            .overlay { PencilStroke(shape: shape, opacity: 0.55, width: 0.9) }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        let strength = colorScheme == .dark ? 0.16 : 0.3
+        Group {
+            if onCard {
+                Pigment(shape: SketchShape(radius: 13), color: Theme.butter)
+                    .opacity(strength)
+                    .rotationEffect(.degrees(1))
+            } else {
+                let shape = SketchShape(radius: 9, wobble: 0.5)
+                Pigment(shape: shape, color: Theme.butter)
+                    .opacity(strength)
+                    .overlay { PencilStroke(shape: shape, opacity: 0.55, width: 0.9) }
+                    .padding(.vertical, 2)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
 extension View {
     /// Marks the task while its menu is open: the wash comes in with the menu and fades out
     /// as it closes (at once with Reduce Motion), and VoiceOver hears the task as selected.
-    func menuMarked(_ shown: Bool, inset: EdgeInsets = EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0),
-                    radius: CGFloat = 9) -> some View {
-        modifier(MenuMarked(shown: shown, inset: inset, radius: radius))
+    /// `onCard`: Up Next, whose card paper is drawn behind this, takes the wash on the paper.
+    func menuMarked(_ shown: Bool, onCard: Bool = false) -> some View {
+        modifier(MenuMarked(shown: shown, onCard: onCard))
     }
 }
 
 private struct MenuMarked: ViewModifier {
     let shown: Bool
-    let inset: EdgeInsets
-    let radius: CGFloat
+    let onCard: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
             .background {
                 if shown {
-                    MenuMark(radius: radius)
-                        .padding(inset)
+                    MenuMark(onCard: onCard)
                         .transition(.opacity)
                 }
             }

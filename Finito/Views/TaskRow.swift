@@ -91,9 +91,9 @@ struct TaskRow: View {
                     .padding(.trailing, FocusChip.cornerInset)
             }
         }
-        // Inside the card's paper.
-        .menuMarked(menuOpen, inset: EdgeInsets(top: 7, leading: 7, bottom: 9, trailing: 7), radius: 10)
         .clipShape(Rectangle())
+        // On the card's paper, outside the clip so its tilted corners aren't cut.
+        .menuMarked(menuOpen, onCard: true)
         .modifier(CardPaper(drawn: !lifted, tape: tapeHeld ? nil : task.id))
     }
 

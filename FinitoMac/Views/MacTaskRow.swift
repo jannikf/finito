@@ -141,8 +141,8 @@ struct MacTaskRow: View {
         .overlay(alignment: .bottomTrailing) {
             if !lifted { bottomCorner }
         }
-        // Inside the card's paper.
-        .menuMarked(menuOpen && !lifted, inset: EdgeInsets(top: 7, leading: 7, bottom: 9, trailing: 7), radius: 10)
+        // On the card's paper.
+        .menuMarked(menuOpen && !lifted, onCard: true)
     }
 
     /// The estimate, then Focus, as far from the card's bottom as from its right edge. Hidden
