@@ -1,11 +1,10 @@
 import SwiftUI
 import UIKit
 
-/// The Trash as a sheet over Today: the notebook paper, a grab handle, half height to start
-/// (all of it at accessibility text sizes, where half has no room), and up to full height.
+/// The Trash as a sheet over Today: the notebook paper and a grab handle, full height (half
+/// had no room for Gazza and the empty page), swiped down to close.
 private struct TrashSheet: ViewModifier {
     let on: Bool
-    let startsTall: Bool
 
     func body(content: Content) -> some View {
         if on {
@@ -14,7 +13,7 @@ private struct TrashSheet: ViewModifier {
                 .environment(\.pageTopIsSet, true)
                 .padding(.top, 14)
                 .background { SketchPaper().ignoresSafeArea() }
-                .presentationDetents(startsTall ? [.large] : [.medium, .large])
+                .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
                 .presentationBackground { SketchPaper() }
         } else {
@@ -38,14 +37,12 @@ struct TrashView: View {
     /// Where the bin has a column of its own, it closes the trash: no Back, and the page wears
     /// the wordmark like every other.
     var binTurnsBack = false
-    /// A sheet over Today on the iPhone: half height to start, pulled up for more, and swiped
-    /// down to close, so no Back and no wordmark.
+    /// A sheet over Today on the iPhone, swiped down to close, so no Back and no wordmark.
     var inSheet = false
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         page
-            .modifier(TrashSheet(on: inSheet, startsTall: dynamicTypeSize.isAccessibilitySize))
+            .modifier(TrashSheet(on: inSheet))
     }
 
     private var page: some View {
@@ -158,12 +155,10 @@ struct TrashView: View {
                     // Off to the right beside the title, standing on the card, so the list
                     // starts high up.
                     ZStack(alignment: .topLeading) {
-                        // Smaller in the half-height sheet, so the first deleted tasks show.
-                        gazzaSays(size: inSheet ? 21 : 24, width: inSheet ? 170 : 200, height: inSheet ? 120 : 180,
-                                  alignment: .trailing)
+                        gazzaSays(size: 24, width: 200, height: 180, alignment: .trailing)
                             .accessibilityElement(children: .combine)
                             // His line level with the count, below the title.
-                            .padding(.top, inSheet ? 8 : 50)
+                            .padding(.top, 50)
                         pageTitle
                     }
                     .padding(.bottom, -GazzaTaskPortrait.cardOverlap)
