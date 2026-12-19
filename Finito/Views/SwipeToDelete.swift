@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 /// Swipe a task left to delete it: the same on the Up Next card and on every other task.
-/// The task follows the finger and fades as it goes. Past the break point it settles back a
-/// little and a tick says it's ready to go, but nothing happens until the finger lifts: let go
+/// The task follows the finger, solid all the way, like a slip of paper pulled off the page.
+/// Past the break point it shrinks a touch and a tick says it's ready to go, but nothing happens until the finger lifts: let go
 /// there (or flick) and it is deleted, falling into the bin (the Undo slip brings it back).
 /// Slide back before letting go and it stays. Only the task moves: its row's background (Gazza's legs, under the Up Next card)
 /// and the ruled lines stay on the page.
@@ -21,13 +21,13 @@ struct SwipeToDelete<Content: View>: View {
 
     /// How far the task must go to be deleted.
     private var breakAt: CGFloat { width * 0.55 }
-    private var progress: CGFloat { min(1, max(0, -offset / breakAt)) }
 
     var body: some View {
         content()
             .offset(x: offset)
             .scaleEffect(armed ? 0.96 : 1, anchor: .trailing)
-            .opacity(removing ? 0 : armed ? 0.45 : 1 - 0.4 * Double(progress))
+            // Hidden only once it's deleted, as its paper copy falls into the bin.
+            .opacity(removing ? 0 : 1)
             .background {
                 HorizontalCardPan(enabled: enabled && !removing, onPan: pan)
                     .allowsHitTesting(false)
