@@ -27,7 +27,7 @@ struct LiftedSlip<Face: View>: View {
         .background {
             shape.fill(Theme.highlight)
                 .overlay { PencilStroke(shape: shape) }
-                .shadow(color: Theme.ink.opacity(0.16), radius: 8, y: 4)
+                .shadow(color: Theme.shadow.opacity(0.16), radius: 8, y: 4)
         }
         .scaleEffect(scale)
         .animation(.snappy(duration: 0.26), value: upNext)

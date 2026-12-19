@@ -30,7 +30,8 @@ struct PlusDoneButton: View {
                 shape.fill(Theme.slip)
                 Pigment(shape: shape, color: Theme.pomodoro)
                     .opacity(isDone ? 0 : 1)
-                PencilStroke(shape: shape, opacity: isDone ? 0.9 : 0.45, width: 1)
+                // Drawn on the page, with no shadow: the pencil outline sets it off.
+                PencilStroke(shape: shape, opacity: isDone ? 0.9 : 0.8, width: isDone ? 1 : 1.4)
                 SketchGlyph(kind: .plus, size: plusSize * 0.48, color: Theme.ivory)
                     .rotationEffect(.degrees(isDone ? 90 : 0))
                     .scaleEffect(isDone ? 0.4 : 1)
@@ -50,7 +51,6 @@ struct PlusDoneButton: View {
                 .opacity(isDone ? 1 : 0)
             }
             .frame(width: slip ? doneSize.width : plusSize, height: slip ? doneSize.height : plusSize)
-            .shadow(color: Theme.ink.opacity(isDone ? 0.12 : 0.18), radius: 5, y: 3)
             .contentShape(Rectangle())
         }
         .buttonStyle(PopButtonStyle())

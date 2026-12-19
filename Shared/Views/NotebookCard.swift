@@ -101,7 +101,7 @@ private struct NotebookCard: ViewModifier {
                     .fill(Theme.slip)
                     .overlay { PencilStroke(shape: SketchShape(radius: 13), opacity: 0.72, width: 0.9) }
                     .rotationEffect(.degrees(tilted ? 1 : 0))
-                    .shadow(color: Theme.ink.opacity(0.09), radius: 5, y: 3)
+                    .shadow(color: Theme.shadow.opacity(0.09), radius: 5, y: 3)
             }
         }
         .overlay(alignment: .topLeading) {

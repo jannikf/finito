@@ -86,11 +86,10 @@ struct FloatingPlusButton: View {
         Button(action: action) {
             ZStack {
                 Pigment(shape: Circle(), color: Theme.pomodoro)
-                PencilStroke(shape: Circle(), opacity: 0.45, width: 1)
+                PencilStroke(shape: Circle(), opacity: 0.8, width: 1.4)
                 SketchGlyph(kind: .plus, size: size * 0.48, color: Theme.ivory)
             }
             .frame(width: size, height: size)
-            .shadow(color: Theme.ink.opacity(0.18), radius: 5, y: 3)
         }
         .buttonStyle(PopButtonStyle())
         .accessibilityLabel("Add a task")

@@ -239,14 +239,18 @@ struct TrashButton: View {
     var bare = false
     let action: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Button(action: action) {
             let circle = Circle()
+            let dark = colorScheme == .dark
             ZStack {
+                // Drawn on the page like the +, with no shadow: the outline sets it off, a
+                // little stronger on the dark page.
                 if !bare {
                     circle.fill(Theme.slip)
-                    PencilStroke(shape: circle, opacity: 0.45, width: 1)
+                    PencilStroke(shape: circle, opacity: dark ? 0.85 : 0.7, width: 1.2)
                 }
             // The enamel bin from Gazza's rescue picture: paper spilling out once it holds something.
             Image(decorative: count == 0 ? "BinEmpty" : "BinFull")
@@ -254,6 +258,8 @@ struct TrashButton: View {
                 // Bare, it fills more of its room, to stand with the icons beside it.
                 .frame(width: size * (bare ? 0.8 : 2 / 3), height: size * (bare ? 0.8 : 2 / 3))
                 .offset(y: 1)
+                // A darker rim on the dark page, so the bin sits in its circle rather than on it.
+                .shadow(color: .black.opacity(dark ? 0.55 : 0), radius: 0.6)
                 // A little jolt as a task drops in.
                 .keyframeAnimator(initialValue: CGFloat(1), trigger: reduceMotion ? 0 : bounce) { bin, scale in
                     bin.scaleEffect(x: 2 - scale, y: scale, anchor: .bottom)
@@ -263,7 +269,6 @@ struct TrashButton: View {
                 }
             }
             .frame(width: size, height: size)
-            .shadow(color: Theme.ink.opacity(bare ? 0 : 0.18), radius: 5, y: 3)
             .contentShape(Circle())
         }
         .buttonStyle(PopButtonStyle())

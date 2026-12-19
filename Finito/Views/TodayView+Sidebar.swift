@@ -344,8 +344,8 @@ private struct GlassPane: View {
         }
         .overlay { shape.inset(by: -0.5).stroke(Theme.ink.opacity(0.14), lineWidth: 0.5) }
         // Not over a fill: the glass has to see the pages that turn under it.
-        .shadow(color: Theme.ink.opacity(0.22), radius: 14, y: 6)
-        .shadow(color: Theme.ink.opacity(0.10), radius: 2, y: 1)
+        .shadow(color: Theme.shadow.opacity(0.22), radius: 14, y: 6)
+        .shadow(color: Theme.shadow.opacity(0.10), radius: 2, y: 1)
     }
 }
 
@@ -360,7 +360,7 @@ private struct RingLook: View {
             PencilStroke(shape: circle, opacity: 0.45, width: 1)
         }
         .frame(width: size, height: size)
-        .shadow(color: Theme.ink.opacity(0.18), radius: 5, y: 3)
+        .shadow(color: Theme.shadow.opacity(0.18), radius: 5, y: 3)
         .frame(width: size + ColumnRing.room * 2, height: size + ColumnRing.room * 2)
     }
 }
