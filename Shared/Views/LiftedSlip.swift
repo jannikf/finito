@@ -14,7 +14,9 @@ struct LiftedSlip<Face: View>: View {
     @State private var cardHeight: CGFloat = 102
 
     var body: some View {
-        let shape = SketchShape(radius: upNext ? 17 : 9)
+        // As Up Next it keeps the card's own shape: its corners, its tilt and its tape, so a
+        // held card only lifts, and doesn't turn into a straight box.
+        let shape = SketchShape(radius: upNext ? 13 : 9)
         ZStack {
             natural(face(false))
                 .opacity(upNext ? 0 : 1)
@@ -27,7 +29,13 @@ struct LiftedSlip<Face: View>: View {
         .background {
             shape.fill(Theme.highlight)
                 .overlay { PencilStroke(shape: shape) }
+                .rotationEffect(.degrees(upNext ? 1 : 0))
                 .shadow(color: Theme.shadow.opacity(0.16), radius: 8, y: 4)
+        }
+        .overlay(alignment: .topLeading) {
+            NotebookTape()
+                .offset(x: 27, y: -8)
+                .opacity(upNext ? 1 : 0)
         }
         .scaleEffect(scale)
         .animation(.snappy(duration: 0.26), value: upNext)
