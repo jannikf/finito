@@ -205,8 +205,9 @@ struct TodayView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $openDay) { ArchiveDayView(day: $0) }
             .navigationDestination(isPresented: $showAllDays) { AllDaysView() }
-            // Where the column turns pages, Trash and Settings are pages of the book instead.
-            .navigationDestination(isPresented: pushesTrash) { TrashView() }
+            // A quick look in the bin: it slides up from the bottom, where the bin is. Where the
+            // column turns pages, Trash and Settings are pages of the book instead.
+            .sheet(isPresented: pushesTrash) { TrashView(inSheet: true) }
         }
         // The page curl lies over the pages, under the column.
         .overlay { if hasSidebar { paperGrain } }

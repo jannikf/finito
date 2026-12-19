@@ -1,6 +1,28 @@
 import SwiftUI
 import UIKit
 
+/// The Trash as a sheet over Today: the notebook paper, a grab handle, half height to start
+/// (all of it at accessibility text sizes, where half has no room), and up to full height.
+private struct TrashSheet: ViewModifier {
+    let on: Bool
+    let startsTall: Bool
+
+    func body(content: Content) -> some View {
+        if on {
+            content
+                // The sheet starts under its handle, not under the status bar.
+                .environment(\.pageTopIsSet, true)
+                .padding(.top, 14)
+                .background { SketchPaper().ignoresSafeArea() }
+                .presentationDetents(startsTall ? [.large] : [.medium, .large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground { SketchPaper() }
+        } else {
+            content
+        }
+    }
+}
+
 /// The trash can in Today's bottom-left corner: every deleted task, newest first, each with a
 /// Restore that puts it back at the end of today's list.
 struct TrashView: View {
@@ -16,11 +38,20 @@ struct TrashView: View {
     /// Where the bin has a column of its own, it closes the trash: no Back, and the page wears
     /// the wordmark like every other.
     var binTurnsBack = false
+    /// A sheet over Today on the iPhone: half height to start, pulled up for more, and swiped
+    /// down to close, so no Back and no wordmark.
+    var inSheet = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        SketchPage(title: String(localized: "Trash"), subtitle: subtitle, back: binTurnsBack ? nil : { dismiss() },
+        page
+            .modifier(TrashSheet(on: inSheet, startsTall: dynamicTypeSize.isAccessibilitySize))
+    }
+
+    private var page: some View {
+        SketchPage(title: String(localized: "Trash"), subtitle: subtitle, back: binTurnsBack || inSheet ? nil : { dismiss() },
                    trailing: store.trashed.isEmpty ? nil : (title: String(localized: "Empty Trash"), action: { confirmingEmpty = true }),
-                   headerID: "trashHeader", showsWordmark: binTurnsBack, titleScrolls: titleBesideGazza) {
+                   headerID: "trashHeader", showsWordmark: binTurnsBack && !inSheet, titleScrolls: titleBesideGazza) {
             if let foldX, !store.trashed.isEmpty {
                 spread(foldX: foldX)
             } else {
@@ -127,10 +158,12 @@ struct TrashView: View {
                     // Off to the right beside the title, standing on the card, so the list
                     // starts high up.
                     ZStack(alignment: .topLeading) {
-                        gazzaSays(size: 24, width: 200, height: 180, alignment: .trailing)
+                        // Smaller in the half-height sheet, so the first deleted tasks show.
+                        gazzaSays(size: inSheet ? 21 : 24, width: inSheet ? 170 : 200, height: inSheet ? 120 : 180,
+                                  alignment: .trailing)
                             .accessibilityElement(children: .combine)
                             // His line level with the count, below the title.
-                            .padding(.top, 50)
+                            .padding(.top, inSheet ? 8 : 50)
                         pageTitle
                     }
                     .padding(.bottom, -GazzaTaskPortrait.cardOverlap)

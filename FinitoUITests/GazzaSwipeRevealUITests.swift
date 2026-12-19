@@ -84,7 +84,9 @@ final class GazzaSwipeRevealUITests: XCTestCase {
         XCTAssertTrue(restore.waitForExistence(timeout: 3))
         restore.tap()
         XCTAssertTrue(app.staticTexts["trashEmpty"].waitForExistence(timeout: 3))
-        app.buttons["Back"].firstMatch.tap()
+        // The Trash is a sheet: it stays open to restore more, and swipes down to close (#65).
+        app.descendants(matching: .any)["trashHeader"].firstMatch.swipeDown(velocity: .fast)
+        XCTAssertTrue(restore.waitForNonExistence(timeout: 3))
         XCTAssertTrue(laundry.waitForExistence(timeout: 3), "The restored task is back on today's list")
         app.terminate()
     }
