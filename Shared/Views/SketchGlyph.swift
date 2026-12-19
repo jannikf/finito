@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The hand-drawn icons of the sketches, drawn in a unit square.
 enum SketchGlyphKind {
-    case plus, close, back, right, check, settings, pin, pinFilled, grip, sunset, repeats, home, bell, plan
+    case plus, close, back, right, check, settings, pin, pinFilled, grip, completedPage, repeats, home, bell, plan
 }
 
 struct SketchGlyph: View {
@@ -31,7 +31,7 @@ struct SketchGlyph: View {
             case .right:
                 line([(0.39, 0.17), (0.69, 0.5), (0.39, 0.82)])
             case .check:
-                line([(0.17, 0.5), (0.39, 0.7), (0.84, 0.25)], 2.35)
+                line(SketchTick.points, SketchTick.weight)
             case .settings:
                 for (row, knob) in [(0.23, 0.34), (0.5, 0.64), (0.77, 0.45)] as [(CGFloat, CGFloat)] {
                     line([(0.10, row), (0.90, row)], 1.0); dot(knob, row, 0.10)
@@ -44,19 +44,12 @@ struct SketchGlyph: View {
                     ctx.fill(p, with: .color(color))
                 }
                 line(outline); line([(0.50, 0.62), (0.49, 0.95)])
-            case .sunset:
-                // Half a sun sitting on the horizon, with short rays: today.
-                var sun = Path()
-                sun.addArc(center: CGPoint(x: 0.5 * s, y: 0.7 * s), radius: 0.24 * s,
-                           startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
-                ctx.stroke(sun, with: .color(color), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-                line([(0.06, 0.7), (0.94, 0.7)], 1.5)
-                line([(0.2, 0.85), (0.8, 0.85)], 1.1)
-                line([(0.5, 0.12), (0.5, 0.28)], 1.4)
-                line([(0.17, 0.27), (0.27, 0.37)], 1.4)
-                line([(0.83, 0.27), (0.73, 0.37)], 1.4)
-                line([(0.04, 0.52), (0.16, 0.54)], 1.3)
-                line([(0.96, 0.52), (0.84, 0.54)], 1.3)
+            case .completedPage:
+                // A notebook page with its corner folded over and a tick on it: the finished
+                // tasks. Square, so it isn't taken for the round Done button.
+                line([(0.20, 0.10), (0.63, 0.09), (0.83, 0.29), (0.82, 0.91), (0.19, 0.90), (0.20, 0.10)], 1.5)
+                line([(0.63, 0.09), (0.64, 0.29), (0.83, 0.29)], 1.2)
+                line([(0.33, 0.58), (0.46, 0.71), (0.70, 0.44)], 1.8)
             case .home:
                 // A little house: the first page, Today.
                 line([(0.10, 0.50), (0.50, 0.15), (0.90, 0.50)], 1.6)
@@ -115,6 +108,39 @@ struct SketchGlyph: View {
 }
 
 // MARK: - Tick-off circle
+
+/// The pencilled tick, drawn up to `progress`: the short stroke, then the long one. At 1 it's
+/// the `.check` glyph exactly, so a tick drawn on finishing matches the ones in Done.
+struct SketchTick: View, Animatable {
+    var size: CGFloat
+    var progress: CGFloat = 1
+    var color: Color = SketchTick.ink
+
+    nonisolated var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    static let points: [(CGFloat, CGFloat)] = [(0.17, 0.5), (0.39, 0.7), (0.84, 0.25)]
+    static let weight: CGFloat = 2.35
+    /// Dark on the Limone fill, in light mode and dark.
+    static let ink = Color(red: 0.165, green: 0.114, blue: 0.09)
+    /// How long the tick takes to draw on finishing.
+    static let drawDuration = 0.18
+
+    var body: some View {
+        Canvas { ctx, canvas in
+            guard progress > 0 else { return }
+            let s = canvas.width
+            var tick = Path()
+            tick.addLines(Self.points.map { CGPoint(x: $0.0 * s, y: $0.1 * s) })
+            ctx.stroke(progress >= 1 ? tick : tick.trimmedPath(from: 0, to: progress), with: .color(color),
+                       style: StrokeStyle(lineWidth: Self.weight, lineCap: .round, lineJoin: .round))
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
 
 /// A pencilled gold centre with eight tapered brush rays around the full circle.
 /// `rays` draws each mark base to tip in a quick clockwise stagger.
@@ -175,17 +201,5 @@ struct SketchSun: View, Animatable {
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
-    }
-}
-
-/// A small filled sun, as finished tasks fly to today's sun in the header.
-struct SketchFlyingSun: View {
-    var size: CGFloat
-    var body: some View {
-        ZStack {
-            Circle().fill(Theme.butter).frame(width: size, height: size)
-            SketchSun(size: size)
-        }
-        .frame(width: size, height: size)
     }
 }

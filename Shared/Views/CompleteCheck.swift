@@ -3,11 +3,12 @@ import SwiftUI
 import UIKit
 #endif
 
-/// A task's circle: a tap finishes the task. It fills with Limone and turns into a little
-/// sun, and the task drops to Done at the foot of the list, where a tap brings it back.
+/// A task's circle: a tap finishes the task. It fills with Limone with a pop and its pencil
+/// tick draws itself, then the task drops to Done at the foot of the list, ticked the same
+/// way, where a tap brings it back. (The sun is for the whole day done, not one task.)
 struct CompleteCheck: View {
     let size: CGFloat
-    /// Struck through and on its way: shown as the sun.
+    /// Struck through and on its way: shown ticked.
     let isStruck: Bool
     let title: String
     let isUpNext: Bool
@@ -19,8 +20,8 @@ struct CompleteCheck: View {
 
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var sunny = false
-    @State private var rayDraw: CGFloat = 0
+    @State private var filled = false
+    @State private var tickDraw: CGFloat = 0
 
     var body: some View {
         ZStack {
@@ -30,16 +31,18 @@ struct CompleteCheck: View {
             Circle()
                 .fill(Theme.butter)
                 .frame(width: size, height: size)
-                .scaleEffect(sunny || isStruck ? 1 : 0)
-            SketchSun(size: size, rays: isStruck ? 1 : rayDraw)
+                .scaleEffect(filled || isStruck ? 1 : 0)
+            PencilStroke(shape: Circle(), color: Theme.ink, opacity: 1, width: size > 24 ? 1.6 : 1.4)
+                .frame(width: size, height: size)
+            SketchTick(size: size * 0.66, progress: isStruck ? 1 : tickDraw)
         }
-        .scaleEffect(sunny || isStruck ? 1.12 : 1)
+        .scaleEffect(filled || isStruck ? 1.12 : 1)
         .frame(width: box, height: box)
         .contentShape(Rectangle())
         .onTapGesture { finish() }
         .onChange(of: isStruck) { _, struck in
             // Brought back: its circle starts empty again.
-            if !struck { sunny = false; rayDraw = 0 }
+            if !struck { filled = false; tickDraw = 0 }
         }
         .accessibilityElement()
         // One already finished, on its way off the list, reads as done and does nothing.
@@ -52,17 +55,18 @@ struct CompleteCheck: View {
     }
 
     private func finish() {
-        guard !isStruck, !sunny else { return }
+        guard !isStruck, !filled else { return }
         #if os(iOS)
         if hapticsOn { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
         #endif
         withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.5)) {
-            sunny = true
+            filled = true
         }
-        withAnimation(reduceMotion ? nil : .linear(duration: SketchSun.drawDuration)) {
-            rayDraw = 1
+        // The short stroke, then the long one, quick as a pencil.
+        withAnimation(reduceMotion ? nil : .easeOut(duration: SketchTick.drawDuration)) {
+            tickDraw = 1
         }
-        // Finish the 150 ms brush flourish before the task is struck through and drops.
+        // The tick is drawn before the task is struck through and drops.
         DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0 : 0.22)) { onComplete() }
     }
 }

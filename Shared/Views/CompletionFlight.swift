@@ -12,7 +12,7 @@ struct CompletionFlight: Identifiable {
     }
 }
 
-/// The task's little sun arcs up to today's sun in the header after its strike-through.
+/// The task's little tick arcs up to the Completed icon in the header after its strike-through.
 struct FlyingCheckView: View {
     let flight: CompletionFlight
     var onLanded: () -> Void
@@ -53,7 +53,8 @@ private struct CheckArc: ViewModifier, Animatable {
         let x = u * u * a.x + 2 * u * t * c.x + t * t * b.x
         let y = u * u * a.y + 2 * u * t * c.y + t * t * b.y
         let size = 20 - 9 * t
-        return SketchFlyingSun(size: size)
+        // What lands in Done: the filled circle with its tick.
+        return SketchCheck(size: size, done: true)
             .opacity(1 - 0.3 * t)
             .position(x: x, y: y)
     }

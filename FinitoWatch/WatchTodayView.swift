@@ -122,14 +122,18 @@ struct WatchTodayView: View {
         .accessibilityHint(done ? "Tap to undo" : "Tap to finish")
     }
 
-    /// The pencilled circle that fills with butter and grows the sun's rays, as on the iPhone.
+    /// The pencilled circle that fills with butter and draws its tick, as on the iPhone.
     private func check(_ done: Bool, size: CGFloat) -> some View {
         ZStack {
             Circle()
                 .fill(Theme.butter)
                 .frame(width: size, height: size)
                 .scaleEffect(done ? 1 : 0)
-            SketchSun(size: size, rays: done ? 1 : 0)
+                .animation(.spring(response: 0.28, dampingFraction: 0.5), value: done)
+            PencilStroke(shape: Circle(), color: Theme.ink, opacity: 1, width: 1.4)
+                .frame(width: size, height: size)
+            SketchTick(size: size * 0.66, progress: done ? 1 : 0)
+                .animation(done ? .easeOut(duration: SketchTick.drawDuration) : nil, value: done)
         }
         .scaleEffect(done ? 1.12 : 1)
         .frame(width: size + 8, height: size + 8)

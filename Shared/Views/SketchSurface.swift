@@ -34,7 +34,7 @@ struct CompletedButton: View {
 
     var body: some View {
         Button(action: action) {
-            SketchGlyph(kind: .sunset, size: size + 3)
+            SketchGlyph(kind: .completedPage, size: size + 3)
                 .background {
                     GeometryReader { g in
                         Color.clear
