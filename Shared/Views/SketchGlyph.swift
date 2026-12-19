@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The hand-drawn icons of the sketches, drawn in a unit square.
 enum SketchGlyphKind {
-    case plus, close, back, right, check, settings, pin, pinFilled, grip, completedPage, repeats, home, bell, plan
+    case plus, close, back, right, check, settings, pin, pinFilled, grip, repeats, home, bell, plan
 }
 
 struct SketchGlyph: View {
@@ -44,12 +44,6 @@ struct SketchGlyph: View {
                     ctx.fill(p, with: .color(color))
                 }
                 line(outline); line([(0.50, 0.62), (0.49, 0.95)])
-            case .completedPage:
-                // A notebook page with its corner folded over and a tick on it: the finished
-                // tasks. Square, so it isn't taken for the round Done button.
-                line([(0.20, 0.10), (0.63, 0.09), (0.83, 0.29), (0.82, 0.91), (0.19, 0.90), (0.20, 0.10)], 1.5)
-                line([(0.63, 0.09), (0.64, 0.29), (0.83, 0.29)], 1.2)
-                line([(0.33, 0.58), (0.46, 0.71), (0.70, 0.44)], 1.8)
             case .home:
                 // A little house: the first page, Today.
                 line([(0.10, 0.50), (0.50, 0.15), (0.90, 0.50)], 1.6)

@@ -34,7 +34,8 @@ struct CompletedButton: View {
 
     var body: some View {
         Button(action: action) {
-            SketchGlyph(kind: .completedPage, size: size + 3)
+            // The finished tasks' own mark, the ticked Limone circle each tile flies into.
+            SketchCheck(size: size + 2, done: true, lineWidth: 1.5)
                 .background {
                     GeometryReader { g in
                         Color.clear
@@ -46,12 +47,12 @@ struct CompletedButton: View {
                     if done > 0 {
                         Text("\(done)")
                             .font(Theme.text(10.5 * badge / 16, .bold))
-                            .foregroundStyle(Color(red: 0.165, green: 0.114, blue: 0.09))
+                            // Ink, so it stands off the Limone circle under it.
+                            .foregroundStyle(Theme.paper)
                             .monospacedDigit()
                             .padding(.horizontal, 4 * badge / 16)
                             .frame(minWidth: badge, minHeight: badge)
-                            .background { Pigment(shape: Capsule(), color: Theme.butter) }
-                            .overlay { PencilStroke(shape: Capsule(), width: 0.9) }
+                            .background { Capsule().fill(Theme.ink) }
                             .offset(x: 9 + (badge - 16) * 1.3, y: -7 - (badge - 16) * 1.3)
                             .contentTransition(.numericText(value: Double(done)))
                     }
