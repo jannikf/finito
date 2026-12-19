@@ -4386,6 +4386,22 @@
         }
       }
     },
+    "Focus on the Lock Screen" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokus på Låseskærm"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus sulla schermata di blocco"
+          }
+        }
+      }
+    },
     "Focus timer" : {
       "localizations" : {
         "da" : {
@@ -9662,6 +9678,7 @@
       }
     },
     "Up Next on the Lock Screen" : {
+      "extractionState" : "stale",
       "localizations" : {
         "da" : {
           "stringUnit" : {
@@ -9983,6 +10000,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quando completi tutte le attività"
+          }
+        }
+      }
+    },
+    "While the focus timer runs: its task and the time left, on the Lock Screen and in the Dynamic Island." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mens fokustimeren kører: opgaven og tiden tilbage, på Låseskærm og i Dynamic Island."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mentre il timer Focus è attivo: l’attività e il tempo che resta, sulla schermata di blocco e nella Dynamic Island."
           }
         }
       }

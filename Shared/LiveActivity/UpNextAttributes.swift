@@ -3,15 +3,20 @@ import ActivityKit
 import AppIntents
 import Foundation
 
-/// Up Next as a Live Activity, on the Lock Screen and in the Dynamic Island. Shared by the
-/// app, which starts and updates it, and the widget extension, which draws it.
+/// A running focus timer as a Live Activity, on the Lock Screen and in the Dynamic Island:
+/// there only while the timer runs. Shared by the app, which starts and updates it, and the
+/// widget extension, which draws it.
 struct UpNextAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
-        /// The task up next; nil once the list is done, for the activity's last word.
+        /// The task being focused on; nil in activities from before, that ended on "all done".
         var taskID: UUID?
         var title: String
-        /// How many follow it.
+        /// How many other tasks are on today's list.
         var remaining: Int
+        /// When the focus ends, while it runs.
+        var focusEnd: Date? = nil
+        /// What was left when it was paused.
+        var pausedLeft: TimeInterval? = nil
     }
 }
 

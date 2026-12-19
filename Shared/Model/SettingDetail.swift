@@ -11,7 +11,7 @@ enum SettingDetail {
     static let meetingPrep: LocalizedStringResource = "Adds your next meeting with others today as a task to prep for."
     static let estimates: LocalizedStringResource = "Give a task a time. Today says when they add up to more than a full day."
     static let focusTimer: LocalizedStringResource = "A timer on the Up Next card, to stay on one task."
-    static let lockScreen: LocalizedStringResource = "On the Lock Screen and in the Dynamic Island, with its circle to finish it."
+    static let lockScreen: LocalizedStringResource = "While the focus timer runs: its task and the time left, on the Lock Screen and in the Dynamic Island."
     static let encores: LocalizedStringResource = "Gazza counts the days in a row you clear the list."
     static let dayCard: LocalizedStringResource = "Share a picture of your finished day, without task titles."
     static let season: LocalizedStringResource = "A look back at your year, under Completed."
