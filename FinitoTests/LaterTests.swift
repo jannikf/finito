@@ -33,6 +33,36 @@ final class LaterTests: XCTestCase {
                            .map { calendar.component(.weekday, from: $0) }, 2, "Monday")
     }
 
+    /// "Coming up" by when (#71). The 7th is a Monday, the 9th a Wednesday.
+    func testGroupsByWhen() {
+        let today = day(9)
+        func group(_ d: Int, month: Int = 12) -> LaterGroup { LaterGroup.of(day(d, month: month), calendar: calendar, today: today) }
+        XCTAssertEqual(group(10), .tomorrow)
+        XCTAssertEqual(group(11), .thisWeek)
+        XCTAssertEqual(group(13), .thisWeek, "Sunday is still this week")
+        XCTAssertEqual(group(14), .nextWeek, "Monday starts next week")
+        XCTAssertEqual(group(20), .nextWeek)
+        XCTAssertEqual(group(21), .later)
+        // From a Sunday, tomorrow is next week's Monday: it's tomorrow.
+        XCTAssertEqual(LaterGroup.of(day(14), calendar: calendar, today: day(13)), .tomorrow)
+        XCTAssertEqual(LaterGroup.of(day(15), calendar: calendar, today: day(13)), .nextWeek)
+
+        // With weeks starting on Sunday, next week is still Monday to Sunday.
+        var us = calendar
+        us.firstWeekday = 1
+        XCTAssertEqual(LaterGroup.of(day(13), calendar: us, today: today), .thisWeek)
+        XCTAssertEqual(LaterGroup.of(day(14), calendar: us, today: today), .nextWeek)
+
+        let s = FinitoStore(persistence: nil, now: { today }, calendar: calendar)
+        for (title, d) in [("Far", 30), ("Mon", 14), ("Thu", 10), ("Fri", 11)] {
+            let task = s.add(title)!
+            s.setPlan(task.id, to: .on(day(d), calendar: calendar))
+        }
+        let grouped = LaterGroup.grouped(s.scheduled, calendar: calendar, today: today)
+        XCTAssertEqual(grouped.map(\.group), [.tomorrow, .thisWeek, .nextWeek, .later])
+        XCTAssertEqual(grouped.map { $0.tasks.map(\.title) }, [["Thu"], ["Fri"], ["Mon"], ["Far"]])
+    }
+
     func testPlanningTakesATaskOffTodayUntilItsDay() {
         var time = day(7)
         let s = FinitoStore(persistence: nil, now: { time }, calendar: calendar)

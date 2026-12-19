@@ -487,6 +487,22 @@
         }
       }
     },
+    "%lld days in a row" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld dage i træk"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld giorni di fila"
+          }
+        }
+      }
+    },
     "%lld days with something finished" : {
       "localizations" : {
         "da" : {
@@ -583,22 +599,6 @@
         }
       }
     },
-    "%lld tasks completed today" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld opgaver fuldført i dag"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld attività completate oggi"
-          }
-        }
-      }
-    },
     "%lld tasks finished" : {
       "localizations" : {
         "da" : {
@@ -627,6 +627,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld attività da fare"
+          }
+        }
+      }
+    },
+    "%lld tasks today" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld opgaver i dag"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld attività oggi"
           }
         }
       }
@@ -766,22 +782,6 @@
         }
       }
     },
-    "1 task completed today" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 opgave fuldført i dag"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 attività completata oggi"
-          }
-        }
-      }
-    },
     "1 task finished" : {
       "localizations" : {
         "da" : {
@@ -794,6 +794,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 attività completata"
+          }
+        }
+      }
+    },
+    "1 task today" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 opgave i dag"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 attività oggi"
           }
         }
       }
@@ -3376,6 +3392,22 @@
         }
       }
     },
+    "Do Today" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gør i dag"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai oggi"
+          }
+        }
+      }
+    },
     "Do laundry" : {
       "localizations" : {
         "da" : {
@@ -3628,38 +3660,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Svuota Cestino"
-          }
-        }
-      }
-    },
-    "Encore! %lld days in a row" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ekstranummer! %lld dage i træk"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bis! %lld giorni di fila"
-          }
-        }
-      }
-    },
-    "Encore: %lld days in a row with the list cleared" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ekstranummer: %lld dage i træk med listen ryddet"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bis: %lld giorni di fila con la lista svuotata"
           }
         }
       }
@@ -5108,6 +5108,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Più tardi"
+          }
+        }
+      }
+    },
+    "Later On" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senere"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Più avanti"
           }
         }
       }
@@ -9165,6 +9181,22 @@
         }
       }
     },
+    "This Week" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne uge"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa settimana"
+          }
+        }
+      }
+    },
     "This encore has encores." : {
       "localizations" : {
         "da" : {
@@ -9791,22 +9823,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Versione %@"
-          }
-        }
-      }
-    },
-    "View completed" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se fuldførte"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vedi completate"
           }
         }
       }
