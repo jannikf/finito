@@ -150,6 +150,24 @@ final class FinitoUITests: XCTestCase {
         XCTAssertNotEqual(app.buttons["complete-Call Mom"].value as? String, "Up next")
     }
 
+    /// Return on the empty typing row ends adding, each time: the row and keyboard go and
+    /// the app carries on (#75).
+    func testReturnOnTheEmptyRowEndsAdding() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FinitoDemo"]
+        app.launch()
+        let field = app.textFields["addTaskField"]
+        for typed in ["", "Buy milk\n", "Water plants\nPost a letter\n"] {
+            app.buttons["addTaskButton"].tap()
+            XCTAssertTrue(field.waitForExistence(timeout: 3))
+            field.typeText(typed + "\n")
+            XCTAssertTrue(field.waitForNonExistence(timeout: 3), "the typing row closes")
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3), "the keyboard goes")
+            XCTAssertEqual(app.state, .runningForeground)
+        }
+        XCTAssertTrue(app.buttons["complete-Buy milk"].exists)
+    }
+
     func testFinishBringBackClearAndOpenCompleted() {
         let app = XCUIApplication()
         app.launchArguments = ["-FinitoDemo"]
