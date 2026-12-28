@@ -110,4 +110,43 @@ final class TaskMenuUITests: XCTestCase {
         let anna = check("Reply to Anna about Saturday").frame.minY
         XCTAssertTrue(haircut < laundry && laundry < anna, "Back in its place")
     }
+
+    /// Later's ⋯ opens Plan: the calendar opens, Someday moves the task there, and Today brings it
+    /// back to the list (#76).
+    func testLaterPlansADayAndBringsBackToToday() {
+        title("Do laundry").press(forDuration: 0.8)
+        XCTAssertTrue(wait(menu))
+        app.buttons["heldMenu.clock.arrow.circlepath"].tap()
+        XCTAssertTrue(wait(app.buttons["heldMenu.sunrise"]))
+        app.buttons["heldMenu.sunrise"].tap()
+        XCTAssertTrue(wait(check("Do laundry"), gone: true))
+
+        app.buttons["laterLink"].tap()
+        let more = app.buttons["More for Do laundry"]
+        XCTAssertTrue(wait(more))
+        shot("later")
+        more.tap()
+        let delete = app.buttons["laterDelete"]
+        XCTAssertTrue(wait(delete))
+        XCTAssertTrue(app.buttons["Tomorrow"].isSelected, "It opens on the day it has")
+        sleep(1)
+        shot("later-plan")
+        app.buttons["On a day"].tap()
+        XCTAssertTrue(wait(app.buttons["Next month"]))
+        sleep(1)
+        shot("later-plan-calendar")
+        XCTAssertTrue(app.buttons["On a day"].isSelected)
+        XCTAssertFalse(app.buttons["Tomorrow"].isSelected, "One choice at a time")
+        XCTAssertTrue(delete.isHittable, "The sheet grows with the calendar")
+        app.buttons["Someday"].tap()
+        XCTAssertTrue(wait(delete, gone: true), "Choosing closes the panel")
+
+        more.tap()
+        XCTAssertTrue(wait(delete))
+        XCTAssertTrue(app.buttons["Someday"].isSelected)
+        app.descendants(matching: .any)["planPicker"].buttons["Today"].firstMatch.tap()
+        XCTAssertTrue(wait(delete, gone: true))
+        if app.buttons["laterDone"].exists { app.buttons["laterDone"].tap() }
+        XCTAssertTrue(wait(check("Do laundry")), "It's on today's list")
+    }
 }

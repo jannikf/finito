@@ -8,6 +8,8 @@ struct PlanPicker: View {
     var today: Date = Date()
     /// A reminder's task has a day or none: Reminders has no Someday.
     var allowsSomeday = true
+    /// Every choice, next week too, whatever is on in Advanced: for a task already in Later.
+    var offersAll = false
     @AppStorage(Feature.laterDays.key) private var laterDays = false
     @AppStorage(Feature.someday.key) private var someday = false
     /// The calendar is open under "On a day".
@@ -19,8 +21,11 @@ struct PlanPicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             option("Today", chosen: plan == nil && !choosingDay) { plan = nil; choosingDay = false }
-            if laterDays {
-            option("Tomorrow", chosen: plan == tomorrowPlan) { plan = tomorrowPlan; choosingDay = false }
+            if laterDays || offersAll {
+            option("Tomorrow", chosen: plan == tomorrowPlan && !choosingDay) { plan = tomorrowPlan; choosingDay = false }
+            if offersNextWeek {
+                option("Next Week", chosen: plan == nextWeekPlan && !choosingDay) { plan = nextWeekPlan; choosingDay = false }
+            }
             option("On a day", chosen: isPickedDay || choosingDay) {
                 withAnimation(.snappy(duration: 0.2)) { choosingDay.toggle() }
             } detail: {
@@ -39,7 +44,7 @@ struct PlanPicker: View {
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
             }
-            if someday && allowsSomeday { option("Someday", chosen: plan == .someday) { plan = .someday } }
+            if (someday || offersAll) && allowsSomeday { option("Someday", chosen: plan == .someday && !choosingDay) { plan = .someday } }
         }
         .animation(.snappy(duration: 0.2), value: plan)
         .accessibilityElement(children: .contain)
@@ -48,9 +53,12 @@ struct PlanPicker: View {
 
     private var tomorrow: Date { calendar.date(byAdding: .day, value: 1, to: today) ?? today }
     private var tomorrowPlan: TaskPlan { .on(tomorrow, calendar: calendar) }
-    /// A day other than tomorrow.
+    private var nextWeekPlan: TaskPlan { .nextWeek(calendar: calendar, today: today) }
+    /// Not on a Sunday, when next week starts tomorrow.
+    private var offersNextWeek: Bool { offersAll && nextWeekPlan != tomorrowPlan }
+    /// A day without a choice of its own above.
     private var isPickedDay: Bool {
-        if case .day = plan, plan != tomorrowPlan { return true }
+        if case .day = plan, plan != tomorrowPlan, !(offersNextWeek && plan == nextWeekPlan) { return true }
         return false
     }
     /// The day planned, or a week from today to start from.

@@ -7,6 +7,10 @@ struct LaterList: View {
     @Environment(FinitoStore.self) private var store
     /// Something happened worth saying out loud, as the row it was on has gone.
     var onMoved: (String) -> Void = { _ in }
+    /// Whether a task's Plan panel is open: the Mac's side panel stays while it is.
+    var onChoosing: (Bool) -> Void = { _ in }
+    /// The task whose Plan panel is open.
+    @State private var choosingID: UUID?
     /// A task moving to another group slides there rather than fading out and in.
     @Namespace private var rows
 
@@ -29,6 +33,8 @@ struct LaterList: View {
         }
         .animation(.snappy(duration: 0.3), value: store.later.map(\.id))
         .animation(.snappy(duration: 0.3), value: store.later.map(\.plan))
+        .onChange(of: choosingID) { _, id in onChoosing(id != nil) }
+        .onDisappear { onChoosing(false) }
     }
 
     private func section(_ title: String, tasks: [TaskItem]) -> some View {
@@ -51,8 +57,8 @@ struct LaterList: View {
         .transition(.opacity)
     }
 
-    /// The task, then when it's for (where the eye looks for a date), then its menu, which
-    /// also brings it to today.
+    /// The task, then when it's for (where the eye looks for a date), then ⋯, which opens
+    /// its Plan panel.
     private func row(_ task: TaskItem) -> some View {
         let when = task.plan?.label(calendar: store.calendar, today: store.today) ?? ""
         return HStack(spacing: 10) {
@@ -70,32 +76,20 @@ struct LaterList: View {
                     .contentTransition(.opacity)
                     .accessibilityIdentifier("laterDate")
             }
-            Menu {
-                Button {
-                    plan(task, nil)
-                } label: {
-                    Label("Do Today", systemImage: "arrow.up")
-                }
-                Divider()
-                let tomorrowPlan = TaskPlan.on(tomorrow, calendar: store.calendar)
-                let nextWeek = TaskPlan.nextWeek(calendar: store.calendar, today: store.today)
-                if task.plan != tomorrowPlan { Button("Tomorrow") { plan(task, tomorrowPlan) } }
-                if task.plan != nextWeek { Button("Next Week") { plan(task, nextWeek) } }
-                if task.plan != .someday, task.reminder == nil { Button("Someday") { plan(task, .someday) } }
-                Divider()
-                Button("Delete", role: .destructive) {
-                    withAnimation(.snappy) { _ = store.delete(task.id) }
-                }
-            } label: {
+            Button { choosingID = task.id } label: {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(Theme.faded)
                     .frame(width: 36, height: 44)
                     .contentShape(Rectangle())
             }
-            .menuStyle(.button)
             .buttonStyle(.plain)
-            .fixedSize()
+            .popover(isPresented: choosing(task)) {
+                LaterPlanPanel(task: task) { plan(task, $0) } onDelete: {
+                    choosingID = nil
+                    withAnimation(.snappy) { _ = store.delete(task.id) }
+                }
+            }
             .accessibilityLabel("More for \(task.title)")
             .accessibilityIdentifier("laterMore")
         }
@@ -105,13 +99,82 @@ struct LaterList: View {
         .accessibilityAction(named: Text("Do today")) { plan(task, nil) }
     }
 
-    private var tomorrow: Date { store.calendar.date(byAdding: .day, value: 1, to: store.today) ?? store.today }
+    private func choosing(_ task: TaskItem) -> Binding<Bool> {
+        Binding(get: { choosingID == task.id }, set: { if !$0, choosingID == task.id { choosingID = nil } })
+    }
 
     private func plan(_ task: TaskItem, _ plan: TaskPlan?) {
+        choosingID = nil
+        guard plan != task.plan else { return }
         withAnimation(.snappy(duration: 0.3)) { store.setPlan(task.id, to: plan) }
         let when = plan?.label(calendar: store.calendar, today: store.today)
         onMoved(when.map { String(localized: "\(task.title) moved to \($0)") }
                 ?? String(localized: "\(task.title) is on today’s list"))
+    }
+}
+
+/// What ⋯ opens on a task in Later: when it's for, as in Plan on Today, and Delete. A sheet on
+/// the iPhone, a popover on the Mac.
+private struct LaterPlanPanel: View {
+    let task: TaskItem
+    let onPlan: (TaskPlan?) -> Void
+    let onDelete: () -> Void
+    @Environment(FinitoStore.self) private var store
+    @State private var height: CGFloat = 420
+
+    var body: some View {
+        #if os(macOS)
+        content
+            .padding(18)
+            .frame(width: 320)
+            .background { SketchPaper() }
+        #else
+        ScrollView {
+            content
+                .padding(.horizontal, 24)
+                .padding(.top, 28)
+                .padding(.bottom, 12)
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(minWidth: 320)
+        .background { SketchPaper().ignoresSafeArea() }
+        // As tall as its choices, taller while the calendar is open.
+        .presentationDetents([.height(height)])
+        .presentationDragIndicator(.visible)
+        #endif
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            NotebookTitle(title: String(localized: "Plan"), size: 24)
+            Text(task.title)
+                .font(Theme.text(14, .medium))
+                .foregroundStyle(Theme.faded)
+                .lineLimit(2)
+                .padding(.top, 4)
+                .padding(.bottom, 10)
+            PlanPicker(plan: Binding(get: { task.plan }, set: onPlan), calendar: store.calendar, today: store.today,
+                       allowsSomeday: task.reminder == nil, offersAll: true)
+            SketchRule(opacity: 0.5)
+                .padding(.vertical, 4)
+            Button(role: .destructive, action: onDelete) {
+                HStack(spacing: 12) {
+                    Image(systemName: "trash")
+                        .font(.system(size: 15))
+                        .frame(width: 20)
+                        .accessibilityHidden(true)
+                    Text("Delete")
+                        .font(Theme.text(17, .medium))
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(Theme.accent)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("laterDelete")
+        }
     }
 }
 

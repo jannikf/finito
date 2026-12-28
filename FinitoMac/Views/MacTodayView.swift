@@ -79,14 +79,16 @@ struct MacTodayView: View {
         .finishing(finisher, store: store, showingToday: showingToday)
         .background {
             // ⌘Z undoes the last finished or removed task while its Undo slip is showing;
-            // ⌘N adds a task.
+            // ⌘N adds a task. Neither while Later covers Today.
             Button("Undo") { finisher.undoLatest(in: store) }
                 .keyboardShortcut("z", modifiers: .command)
+                .disabled(model.route != nil)
                 .opacity(0)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             Button("Add a task", action: startDraft)
                 .keyboardShortcut("n", modifiers: .command)
+                .disabled(model.route != nil)
                 .opacity(0)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)

@@ -3328,22 +3328,6 @@
         }
       }
     },
-    "Do Today" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gør i dag"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fai oggi"
-          }
-        }
-      }
-    },
     "Do laundry" : {
       "localizations" : {
         "da" : {
