@@ -42,8 +42,8 @@ struct WatchTodayView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 upNextCard(first)
-                    // Room for Gazza standing on the card.
-                    .padding(.top, 40)
+                    // Room for the card's tape.
+                    .padding(.top, 10)
                 let rest = Array(store.tasks.dropFirst())
                 if !rest.isEmpty {
                     Text(rest.count == 1 ? "1 more after it" : "\(rest.count) more after it")
@@ -82,14 +82,6 @@ struct WatchTodayView: View {
             .padding(.trailing, 8)
             .padding(.vertical, 11)
             .notebookCard(tapeRoll: task.id)
-            .overlay(alignment: .topTrailing) {
-                Image(decorative: "GazzaToday")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 66)
-                    .offset(x: -6, y: -47)
-                    .allowsHitTesting(false)
-            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(done ? String(localized: "\(task.title), done") : task.title)

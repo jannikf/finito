@@ -41,7 +41,7 @@ struct MacSubpage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
-    /// Completed sets its title in its own content, beside Gazza, as on the iPhone and the Duo.
+    /// Completed sets its title in its own content, as on the iPhone and the Duo.
     private var titleScrolls: Bool { route == .completedTasks }
 
     private func goBack() {

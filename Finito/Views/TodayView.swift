@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Today: compact Gazza overture, a taped paper Up Next card, and the original task controls.
+/// Today: the title, a taped paper Up Next card, and the original task controls.
 struct TodayView: View {
     @Environment(FinitoStore.self) var store
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -268,7 +268,7 @@ struct TodayView: View {
         }
         .onChange(of: store.tasks.isEmpty) { _, empty in
             // The last task finished with the typing row still up: the row would hold the
-            // list (and Gazza's overture) up instead of the cleared workbench. Closing the
+            // list up instead of the cleared workbench. Closing the
             // field is as tapping away: anything typed is kept.
             // The keyboard goes first, while the list that follows it is still here to hear.
             guard empty && drafting else { return }
@@ -329,7 +329,7 @@ struct TodayView: View {
             header
             HStack(spacing: 0) {
                 if isSpread {
-                    GazzaPage(reaction: reaction, scene: gazzaScene, inset: inset, isDropTarget: overDonePage,
+                    GazzaPage(reaction: reaction, cleared: isDayCleared, inset: inset, isDropTarget: overDonePage,
                               doneFrames: doneFrames, carriedID: carriedDone?.item.id,
                               onTapGazza: { finisher.gazza.anotherLine() })
                         .modifier(TaskReorderPress.Attach(canBegin: { finishedItem(at: $0) != nil }, onPress: carryFinished))

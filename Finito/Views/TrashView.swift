@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// The Trash as a sheet over Today: the notebook paper and a grab handle, full height (half
-/// had no room for Gazza and the empty page), swiped down to close.
+/// had no room for the empty page), swiped down to close.
 private struct TrashSheet: ViewModifier {
     let on: Bool
 
@@ -31,8 +31,8 @@ struct TrashView: View {
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
     @State private var confirmingEmpty = false
     @State private var pageWidth: CGFloat = 0
-    /// The fold, on the Duo opened up: Gazza and his line on the left page, the bin's
-    /// contents on the right.
+    /// The fold, on the Duo opened up: the title on the left page, the bin's contents on
+    /// the right.
     var foldX: CGFloat? = nil
     /// Where the bin has a column of its own, it closes the trash: no Back, and the page wears
     /// the wordmark like every other.
@@ -48,7 +48,7 @@ struct TrashView: View {
     private var page: some View {
         SketchPage(title: String(localized: "Trash"), subtitle: subtitle, back: binTurnsBack || inSheet ? nil : { dismiss() },
                    trailing: store.trashed.isEmpty ? nil : (title: String(localized: "Empty Trash"), action: { confirmingEmpty = true }),
-                   headerID: "trashHeader", showsWordmark: binTurnsBack && !inSheet, titleScrolls: titleBesideGazza) {
+                   headerID: "trashHeader", showsWordmark: binTurnsBack && !inSheet) {
             if let foldX, !store.trashed.isEmpty {
                 spread(foldX: foldX)
             } else {
@@ -63,21 +63,6 @@ struct TrashView: View {
         }
     }
 
-    /// Gazza's word on the bin, over his head, the line reaching down to his beak.
-    private func gazzaSays(size: CGFloat, width: CGFloat, height: CGFloat,
-                           alignment: Alignment = .center) -> some View {
-        VStack(spacing: 0) {
-            GazzaSpeech(text: String(localized: "Kept for \(FinitoStore.trashKeepsDays) days, darling."), size: size,
-                        pointer: SpeechPointer(at: 0.4, to: CGSize(width: 4, height: 22), bow: 5))
-                .frame(width: width)
-                // The line ends a little way into the portrait, just over his beak.
-                .padding(.bottom, -height * 0.1)
-                .zIndex(1)
-            ReferenceGazza(asset: "GazzaRescue").frame(width: height * 0.94, height: height)
-        }
-        .frame(maxWidth: .infinity, alignment: alignment)
-    }
-
     private var rows: some View {
         VStack(spacing: 0) {
             ForEach(Array(store.trashed.enumerated()), id: \.element.id) { index, item in
@@ -90,36 +75,9 @@ struct TrashView: View {
         .notebookCard(tilted: false)
     }
 
-    /// In a single column with something in the bin, the title scrolls with the list, so Gazza
-    /// can stand beside it rather than under it.
-    private var titleBesideGazza: Bool { foldX == nil && !store.trashed.isEmpty }
-
-    /// The title and count, where the header would put them.
-    private var pageTitle: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            NotebookTitle(title: String(localized: "Trash"), size: SketchNavHeader.titleSize)
-            if let subtitle {
-                Text(subtitle)
-                    .font(Theme.text(14, .medium))
-                    .foregroundStyle(Theme.faded)
-            }
-        }
-        .foregroundStyle(Theme.ink)
-        .padding(.top, SketchNavHeader.titleDrop)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-    }
-
     private func spread(foldX: CGFloat) -> some View {
         HStack(alignment: .top, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                Spacer(minLength: 12)
-                gazzaSays(size: 26, width: 210, height: 245)
-                    .padding(.bottom, 24)
-            }
-            .accessibilityElement(children: .combine)
-            .padding(.horizontal, sketchInset)
-            .frame(width: foldX)
+            Color.clear.frame(width: foldX)
             ScrollView {
                 rows
                     .padding(.horizontal, sketchInset)
@@ -151,22 +109,10 @@ struct TrashView: View {
                     .padding(.bottom, 160)
                     .containerRelativeFrame(.vertical)
             } else {
-                VStack(alignment: .leading, spacing: 0) {
-                    // Off to the right beside the title, standing on the card, so the list
-                    // starts high up.
-                    ZStack(alignment: .topLeading) {
-                        gazzaSays(size: 24, width: 200, height: 180, alignment: .trailing)
-                            .accessibilityElement(children: .combine)
-                            // His line level with the count, below the title.
-                            .padding(.top, 50)
-                        pageTitle
-                    }
-                    .padding(.bottom, -GazzaTaskPortrait.cardOverlap)
-                    .zIndex(1)
-                    rows
-                }
-                .padding(.horizontal, sketchInset)
-                .padding(.bottom, 28)
+                rows
+                    .padding(.horizontal, sketchInset)
+                    .padding(.top, 20)
+                    .padding(.bottom, 28)
             }
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { pageWidth = $0 }
@@ -186,12 +132,13 @@ struct TrashView: View {
 
     private var subtitle: String? {
         let count = store.trashed.count
-        return count == 0 ? nil : count == 1 ? String(localized: "1 deleted task") : String(localized: "\(count) deleted tasks")
+        guard count > 0 else { return nil }
+        let tasks = count == 1 ? String(localized: "1 deleted task") : String(localized: "\(count) deleted tasks")
+        return tasks + " · " + String(localized: "kept for \(FinitoStore.trashKeepsDays) days")
     }
 
     private var empty: some View {
         VStack(spacing: 14) {
-            ReferenceGazza(asset: "GazzaRescue").frame(height: 210)
             Text("The trash is empty")
                 .font(Theme.text(25, .bold))
                 .foregroundStyle(Theme.ink)

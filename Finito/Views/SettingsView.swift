@@ -119,10 +119,6 @@ struct SettingsView: View {
                 syncSection
                 appearanceSection
                 finito
-                ReferenceGazza(asset: "GazzaRevealConfident")
-                    .frame(width: 120, height: 160)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.top, 20)
             }
             .padding(.horizontal, sketchInset)
             .padding(.bottom, 30)

@@ -5,7 +5,7 @@ struct WorkbenchState: View {
     let completedCount: Int
     let reaction: GazzaReaction
     var compact = false
-    /// False where Gazza has a page of his own (the Duo opened up).
+    /// False where Gazza takes his bow on the page across the fold (the Duo opened up).
     var withGazza = true
     /// Days in a row with the list cleared, today's included.
     var encores = 0
@@ -39,10 +39,10 @@ struct WorkbenchState: View {
                     }
                 }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    // Exactly where TodayOverture puts it (14 + 34 compact, else 16 plus the
-                    // drop), so "Today" stays put when the first task arrives or the last goes.
+                    // Exactly where TodayOverture puts it (48 compact, else 16 plus the drop), so "Today" stays put when the first task arrives or the last goes.
                     .padding(.top, compact ? 24 : 16 + SketchNavHeader.titleDrop - 34)
-                if withGazza {
+                // He speaks only once the list is done.
+                if withGazza && cleared {
                     GazzaSpeech(text: reaction.line, size: compact ? 22 : 26,
                                 pointer: SpeechPointer(at: 0.35, to: CGSize(width: -14, height: 30), bow: 7))
                         .frame(width: compact ? 140 : 160)
@@ -58,8 +58,8 @@ struct WorkbenchState: View {
                     ReferenceGazza(asset: cleared ? "GazzaCleared" : "GazzaEmptyTrousers")
                         // A little smaller when cleared, so "All done!" has room to breathe
                         // and the page fits a small iPhone without scrolling.
-                        .frame(height: compact ? 210 : cleared ? 236 : 260)
-                        .padding(.top, 14)
+                        .frame(height: cleared ? (compact ? 210 : 236) : (compact ? 140 : 170))
+                        .padding(.top, cleared ? 14 : 48)
                 }
                 Text(cleared ? "All done!" : "A clear workbench.")
                     .font(Theme.text(cleared ? (compact ? 34 : 40) : (compact ? 25 : 28), .bold))

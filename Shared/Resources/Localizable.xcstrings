@@ -862,22 +862,6 @@
         }
       }
     },
-    "A fermata. Take a breath." : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En fermat. Træk vejret."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una corona. Respira."
-          }
-        }
-      }
-    },
     "A full day" : {
       "localizations" : {
         "da" : {
@@ -954,22 +938,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serata tranquilla? Perfetto."
-          }
-        }
-      }
-    },
-    "A respectable performance." : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En hæderlig forestilling."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un’esibizione rispettabile."
           }
         }
       }
@@ -1760,22 +1728,6 @@
         }
       }
     },
-    "Andante, darling. One bar at a time." : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Andante, skat. Én takt ad gangen."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Andante, tesoro. Una battuta alla volta."
-          }
-        }
-      }
-    },
     "Andiamo! Act one." : {
       "localizations" : {
         "da" : {
@@ -2364,22 +2316,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bravo! Tempo scaduto"
-          }
-        }
-      }
-    },
-    "Bravo! Time’s up. Curtain on it?" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bravo! Tiden er gået. Tæppe for den?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bravo! Tempo scaduto. Sipario?"
           }
         }
       }
@@ -3840,22 +3776,6 @@
         }
       }
     },
-    "Eyes on the score, cara." : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Øjnene på noderne, cara."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Occhi sullo spartito, cara."
-          }
-        }
-      }
-    },
     "FINITO! Bravissimo!" : {
       "localizations" : {
         "da" : {
@@ -5077,18 +4997,18 @@
         }
       }
     },
-    "Kept for %lld days, darling." : {
+    "kept for %lld days" : {
       "localizations" : {
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gemmes i %lld dage, skat."
+            "value" : "gemmes i %lld dage"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conservate per %lld giorni, tesoro."
+            "value" : "nel Cestino per %lld giorni"
           }
         }
       }
@@ -6676,22 +6596,6 @@
         }
       }
     },
-    "Pianissimo. Nobody disturbs the maestro." : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pianissimo. Ingen forstyrrer maestroen."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pianissimo. Il maestro non si disturba."
-          }
-        }
-      }
-    },
     "Piano, piano. Breathe." : {
       "localizations" : {
         "da" : {
@@ -8164,18 +8068,18 @@
         }
       }
     },
-    "Starts a focus timer with Gazza" : {
+    "Starts a focus timer" : {
       "localizations" : {
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Starter en fokustimer med Gazza"
+            "value" : "Starter en fokustimer"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avvia un timer Focus con Gazza"
+            "value" : "Avvia un timer Focus"
           }
         }
       }
@@ -8612,22 +8516,6 @@
         }
       }
     },
-    "Tempo! Keep it steady." : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tempo! Hold takten."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ritmo! Tienilo costante."
-          }
-        }
-      }
-    },
     "Ten tasks?! Have mercy!" : {
       "localizations" : {
         "da" : {
@@ -9002,22 +8890,6 @@
         }
       }
     },
-    "The orchestra is with you." : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Orkestret er med dig."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’orchestra è con te."
-          }
-        }
-      }
-    },
     "The programme grows. Again." : {
       "localizations" : {
         "da" : {
@@ -9030,38 +8902,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il cartellone cresce. Di nuovo."
-          }
-        }
-      }
-    },
-    "The reviews are not in yet." : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anmeldelserne er ikke kommet endnu."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le recensioni non sono ancora uscite."
-          }
-        }
-      }
-    },
-    "The reviews were excellent." : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anmeldelserne var fremragende."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le recensioni sono state ottime."
           }
         }
       }
@@ -9385,22 +9225,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oggi"
-          }
-        }
-      }
-    },
-    "Today · %lld completed" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I dag · %lld fuldført"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oggi · completate: %lld"
           }
         }
       }

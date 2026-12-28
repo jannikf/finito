@@ -96,7 +96,7 @@ final class FinitoUITests: XCTestCase {
         XCTAssertTrue(completed(app, 4).waitForExistence(timeout: 3), "the completed count updates")
         XCTAssertTrue(app.buttons["done-Call Mom"].waitForExistence(timeout: 3), "it waits under the list")
         XCTAssertTrue(app.buttons["complete-Book a haircut"].exists, "the list stays on screen")
-        XCTAssertTrue(app.buttons["addTaskButton"].exists, "Gazza never blocks the controls")
+        XCTAssertTrue(app.buttons["addTaskButton"].exists, "the controls stay in reach")
         shot(app, "task-finished")
     }
 

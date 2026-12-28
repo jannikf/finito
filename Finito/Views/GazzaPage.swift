@@ -1,14 +1,12 @@
 import SwiftUI
 
 /// The left page of the Duo opened up: what's done today, across the fold from what's still
-/// to do. A tick on the right lands here; a tap on a finished check sends it back. Gazza
-/// stands at the foot of the page, the same Gazza who otherwise perches on Up Next, so he
-/// moves here rather than appearing twice.
+/// to do. A tick on the right lands here; a tap on a finished check sends it back. Once
+/// the list is done, Gazza takes his bow at the foot of the page.
 struct GazzaPage: View {
-    enum Scene { case tasks, empty, cleared }
-
     let reaction: GazzaReaction
-    let scene: Scene
+    /// Everything on the list is done.
+    let cleared: Bool
     /// The page's side margin, as the list's on the right page.
     let inset: CGFloat
     /// A task carried from the right page is over this one: let go, it's finished.
@@ -22,19 +20,10 @@ struct GazzaPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(SettingsKey.haptics) private var hapticsOn = true
 
-    // With a page of his own, Gazza moves: a bow as the list is cleared, a hop as a task lands
-    // on his page, a lean toward the fold while one is carried over it, a wiggle when tapped.
+    // With a page of his own, Gazza moves: a bow as the list is cleared, a wiggle when tapped.
     @State private var tilt: Double = 0
     @State private var lift: CGFloat = 0
     @State private var performing: Task<Void, Never>?
-
-    private var asset: String {
-        switch scene {
-        case .tasks: GazzaTaskArtwork(pose: reaction.pose).rawValue
-        case .empty: "GazzaEmptyTrousers"
-        case .cleared: "GazzaCleared"
-        }
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -52,7 +41,12 @@ struct GazzaPage: View {
                 .animation(.snappy(duration: 0.3), value: store.filedToday.map(\.id))
             }
             .scrollIndicators(.hidden)
-            gazza
+            if cleared { gazza.transition(.opacity) }
+        }
+        .animation(.easeInOut(duration: 0.3), value: cleared)
+        .onChange(of: cleared) { _, done in
+            // The last task is in: a curtain call, once he's on.
+            if done { perform(Self.bow, after: 0.4) }
         }
         .background {
             if isDropTarget {
@@ -73,16 +67,14 @@ struct GazzaPage: View {
                 .frame(width: 170)
                 .padding(.bottom, 92)
                 .swapVeiled()
-            ReferenceGazza(asset: asset)
+            ReferenceGazza(asset: "GazzaCleared")
                 .frame(height: 170)
-                .rotationEffect(.degrees(tilt + (isDropTarget && !reduceMotion ? 6 : 0)), anchor: .bottom)
+                .rotationEffect(.degrees(tilt), anchor: .bottom)
                 .offset(y: lift)
-                .animation(.spring(duration: 0.35, bounce: 0.35), value: isDropTarget)
                 .swapVeiled()
         }
         .frame(maxWidth: .infinity)
         .padding(.bottom, 10)
-        .animation(.easeInOut(duration: 0.3), value: asset)
         .contentShape(Rectangle())
         .onTapGesture {
             if hapticsOn { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
@@ -94,13 +86,6 @@ struct GazzaPage: View {
         .accessibilityHint(Text("Says something else"))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onTapGazza() }
-        .onChange(of: scene) { old, new in
-            // The last task is in: a curtain call, once the cleared pose is on.
-            if new == .cleared && old != .cleared { perform(Self.bow, after: 0.4) }
-        }
-        .onChange(of: store.filedToday.count) { old, new in
-            if new > old && scene != .cleared { perform(Self.hop) }
-        }
     }
 
     // MARK: Moves
@@ -118,7 +103,6 @@ struct GazzaPage: View {
         Beat(tilt: 16, lift: 4, seconds: 0.45), Beat(tilt: 0, lift: 0, seconds: 0.4),
         Beat(tilt: 12, lift: 3, seconds: 0.4), Beat(tilt: 0, lift: 0, seconds: 0.4),
     ]
-    private static let hop: [Beat] = [Beat(tilt: -2, lift: -16, seconds: 0.16), Beat(tilt: 0, lift: 0, seconds: 0.3)]
     private static let wiggle: [Beat] = [
         Beat(tilt: -5, lift: 0, seconds: 0.1), Beat(tilt: 5, lift: 0, seconds: 0.12),
         Beat(tilt: -3, lift: 0, seconds: 0.1), Beat(tilt: 0, lift: 0, seconds: 0.12),

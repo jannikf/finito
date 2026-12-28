@@ -56,7 +56,7 @@ final class PanelEditingUITests: XCTestCase {
         app.terminate()
     }
 
-    /// Completed before anything is finished today: Gazza conducts on the week's card, as on
+    /// Completed before anything is finished today: the week's card is still there, as on
     /// the iPhone.
     func testCompletedWithNothingToday() throws {
         let app = XCUIApplication()

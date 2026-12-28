@@ -5,7 +5,7 @@ import UIKit.UIGestureRecognizerSubclass
 /// Today and Completed are pages side by side, and the pages' swipe won over a task's
 /// swipe-to-remove: swiping a task left turned the page instead. While a finger is down on
 /// a task, the page's swipe is switched off, so the task's own swipe gets the gesture.
-/// A swipe anywhere else, on the header or Gazza, still turns the page.
+/// A swipe anywhere else, on the header, still turns the page.
 struct PagerSwipeGuard: UIViewRepresentable {
     /// Told which list it found, for scrolling it in step with the keyboard.
     var handle: ListHandle? = nil
@@ -77,7 +77,7 @@ struct PagerSwipeGuard: UIViewRepresentable {
 
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
             guard let list, let touch = touches.first else { return }
-            // Item 0 is Gazza's header; the rows below it are tasks.
+            // Item 0 is the title; the rows below it are tasks.
             if let index = list.indexPathForItem(at: touch.location(in: list)), index.item > 0 {
                 pager?.panGestureRecognizer.isEnabled = false
             }

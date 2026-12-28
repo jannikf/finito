@@ -19,7 +19,7 @@ extension TodayView {
     /// under the clock: the controls go there, on the same line as the clock and Wi-Fi.
     var sidebarInStatusColumn: Bool { screenInsets.trailing >= 60 }
 
-    /// The Duo opened up reads as a spread: Gazza's page on the left, the list on the right.
+    /// The Duo opened up reads as a spread: what's done on the left, the list on the right.
     var isSpread: Bool { screenWidth >= Self.sidebarFromWidth }
 
     /// Where the fold is, from the page's leading edge: halfway across the whole screen,
@@ -38,10 +38,8 @@ extension TodayView {
     /// The fold from the left page's own leading edge: its width.
     var pageFold: CGFloat { foldX - leftCover }
 
-    var gazzaScene: GazzaPage.Scene {
-        if !store.tasks.isEmpty || drafting { return .tasks }
-        return finisher.isCleared(store) ? .cleared : .empty
-    }
+    /// Everything on the list is done: Gazza takes his bow on the left page.
+    var isDayCleared: Bool { store.tasks.isEmpty && !drafting && finisher.isCleared(store) }
 
     static let ringColumn = "columnRing"
 

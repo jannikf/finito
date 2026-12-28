@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Today in the side panel, laid out after the Finito sketches: the wordmark and controls,
-/// Gazza's portrait behind the Up Next card, the open tasks, and the big + over the corner.
+/// the Up Next card, the open tasks, and the big + over the corner.
 struct MacTodayView: View {
     @Environment(FinitoStore.self) var store
     @Environment(PanelModel.self) var model
@@ -98,7 +98,7 @@ struct MacTodayView: View {
         }
         .onChange(of: store.tasks.isEmpty) { _, empty in
             // The last task finished with an empty typing row still open: the row would
-            // hold the list (and Gazza's overture) up instead of the cleared workbench.
+            // hold the list up instead of the cleared workbench.
             if empty && draft.trimmingCharacters(in: .whitespaces).isEmpty { endDraft(keepsReaction: true) }
         }
         .onChange(of: draft) { _, _ in updateHold() }
@@ -182,13 +182,9 @@ struct MacTodayView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 0) {
-                    TodayOverture(reaction: reaction, openCount: store.tasks.count, compact: true)
+                    TodayOverture(openCount: store.tasks.count, compact: true)
                         .padding(.horizontal, inset)
-                        // The opaque note covers the portrait’s cropped lower edge.
-                        .padding(.bottom, -6)
-                        .zIndex(0)
                     rows()
-                        .zIndex(1)
                         .swapVeiled()
                         .padding(.horizontal, inset)
                         // Room for the + over the corner.
@@ -229,12 +225,6 @@ struct MacTodayView: View {
         return taskRow(task, index: index, showsDivider: index > 0 && (index < displayedTasks.count - 1 || !store.filedToday.isEmpty))
             // While dragging, the row's own slot shows where it will land.
             .opacity(isDragged ? 0 : 1)
-            .background(alignment: .topTrailing) {
-                if index == 0 && !dynamicTypeSize.isAccessibilitySize {
-                    GazzaTaskPortrait(pose: reaction.pose, lowerBody: true)
-                        .frame(width: 168)
-                }
-            }
             .background { if isDragged { DropPlaceholder() } }
             .background {
                 GeometryReader { g in
