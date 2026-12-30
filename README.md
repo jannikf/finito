@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/iphone.png" height="560" alt="Finito on iPhone: Gazza on the Up Next card, today's list below">
+  <img src="docs/images/iphone.png" height="560" alt="Finito on iPhone: the Up Next card, today's list below">
   &nbsp;&nbsp;
   <img src="docs/images/iphone-completed.png" height="560" alt="Completed on iPhone: today's finished tasks and the week as a chart">
   &nbsp;&nbsp;
@@ -28,7 +28,7 @@
 <p align="center">
   <img src="docs/images/iphone-plan.png" height="420" alt="Planning a task: repeat, a later day, an estimate">
   &nbsp;&nbsp;
-  <img src="docs/images/iphone-focus.png" height="420" alt="The focus timer, with Gazza conducting">
+  <img src="docs/images/iphone-focus.png" height="420" alt="The focus timer">
   &nbsp;&nbsp;
   <img src="docs/images/iphone-dark.png" height="420" alt="All done, in dark mode">
 </p>
@@ -40,7 +40,7 @@
 - **Always a step away on the Mac.** Rest the pointer on the right edge of the screen and a side panel slides in. Move away and it slides out again.
 - **Every day starts fresh.** Unfinished tasks carry over in order. Completed shows today's finished tasks and the week as a chart, every earlier day is kept, and La Stagione looks back on your year.
 - **Plan only as much as you want.** Type "pay rent every month" and Finito understands it. Repeat tasks, and in Settings → Advanced turn on later days, Someday, estimates and a focus timer.
-- **Wherever you are.** Widgets, the Lock Screen, a Live Activity and Apple Watch show Up Next. Siri, Shortcuts, the share sheet and the Action button add tasks. Apple Reminders show on Today, and a list can be shared with people you invite.
+- **Wherever you are.** Widgets, the Lock Screen and Apple Watch show Up Next, and a Live Activity counts down the focus timer. Siri, Shortcuts, the share sheet and the Action button add tasks. Apple Reminders show on Today, and a list can be shared with people you invite.
 - **Private.** Tasks live on your devices and in your own private iCloud database. There's no server and no analytics.
 
 ## Install
