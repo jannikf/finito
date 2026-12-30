@@ -26,6 +26,16 @@ settings:
     # Danish and Italian (Shared/Resources/*.xcstrings); builds list the strings they find.
     SWIFT_EMIT_LOC_STRINGS: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    MAC_APP_NAME: Finito
+    MAC_APP_ID: app.finito.Finito.mac
+    MAC_GROUP_ID: app.finito.Finito
+  # Debug builds of the Mac app are a separate app, "Finito Dev", with its own settings, tasks
+  # and widget, so they leave an installed Finito alone. The group is in SharedContainer too.
+  configs:
+    Debug:
+      MAC_APP_NAME: Finito Dev
+      MAC_APP_ID: app.finito.Finito.mac.debug
+      MAC_GROUP_ID: app.finito.Finito.debug
 
 targets:
   Finito:
@@ -89,7 +99,7 @@ targets:
         com.apple.developer.icloud-container-identifiers: [iCloud.app.finito.Finito]
         com.apple.developer.icloud-services: [CloudKit]
         com.apple.developer.aps-environment: development
-        com.apple.security.application-groups: [37GC6X887W.app.finito.Finito]
+        com.apple.security.application-groups: [37GC6X887W.$(MAC_GROUP_ID)]
         # EventKit, for Apple Reminders: the sandbox's Calendars access covers reminders too.
         com.apple.security.personal-information.calendars: true
         # Settings → Import tasks reads the one file the user picks.
@@ -98,10 +108,11 @@ targets:
       - target: FinitoMacWidget
     settings:
       base:
-        PRODUCT_NAME: Finito
-        PRODUCT_BUNDLE_IDENTIFIER: app.finito.Finito.mac
+        PRODUCT_NAME: $(MAC_APP_NAME)
+        PRODUCT_MODULE_NAME: Finito
+        PRODUCT_BUNDLE_IDENTIFIER: $(MAC_APP_ID)
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Finito
+        INFOPLIST_KEY_CFBundleDisplayName: $(MAC_APP_NAME)
         INFOPLIST_KEY_LSUIElement: YES
         # Extra keys the generated Info.plist has no setting for (CKSharingSupported).
         INFOPLIST_FILE: FinitoMac/Info.plist
@@ -324,7 +335,7 @@ targets:
     info:
       path: FinitoWidget/Info-macOS.plist
       properties:
-        CFBundleDisplayName: Finito
+        CFBundleDisplayName: $(MAC_APP_NAME)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -336,11 +347,11 @@ targets:
         com.apple.security.network.client: true
         com.apple.developer.icloud-container-identifiers: [iCloud.app.finito.Finito]
         com.apple.developer.icloud-services: [CloudKit]
-        com.apple.security.application-groups: [37GC6X887W.app.finito.Finito]
+        com.apple.security.application-groups: [37GC6X887W.$(MAC_GROUP_ID)]
     settings:
       base:
         PRODUCT_NAME: FinitoWidget
-        PRODUCT_BUNDLE_IDENTIFIER: app.finito.Finito.mac.widget
+        PRODUCT_BUNDLE_IDENTIFIER: $(MAC_APP_ID).widget
         ENABLE_HARDENED_RUNTIME: YES
         SKIP_INSTALL: YES
       configs:
@@ -372,7 +383,7 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: app.finito.FinitoMacTests
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Finito.app/Contents/MacOS/Finito"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/$(MAC_APP_NAME).app/Contents/MacOS/$(MAC_APP_NAME)"
         BUNDLE_LOADER: "$(TEST_HOST)"
 
   FinitoMacUITests:

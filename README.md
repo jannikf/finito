@@ -93,7 +93,11 @@ xcodegen generate
 open Finito.xcodeproj
 ```
 
-Run the `Finito` scheme on an iPhone, or `FinitoMac` on My Mac. To run it under your own Apple account, change `DEVELOPMENT_TEAM`, the bundle IDs and the iCloud container in `project.yml` and the entitlements files.
+Run the `Finito` scheme on an iPhone, or `FinitoMac` on My Mac. `scripts/dev-mac.sh` builds and opens the Mac app without Xcode.
+
+Debug builds of the Mac app are a separate app, **Finito Dev**, marked "Dev" in the menu bar. It has its own settings, tasks and widget and syncs with iCloud's Development environment, so it can run next to an installed Finito. While that one is running, Finito Dev leaves the screen edge and the quick-capture shortcut to it: open it from the menu bar. It doesn't start at login by itself.
+
+To run it under your own Apple account, change `DEVELOPMENT_TEAM`, the bundle IDs and the iCloud container in `project.yml` and the entitlements files.
 
 The launch argument `-FinitoDemo` loads sample content that is never saved or synced. Add `-FinitoCrowded`, `-FinitoLong`, `-FinitoEmpty`, `-FinitoCleared`, `-FinitoNothingToday`, `-FinitoShowCompleted` or `-FinitoOnboarding` for visual review, and `-gazzaCostume christmas` or `none` to dress Gazza whatever the date. `FinitoUITests/ReleaseScreenshots` takes the README and App Store screenshots. Add `-appearance dark` to inspect dark mode. On the Mac, `-FinitoShowPanel` opens the panel on launch.
 
