@@ -40,7 +40,7 @@ enum SettingsKey {
     static let seasonalCostumes = "seasonalCostumes"
 }
 
-/// What plays as the last open task lands at today's sun: sounds from Gazza's opera house,
+/// What plays as the last open task lands on the Completed icon: sounds from Gazza's opera house,
 /// bundled in Shared/Resources/Sounds (credits in docs/sound-credits.md).
 enum FinishSound: String, CaseIterable, Identifiable {
     case fanfare

@@ -34,7 +34,8 @@ struct CompletedButton: View {
 
     var body: some View {
         Button(action: action) {
-            SketchGlyph(kind: .sunset, size: size + 3)
+            // The finished tasks' own mark, the ticked Limone circle each tile flies into.
+            SketchCheck(size: size + 2, done: true, lineWidth: 1.5)
                 .background {
                     GeometryReader { g in
                         Color.clear
@@ -46,12 +47,12 @@ struct CompletedButton: View {
                     if done > 0 {
                         Text("\(done)")
                             .font(Theme.text(10.5 * badge / 16, .bold))
-                            .foregroundStyle(Color(red: 0.165, green: 0.114, blue: 0.09))
+                            // Ink, so it stands off the Limone circle under it.
+                            .foregroundStyle(Theme.paper)
                             .monospacedDigit()
                             .padding(.horizontal, 4 * badge / 16)
                             .frame(minWidth: badge, minHeight: badge)
-                            .background { Pigment(shape: Capsule(), color: Theme.butter) }
-                            .overlay { PencilStroke(shape: Capsule(), width: 0.9) }
+                            .background { Capsule().fill(Theme.ink) }
                             .offset(x: 9 + (badge - 16) * 1.3, y: -7 - (badge - 16) * 1.3)
                             .contentTransition(.numericText(value: Double(done)))
                     }
@@ -86,11 +87,10 @@ struct FloatingPlusButton: View {
         Button(action: action) {
             ZStack {
                 Pigment(shape: Circle(), color: Theme.pomodoro)
-                PencilStroke(shape: Circle(), opacity: 0.45, width: 1)
+                PencilStroke(shape: Circle(), opacity: 0.8, width: 1.4)
                 SketchGlyph(kind: .plus, size: size * 0.48, color: Theme.ivory)
             }
             .frame(width: size, height: size)
-            .shadow(color: Theme.ink.opacity(0.18), radius: 5, y: 3)
         }
         .buttonStyle(PopButtonStyle())
         .accessibilityLabel("Add a task")
@@ -111,15 +111,19 @@ struct PopButtonStyle: ButtonStyle {
 struct UndoToast: View {
     let title: String
     var verb = String(localized: "Finished")
+    /// Said instead of the verb and title: "Postponed to tomorrow".
+    var message: String? = nil
     var onUndo: () -> Void
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = 47
 
     var body: some View {
         HStack(spacing: 12) {
-            Text("\(verb) “\(title)”")
-                .font(Theme.text(14, .medium))
-                .foregroundStyle(Theme.ivory)
-                .lineLimit(1)
+            Group {
+                if let message { Text(message) } else { Text("\(verb) “\(title)”") }
+            }
+            .font(Theme.text(14, .medium))
+            .foregroundStyle(Theme.ivory)
+            .lineLimit(1)
             Spacer(minLength: 4)
             Button("Undo", action: onUndo)
                 .buttonStyle(.plain)

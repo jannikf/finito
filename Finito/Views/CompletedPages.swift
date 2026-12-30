@@ -7,13 +7,13 @@ struct CompletedTasksView: View {
     let onOpenAllDays: () -> Void
     /// The fold, on the Duo opened up: see `CompletedContent.foldX`.
     var foldX: CGFloat? = nil
-    /// Where the controls have a column of their own, its sun turns back to Today.
+    /// Where the controls have a column of their own, its Completed icon turns back to Today.
     var sunTurnsBack = false
 
     var body: some View {
         // Today is the page to the left, so the way back sits on the left too. The wordmark
         // stays on Today: after "‹ Today" it would read as part of the link.
-        // With the sun in a column to turn back, the page wears the wordmark like every other.
+        // With the icon in a column to turn back, the page wears the wordmark like every other.
         SketchPage(title: String(localized: "Completed"), back: sunTurnsBack ? nil : onToday, backTitle: "Today",
                    headerID: "completedTasksHeader", showsWordmark: sunTurnsBack, titleScrolls: true) {
             CompletedContent(metrics: .iPhone(inset: sketchInset), onOpenDay: onOpenDay, onOpenAllDays: onOpenAllDays,

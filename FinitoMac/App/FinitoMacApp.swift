@@ -21,8 +21,16 @@ struct FinitoMacApp: App {
             Button("Quit Finito") { NSApp.terminate(nil) }
                 .keyboardShortcut("q")
         } label: {
+            #if DEBUG
+            HStack {
+                Image("MenuBarIcon")
+                Text(verbatim: "Dev")
+            }
+            .accessibilityLabel(Text(verbatim: "Finito Dev"))
+            #else
             Image("MenuBarIcon")
                 .accessibilityLabel("Finito")
+            #endif
         }
         .menuBarExtraStyle(.menu)
     }
@@ -67,7 +75,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             WidgetTickListener.start { [weak self] in self?.store.applyWidgetTicks(); self?.store.applySharedTasks() }
         }
 
-        let edge = EdgeWatcher { [weak self] screen in self?.panel.show(on: screen) }
+        let edge = EdgeWatcher { [weak self] screen in
+            guard !InstalledFinito.isRunning else { return }
+            self?.panel.show(on: screen)
+        }
         panel.onShow = { [weak self] in
             guard let self else { return }
             self.edge?.isPaused = true
@@ -125,21 +136,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// The quick-capture shortcut, kept in step with Settings.
+    /// The quick-capture shortcut, kept in step with Settings. Finito Dev leaves it to an
+    /// installed Finito that's running.
     private func startQuickCapture() {
         let hotKey = GlobalHotKey { [weak self] in self?.quickCapture() }
-        var registered = QuickCaptureShortcut.current
+        var registered = InstalledFinito.isRunning ? .off : QuickCaptureShortcut.current
         hotKey.set(registered)
         self.hotKey = hotKey
-        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil,
-                                               queue: .main) { [weak self] _ in
+        let update: @Sendable (Notification) -> Void = { [weak self] _ in
             MainActor.assumeIsolated {
-                let shortcut = QuickCaptureShortcut.current
+                let shortcut = InstalledFinito.isRunning ? .off : QuickCaptureShortcut.current
                 guard shortcut != registered else { return }
                 registered = shortcut
                 self?.hotKey?.set(shortcut)
             }
         }
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil,
+                                               queue: .main, using: update)
+        #if DEBUG
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main, using: update)
+        }
+        #endif
     }
 
     /// With the panel open, the new task starts there, on Today; otherwise the capture box opens
@@ -164,10 +182,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// A side panel is only useful if it's always there, so start at login by default.
     /// The toggle lives in Settings.
     private func enableLaunchAtLoginOnFirstRun() {
+        #if !DEBUG
         let key = "didSetUpLaunchAtLogin"
         guard !UserDefaults.standard.bool(forKey: key) else { return }
         UserDefaults.standard.set(true, forKey: key)
         try? SMAppService.mainApp.register()
+        #endif
+    }
+}
+
+/// Debug builds are a separate app, Finito Dev. While an installed Finito is running, the screen
+/// edge and the quick-capture shortcut stay with that one.
+private enum InstalledFinito {
+    static var isRunning: Bool {
+        #if DEBUG
+        !NSRunningApplication.runningApplications(withBundleIdentifier: "app.finito.Finito.mac").isEmpty
+        #else
+        false
+        #endif
     }
 }
 

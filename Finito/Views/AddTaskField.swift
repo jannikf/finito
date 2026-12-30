@@ -113,8 +113,10 @@ struct AddTaskField: UIViewRepresentable {
         func textFieldShouldReturn(_ textField: UITextField) -> Bool {
             let text = (textField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if text.isEmpty {
-                onClose(false)
-                textField.resignFirstResponder()
+                // Letting go of the keyboard closes the row (`textFieldDidEndEditing`). Closed
+                // first, the list deleted the row while its field still had the keyboard,
+                // and UIKit aborts on that.
+                if !textField.resignFirstResponder() { onClose(false) }
             } else {
                 onSubmit(text)
                 textField.text = ""

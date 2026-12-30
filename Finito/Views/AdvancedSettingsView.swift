@@ -111,10 +111,11 @@ struct AdvancedSettingsView: View {
     private var today: some View {
         section("Today") {
             toggle("Focus timer", detail: SettingDetail.focusTimer, icon: "timer", isOn: $focusTimer, id: "focusTimerToggle")
-            // Only where Live Activities can show (not every iPad), or while it's on.
-            if UpNextActivity.isAvailable || liveActivityOn {
+            // With the focus timer, and only where Live Activities can show (not every iPad),
+            // or while it's on.
+            if focusTimer && (UpNextActivity.isAvailable || liveActivityOn) {
                 rule
-                toggle("Up Next on the Lock Screen", detail: SettingDetail.lockScreen, icon: "lock.iphone",
+                toggle("Focus on the Lock Screen", detail: SettingDetail.lockScreen, icon: "lock.iphone",
                        isOn: $liveActivityOn, id: "liveActivityToggle")
                     .onChange(of: liveActivityOn) { _, _ in UpNextActivity.shared?.refresh() }
             }

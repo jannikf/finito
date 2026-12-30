@@ -33,8 +33,9 @@ struct RowDrag {
     }
 
     /// Follows the pointer. `order` is the tasks' ids as stored, Up Next first.
+    /// `keepsUpNext`: the list is still scrolling up to Up Next, so its place isn't free yet.
     /// Returns whether the drop slot changed.
-    mutating func track(_ translation: CGFloat, order: [UUID]) -> Bool {
+    mutating func track(_ translation: CGFloat, order: [UUID], keepsUpNext: Bool = false) -> Bool {
         self.translation = translation
         guard let start = frames[id] else { return false }
         let middle = start.midY + translation
@@ -44,7 +45,7 @@ struct RowDrag {
         }
         func slot(at y: CGFloat) -> Int { lines.count { $0 < y } }
         let stays = (slot(at: middle - Self.deadZone)...slot(at: middle + Self.deadZone)).contains(to)
-        let new = stays ? to : slot(at: middle)
+        let new = stays ? to : max(slot(at: middle), keepsUpNext && to > 0 ? 1 : 0)
         defer { to = new }
         return new != to
     }

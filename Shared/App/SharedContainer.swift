@@ -5,7 +5,12 @@ enum SharedContainer {
     #if os(macOS)
     /// On the Mac a group named after the team needs no registration and works in and out
     /// of the App Sandbox (the direct-download build has none).
+    #if DEBUG
+    /// Finito Dev keeps its tasks apart from an installed Finito's (see project.yml).
+    static let groupID = "37GC6X887W.app.finito.Finito.debug"
+    #else
     static let groupID = "37GC6X887W.app.finito.Finito"
+    #endif
     #else
     static let groupID = "group.app.finito.Finito"
     #endif

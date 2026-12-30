@@ -133,3 +133,61 @@ extension View {
         }
     }
 }
+
+// MARK: - The task whose menu is open
+
+/// A soft Limone wash with a pencil outline behind a task while its menu is open, like a line
+/// marked in the notebook, so it's clear which task the menu belongs to.
+struct MenuMark: View {
+    /// On Up Next's card: the wash covers the card's own paper, in its shape and at its tilt,
+    /// with no outline of its own, so it reads as the card being marked rather than a box in it.
+    var onCard = false
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        // Limone reads much stronger on the dark paper.
+        let strength = colorScheme == .dark ? 0.16 : 0.3
+        Group {
+            if onCard {
+                Pigment(shape: SketchShape(radius: 13), color: Theme.butter)
+                    .opacity(strength)
+                    .rotationEffect(.degrees(1))
+            } else {
+                let shape = SketchShape(radius: 9, wobble: 0.5)
+                Pigment(shape: shape, color: Theme.butter)
+                    .opacity(strength)
+                    .overlay { PencilStroke(shape: shape, opacity: 0.55, width: 0.9) }
+                    .padding(.vertical, 2)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// Marks the task while its menu is open: the wash comes in with the menu and fades out
+    /// as it closes (at once with Reduce Motion), and VoiceOver hears the task as selected.
+    /// `onCard`: Up Next, whose card paper is drawn behind this, takes the wash on the paper.
+    func menuMarked(_ shown: Bool, onCard: Bool = false) -> some View {
+        modifier(MenuMarked(shown: shown, onCard: onCard))
+    }
+}
+
+private struct MenuMarked: ViewModifier {
+    let shown: Bool
+    let onCard: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                if shown {
+                    MenuMark(onCard: onCard)
+                        .transition(.opacity)
+                }
+            }
+            .animation(reduceMotion ? nil : (shown ? .snappy(duration: 0.18) : .easeOut(duration: 0.12)), value: shown)
+            .accessibilityAddTraits(shown ? .isSelected : [])
+    }
+}

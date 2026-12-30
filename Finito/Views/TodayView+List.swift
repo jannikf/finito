@@ -1,17 +1,15 @@
 import SwiftUI
 import UIKit
 
-// Today's task list: the rows, their swipe to delete, Gazza under Up Next, the ruled lines,
+// Today's task list: the rows, their swipe to delete, the ruled lines,
 // and the typing row among them.
 
 extension TodayView {
     func taskList() -> some View {
         ScrollViewReader { proxy in
             List {
-                TodayOverture(reaction: reaction, openCount: store.tasks.count, withGazza: !isSpread)
+                TodayOverture(openCount: store.tasks.count)
                     .padding(.horizontal, rowInset)
-                    .padding(.bottom, -6)
-                    .zIndex(0)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
@@ -211,7 +209,7 @@ extension TodayView {
             // slid up and then dropped by this much once the next task became the card.
             .padding(.bottom, index == 0 ? 14 : 0)
             .listRowInsets(EdgeInsets(top: 0, leading: rowInset, bottom: 0, trailing: rowInset))
-            .listRowBackground(taskRowBackground(index: index))
+            .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
             .zIndex(1)
     }
@@ -226,19 +224,6 @@ extension TodayView {
                 .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) {
                     ruleBook.bottoms[task.id] = $0
                 }
-        }
-    }
-
-    @ViewBuilder
-    func taskRowBackground(index: Int) -> some View {
-        if index == 0 && !dynamicTypeSize.isAccessibilitySize && !isSpread {
-            GazzaTaskPortrait(pose: reaction.pose, lowerBody: true, lift: GazzaTaskPortrait.cardLift)
-                .frame(width: 180)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.trailing, rowInset)
-                .swapVeiled()
-        } else {
-            Color.clear
         }
     }
 
@@ -280,7 +265,8 @@ extension TodayView {
                 if withAnimation(.snappy, { store.moveToTop(task.id) }) { finisher.react(.reordered, in: store) }
                 Announce.say(String(localized: "\(task.title) is up next"))
             },
-            moves: voiceMoves(for: task, at: index) + planVoiceActions(for: task)
+            moves: voiceMoves(for: task, at: index) + planVoiceActions(for: task),
+            menuOpen: heldMenu?.id == task.id
         )
     }
 

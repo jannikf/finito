@@ -6,23 +6,19 @@ import UIKit
 
 extension TodayView {
     func emptyWorkbench() -> some View {
-        WorkbenchState(cleared: false, completedCount: 0, reaction: reaction, withGazza: !isSpread) {
-            turn(to: .completed)
-        }
+        WorkbenchState(cleared: false, completedCount: 0, reaction: reaction)
     }
 
     func cleared() -> some View {
         WorkbenchState(cleared: true, completedCount: store.filedToday.count, reaction: reaction, withGazza: !isSpread,
-                       encores: store.encores, day: store.today) {
-            turn(to: .completed)
-        }
+                       encores: store.encores, day: store.today)
     }
 
     // MARK: Adding
 
     /// The row the + adds at the end of the list: an empty task waiting for its title. Return
     /// keeps it for the next one; leaving it empty takes it away again. In an empty list the
-    /// first task will be Up Next, so the row is the Up Next card, with Gazza perched on it.
+    /// first task will be Up Next, so the row is the Up Next card.
     /// It stays the same view either way, so the field keeps the keyboard when the card's
     /// task is added and the row below takes over.
     var draftRow: some View {

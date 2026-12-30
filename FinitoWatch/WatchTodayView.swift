@@ -42,8 +42,8 @@ struct WatchTodayView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 upNextCard(first)
-                    // Room for Gazza standing on the card.
-                    .padding(.top, 40)
+                    // Room for the card's tape.
+                    .padding(.top, 10)
                 let rest = Array(store.tasks.dropFirst())
                 if !rest.isEmpty {
                     Text(rest.count == 1 ? "1 more after it" : "\(rest.count) more after it")
@@ -82,14 +82,6 @@ struct WatchTodayView: View {
             .padding(.trailing, 8)
             .padding(.vertical, 11)
             .notebookCard(tapeRoll: task.id)
-            .overlay(alignment: .topTrailing) {
-                Image(decorative: "GazzaToday")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 66)
-                    .offset(x: -6, y: -47)
-                    .allowsHitTesting(false)
-            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(done ? String(localized: "\(task.title), done") : task.title)
@@ -122,14 +114,18 @@ struct WatchTodayView: View {
         .accessibilityHint(done ? "Tap to undo" : "Tap to finish")
     }
 
-    /// The pencilled circle that fills with butter and grows the sun's rays, as on the iPhone.
+    /// The pencilled circle that fills with butter and draws its tick, as on the iPhone.
     private func check(_ done: Bool, size: CGFloat) -> some View {
         ZStack {
             Circle()
                 .fill(Theme.butter)
                 .frame(width: size, height: size)
                 .scaleEffect(done ? 1 : 0)
-            SketchSun(size: size, rays: done ? 1 : 0)
+                .animation(.spring(response: 0.28, dampingFraction: 0.5), value: done)
+            PencilStroke(shape: Circle(), color: Theme.ink, opacity: 1, width: 1.4)
+                .frame(width: size, height: size)
+            SketchTick(size: size * 0.66, progress: done ? 1 : 0)
+                .animation(done ? .easeOut(duration: SketchTick.drawDuration) : nil, value: done)
         }
         .scaleEffect(done ? 1.12 : 1)
         .frame(width: size + 8, height: size + 8)

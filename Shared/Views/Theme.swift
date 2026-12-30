@@ -15,6 +15,9 @@ enum Theme {
     static let faded = dynamic(light: 0x705345, dark: 0xCFB5A5)
     /// Pencil rules between rows (the sketch's "fine" line).
     static let rule = dynamic(light: 0xD8C3AA, dark: 0x694C42)
+    /// Shadows under paper: the ink in light mode, near-black in dark mode, where the ink is
+    /// cream and a shadow of it would be a pale glow.
+    static let shadow = dynamic(light: 0x2A1D17, dark: 0x0A0605)
     /// A lifted row while it's being reordered.
     static let highlight = dynamic(light: 0xFFF0C3, dark: 0x4A3A22)
     static let toggleOff = dynamic(light: 0xE7D5BF, dark: 0x5A4339)

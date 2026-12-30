@@ -96,7 +96,7 @@ final class FinitoUITests: XCTestCase {
         XCTAssertTrue(completed(app, 4).waitForExistence(timeout: 3), "the completed count updates")
         XCTAssertTrue(app.buttons["done-Call Mom"].waitForExistence(timeout: 3), "it waits under the list")
         XCTAssertTrue(app.buttons["complete-Book a haircut"].exists, "the list stays on screen")
-        XCTAssertTrue(app.buttons["addTaskButton"].exists, "Gazza never blocks the controls")
+        XCTAssertTrue(app.buttons["addTaskButton"].exists, "the controls stay in reach")
         shot(app, "task-finished")
     }
 
@@ -150,6 +150,24 @@ final class FinitoUITests: XCTestCase {
         XCTAssertNotEqual(app.buttons["complete-Call Mom"].value as? String, "Up next")
     }
 
+    /// Return on the empty typing row ends adding, each time: the row and keyboard go and
+    /// the app carries on (#75).
+    func testReturnOnTheEmptyRowEndsAdding() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FinitoDemo"]
+        app.launch()
+        let field = app.textFields["addTaskField"]
+        for typed in ["", "Buy milk\n", "Water plants\nPost a letter\n"] {
+            app.buttons["addTaskButton"].tap()
+            XCTAssertTrue(field.waitForExistence(timeout: 3))
+            field.typeText(typed + "\n")
+            XCTAssertTrue(field.waitForNonExistence(timeout: 3), "the typing row closes")
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3), "the keyboard goes")
+            XCTAssertEqual(app.state, .runningForeground)
+        }
+        XCTAssertTrue(app.buttons["complete-Buy milk"].exists)
+    }
+
     func testFinishBringBackClearAndOpenCompleted() {
         let app = XCUIApplication()
         app.launchArguments = ["-FinitoDemo"]
@@ -193,10 +211,10 @@ final class FinitoUITests: XCTestCase {
         let status = app.staticTexts["workbenchStatus"]
         XCTAssertTrue(status.waitForExistence(timeout: 3))
         XCTAssertEqual(status.label, "All done!")
-        // "All done!" leaves the finished tasks out; View completed lists them, and one can be
-        // put back from there.
+        // "All done!" leaves the finished tasks out; the Completed icon lists them, and one
+        // can be put back from there.
         XCTAssertFalse(app.buttons["done-Water plants"].exists)
-        app.buttons["View completed"].tap()
+        app.buttons["completedTasksButton"].firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any)["todayFinished"].waitForExistence(timeout: 3))
         let reopenWater = app.buttons["Reopen Water plants"]
         if !reopenWater.isHittable { app.swipeUp() }

@@ -13,7 +13,7 @@ struct SketchCheck: View {
             PencilStroke(shape: Circle(), color: highlighted ? Theme.accent : Theme.ink, opacity: 1,
                          width: lineWidth ?? (done ? 1.4 : 1.6))
             if done {
-                SketchGlyph(kind: .check, size: size * 0.66, color: Color(red: 0.165, green: 0.114, blue: 0.09))
+                SketchGlyph(kind: .check, size: size * 0.66, color: SketchTick.ink)
             }
         }
         .frame(width: size, height: size)

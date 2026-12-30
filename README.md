@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Get through everyday tasks one at a time, on iPhone, iPad, Apple Watch and Mac.</b><br>
-  Finish a task with a pencilled tick, a soft click, and a little encouragement from Gazza. No account, no tracking: your tasks sync through your own iCloud.
+  Finish a task with a pencilled tick, a soft click, and a bow from Gazza once the list is clear. No account, no tracking: your tasks sync through your own iCloud.
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/iphone.png" height="560" alt="Finito on iPhone: Gazza on the Up Next card, today's list below">
+  <img src="docs/images/iphone.png" height="560" alt="Finito on iPhone: the Up Next card, today's list below">
   &nbsp;&nbsp;
   <img src="docs/images/iphone-completed.png" height="560" alt="Completed on iPhone: today's finished tasks and the week as a chart">
   &nbsp;&nbsp;
@@ -28,7 +28,7 @@
 <p align="center">
   <img src="docs/images/iphone-plan.png" height="420" alt="Planning a task: repeat, a later day, an estimate">
   &nbsp;&nbsp;
-  <img src="docs/images/iphone-focus.png" height="420" alt="The focus timer, with Gazza conducting">
+  <img src="docs/images/iphone-focus.png" height="420" alt="The focus timer">
   &nbsp;&nbsp;
   <img src="docs/images/iphone-dark.png" height="420" alt="All done, in dark mode">
 </p>
@@ -36,11 +36,11 @@
 ## Why Finito
 
 - **One thing at a time.** The top task is your Up Next. Everything else waits below it.
-- **Finishing feels good.** A task is ticked and struck through, and a small check travels to the completed-work icon with a soft click. Gazza, the operatic Italian magpie, comments on how the day is going from the top of the notebook. Clear the list and he takes a bow.
+- **Finishing feels good.** A task is ticked and struck through, and a small check travels to the completed-work icon with a soft click. Clear the list and Gazza, the operatic Italian magpie, takes a bow.
 - **Always a step away on the Mac.** Rest the pointer on the right edge of the screen and a side panel slides in. Move away and it slides out again.
 - **Every day starts fresh.** Unfinished tasks carry over in order. Completed shows today's finished tasks and the week as a chart, every earlier day is kept, and La Stagione looks back on your year.
 - **Plan only as much as you want.** Type "pay rent every month" and Finito understands it. Repeat tasks, and in Settings → Advanced turn on later days, Someday, estimates and a focus timer.
-- **Wherever you are.** Widgets, the Lock Screen, a Live Activity and Apple Watch show Up Next. Siri, Shortcuts, the share sheet and the Action button add tasks. Apple Reminders show on Today, and a list can be shared with people you invite.
+- **Wherever you are.** Widgets, the Lock Screen and Apple Watch show Up Next, and a Live Activity counts down the focus timer. Siri, Shortcuts, the share sheet and the Action button add tasks. Apple Reminders show on Today, and a list can be shared with people you invite.
 - **Private.** Tasks live on your devices and in your own private iCloud database. There's no server and no analytics.
 
 ## Install
@@ -82,7 +82,7 @@ log stream --level info --predicate 'subsystem == "app.finito"'
 
 ## Gazza's reactions
 
-Gazza has a local, event-based repertoire in `Shared/Model/GazzaReactions.swift`. He never reads task titles. Recent lines are not repeated, ordinary reactions have a three-second cooldown, and a reaction settles after eight seconds. New tasks, finishing, undo, editing, removing and reordering feed the same director on both platforms.
+Gazza has a local, event-based repertoire in `Shared/Model/GazzaReactions.swift`. He never reads task titles. Recent lines are not repeated, ordinary reactions have a three-second cooldown, and a reaction settles after eight seconds. New tasks, finishing, undo, editing, removing and reordering feed the same director on both platforms. His lines show only once the list is done.
 
 ## Build from source
 
@@ -93,7 +93,11 @@ xcodegen generate
 open Finito.xcodeproj
 ```
 
-Run the `Finito` scheme on an iPhone, or `FinitoMac` on My Mac. To run it under your own Apple account, change `DEVELOPMENT_TEAM`, the bundle IDs and the iCloud container in `project.yml` and the entitlements files.
+Run the `Finito` scheme on an iPhone, or `FinitoMac` on My Mac. `scripts/dev-mac.sh` builds and opens the Mac app without Xcode.
+
+Debug builds of the Mac app are a separate app, **Finito Dev**, marked "Dev" in the menu bar. It has its own settings, tasks and widget and syncs with iCloud's Development environment, so it can run next to an installed Finito. While that one is running, Finito Dev leaves the screen edge and the quick-capture shortcut to it: open it from the menu bar. It doesn't start at login by itself.
+
+To run it under your own Apple account, change `DEVELOPMENT_TEAM`, the bundle IDs and the iCloud container in `project.yml` and the entitlements files.
 
 The launch argument `-FinitoDemo` loads sample content that is never saved or synced. Add `-FinitoCrowded`, `-FinitoLong`, `-FinitoEmpty`, `-FinitoCleared`, `-FinitoNothingToday`, `-FinitoShowCompleted` or `-FinitoOnboarding` for visual review, and `-gazzaCostume christmas` or `none` to dress Gazza whatever the date. `FinitoUITests/ReleaseScreenshots` takes the README and App Store screenshots. Add `-appearance dark` to inspect dark mode. On the Mac, `-FinitoShowPanel` opens the panel on launch.
 

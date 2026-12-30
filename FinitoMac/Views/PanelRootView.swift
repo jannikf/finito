@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// The panel's root: Today, or one of the pages pushed over it.
+/// The panel's root: Today, or one of the pages pushed over it. Later comes up from the bottom
+/// as a sheet, with Today still behind it.
 struct PanelRootView: View {
     @Environment(PanelModel.self) private var model
     @Environment(FinitoStore.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -11,12 +13,22 @@ struct PanelRootView: View {
                 FocusView(timer: .shared, onHide: { model.route = nil }, onFinished: finishFocused, compact: true)
                     .padding(.top, 14)
                     .transition(.move(edge: .bottom))
-            } else if let route = model.route {
+            } else if let route = model.route, route != .later {
                 MacSubpage(route: route)
                     .transition(.move(edge: .trailing))
             } else {
                 MacTodayView()
+                    .accessibilityHidden(model.route == .later)
                     .transition(.move(edge: .leading))
+            }
+            if model.route == .later {
+                Color.black.opacity(0.28)
+                    .contentShape(Rectangle())
+                    .onTapGesture { model.route = nil }
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+                MacLaterSheet { model.route = nil }
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom))
             }
         }
         .animation(.snappy(duration: 0.22), value: model.route)

@@ -38,6 +38,15 @@ final class RowDragTests: XCTestCase {
         XCTAssertEqual(d.to, 1)
     }
 
+    func testUpNextKeepsItsPlaceWhileTheListScrollsUpToIt() {
+        var d = drag(2)
+        XCTAssertTrue(d.track(-150, order: ids, keepsUpNext: true))  // 28.5: over the card
+        XCTAssertEqual(d.to, 1)
+        // At the top of the list: now it can land there.
+        XCTAssertTrue(d.track(-150, order: ids))
+        XCTAssertEqual(d.to, 0)
+    }
+
     func testDraggingTheUpNextCardDown() {
         var d = drag(0)  // middle at 51
         XCTAssertFalse(d.track(70, order: ids))  // 121: row 1's middle is 133.5

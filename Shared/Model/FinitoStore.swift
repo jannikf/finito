@@ -197,6 +197,22 @@ final class FinitoStore {
         commit([.save(id)])
     }
 
+    /// Undoes planning a task off today's list: it's back where it was, and so is its
+    /// reminder's due date.
+    func unplan(_ original: TaskItem) {
+        guard let i = later.firstIndex(where: { $0.id == original.id }) else { return }
+        var task = later.remove(at: i)
+        task.plan = nil
+        if let now = task.reminder, let old = original.reminder, now != old {
+            task.reminder = old
+            onReminderEdit?(.planned(now, old))
+        }
+        task.sortKey = original.sortKey
+        tasks.append(task)
+        sortTasks()
+        commit([.save(task.id)])
+    }
+
     /// A reminder's task planned for another day: its link follows, and Reminders hears it.
     private func moveReminder(of task: inout TaskItem) {
         guard let old = task.reminder else { return }
