@@ -2,8 +2,7 @@ import SwiftUI
 import XCTest
 @testable import Finito
 
-/// A review of every line Gazza says, drawn where it's said: on Today over his pose, or on the
-/// empty and "All done!" screens. For each it measures whether the words run into Gazza (or
+/// A review of every line Gazza says, drawn where it's said: on the "All done!" screen. For each it measures whether the words run into Gazza (or
 /// the title), whether the pencil line touches him, and how far the line starts from the
 /// words. It writes a table and a picture of each to `FINITO_SPEECH_REPORT`, and runs only
 /// when that is set:
@@ -59,13 +58,8 @@ final class GazzaSpeechPlacementReport: XCTestCase {
     }
 
     private func view(_ c: Case, line: String, compact: Bool) -> AnyView {
-        if let pose = c.pose {
-            return AnyView(TodayOverture(reaction: GazzaReaction(line: line, pose: pose), openCount: 3, compact: compact)
-                .frame(width: compact ? 362 : 356))
-        }
         return AnyView(WorkbenchState(cleared: c.cleared, completedCount: c.cleared ? 4 : 0,
-                                      reaction: GazzaReaction(line: line, pose: .satisfied), compact: compact,
-                                      openCompleted: {})
+                                      reaction: GazzaReaction(line: line, pose: .satisfied), compact: compact)
             .page
             .frame(width: compact ? 420 : 402)
             .fixedSize(horizontal: false, vertical: true))
@@ -76,24 +70,12 @@ final class GazzaSpeechPlacementReport: XCTestCase {
         func add(_ place: String, _ scene: String, _ pose: GazzaPose?, cleared: Bool = false, _ lines: [String]) {
             for line in Set(lines).sorted() { out.append(Case(place: place, scene: scene, pose: pose, cleared: cleared, line: line)) }
         }
-        let hours: [GazzaReaction.Hour] = [.morning, .afternoon, .evening, .lateNight]
-        for hour in hours {
-            let r = GazzaReaction.repertoire(open: 0, completed: 0, afterCurtain: false, drafting: false, hour: hour)
-            add("Empty Today", r.scene, nil, r.lines)
-        }
         let allDone = GazzaReaction.repertoire(open: 0, completed: 2, afterCurtain: false, drafting: false, hour: .morning)
         add("All done", allDone.scene, nil, cleared: true, allDone.lines)
-        for (open, completed, curtain) in [(1, 0, false), (1, 2, true), (1, 2, false), (3, 2, true), (3, 0, false), (7, 0, false), (12, 0, false)] {
-            let r = GazzaReaction.repertoire(open: open, completed: completed, afterCurtain: curtain, drafting: false, hour: .morning)
-            add("Today", r.scene, r.pose, r.lines)
-        }
-        let more = GazzaReaction.repertoire(open: 0, completed: 2, afterCurtain: false, drafting: true, hour: .morning)
-        add("Today", more.scene, more.pose, more.lines)
         for event in GazzaDirector.Event.allCases {
             switch event {
             case .cleared, .grandFinale, .cutToCurtain: add("All done", "\(event)", nil, cleared: true, event.lines)
-            case .cancelledShow: add("Empty Today", "\(event)", nil, event.lines)
-            default: add("Today", "\(event)", event.pose, event.lines)
+            default: break
             }
         }
         return out

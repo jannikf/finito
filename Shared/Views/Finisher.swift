@@ -28,11 +28,15 @@ final class Finisher {
     private(set) var binLandings = 0
     /// The last finished task, for ⌘Z.
     var receipt: FileReceipt? {
-        didSet { if receipt != nil { removed = nil } }
+        didSet { if receipt != nil { removed = nil; postponed = nil } }
     }
     /// The last removed task, while its Undo slip shows. One slip at a time: the latest.
     var removed: TaskItem? {
-        didSet { if removed != nil { receipt = nil } }
+        didSet { if removed != nil { receipt = nil; postponed = nil } }
+    }
+    /// The last postponed task as it was on Today, and until when, while its Undo slip shows.
+    var postponed: (task: TaskItem, until: Postpone)? {
+        didSet { if postponed != nil { receipt = nil; removed = nil } }
     }
     /// Where the removed task went in the trash, so Undo can take it out again.
     @ObservationIgnored private var removedTrashID: UUID?
@@ -80,8 +84,11 @@ final class Finisher {
 
     private func file(_ task: TaskItem, in store: FinitoStore) {
         frameBook.frames[task.id] = nil
-        striking.remove(task.id)
-        guard let receipt = store.file(task.id) else { return }
+        guard let receipt = store.file(task.id) else { striking.remove(task.id); return }
+        // Still struck while its row leaves the list: taken out of `striking` now, the row
+        // turned back into an open task for its last frames, and blinked.
+        let id = task.id
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.striking.remove(id) }
         self.receipt = receipt
         if isShowingToday { react(.completed, in: store) }
         if isShowingToday {
@@ -93,6 +100,7 @@ final class Finisher {
     /// A task tapped in Done goes back at the end of the list, never straight to Up Next
     /// (unless the list is empty). A reminder is reopened in Reminders too.
     func bringBack(_ item: FiledItem, in store: FinitoStore) {
+        striking.remove(item.id)
         withAnimation(.snappy) {
             store.reopen(item.id)
             if receipt?.filedID == item.id { receipt = nil }
@@ -144,6 +152,30 @@ final class Finisher {
         max(0, store.trashed.count - binFlights.count)
     }
 
+    // MARK: Postponing
+
+    /// Takes the task off Today until tomorrow or next Monday, with an Undo slip that puts it
+    /// back where it was.
+    func postpone(_ task: TaskItem, _ until: Postpone, in store: FinitoStore, animation: Animation? = .snappy) {
+        guard let current = store.task(task.id) else { return }
+        let plan = until.plan(calendar: store.calendar, today: store.today)
+        frameBook.frames.removeValue(forKey: task.id)
+        withAnimation(animation) {
+            store.setPlan(task.id, to: plan)
+            if store.laterTask(task.id) != nil { postponed = (current, until) }
+        }
+        react(.removed, in: store)
+    }
+
+    func undoPostponing(in store: FinitoStore) {
+        guard let postponed else { return }
+        withAnimation(.snappy) {
+            store.unplan(postponed.task)
+            self.postponed = nil
+        }
+        react(.undone, in: store)
+    }
+
     func undoRemoval(in store: FinitoStore) {
         guard let task = removed else { return }
         withAnimation(.snappy) {
@@ -156,7 +188,9 @@ final class Finisher {
 
     /// ⌘Z, or the slip's Undo: whichever slip is showing.
     func undoLatest(in store: FinitoStore) {
-        if removed != nil { undoRemoval(in: store) } else if let receipt { undo(receipt, in: store) }
+        if removed != nil { undoRemoval(in: store) }
+        else if postponed != nil { undoPostponing(in: store) }
+        else if let receipt { undo(receipt, in: store) }
     }
 
     func undo(_ receipt: FileReceipt, in store: FinitoStore) {
@@ -263,7 +297,7 @@ struct UndoSlip: View {
 
     var body: some View {
         if let slip, !hidden {
-            UndoToast(title: slip.title, verb: slip.verb) { finisher.undoLatest(in: store) }
+            UndoToast(title: slip.title, verb: slip.verb, message: slip.message) { finisher.undoLatest(in: store) }
                 #if os(macOS)
                 .help("Undo (⌘Z)")
                 #endif
@@ -272,20 +306,25 @@ struct UndoSlip: View {
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .task(id: slip.id) {
                     // The task has left the list: say so, and where to undo it.
-                    Announce.say(String(localized: "\(slip.verb) \(slip.title). Undo is at the top."))
+                    Announce.say(slip.message.map { String(localized: "\(slip.title): \($0). Undo is at the top.") }
+                                 ?? String(localized: "\(slip.verb) \(slip.title). Undo is at the top."))
                     guard Self.dismissesItself else { return }
                     try? await Task.sleep(for: .seconds(UndoWindow.seconds))
                     guard !Task.isCancelled else { return }
                     withAnimation(.easeOut(duration: 0.2)) {
                         finisher.receipt = nil
                         finisher.removed = nil
+                        finisher.postponed = nil
                     }
                 }
         }
     }
 
-    private var slip: (id: UUID, title: String, verb: String)? {
-        if let removed = finisher.removed { return (removed.id, removed.title, String(localized: "Deleted")) }
+    private var slip: (id: UUID, title: String, verb: String, message: String?)? {
+        if let removed = finisher.removed { return (removed.id, removed.title, String(localized: "Deleted"), nil) }
+        if let postponed = finisher.postponed {
+            return (postponed.task.id, postponed.task.title, "", postponed.until.done)
+        }
         return nil
     }
 }

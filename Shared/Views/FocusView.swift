@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Focus on Up Next: Gazza conducts on his stool while the time runs down. Pause, five more
+/// Focus on Up Next: the task and the time running down, nothing else. Pause, five more
 /// minutes, or finish the task; hide it, and the time keeps running on the Up Next card.
 struct FocusView: View {
     let timer: FocusTimer
@@ -9,7 +9,6 @@ struct FocusView: View {
     /// The task is done: complete it (the timer has already stopped).
     var onFinished: (UUID) -> Void
     var compact = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -40,13 +39,11 @@ struct FocusView: View {
                 Spacer()
             }
             Spacer(minLength: 8)
-            conductor(running: !isUp && !session.isPaused, line: line(session, left: left, isUp: isUp))
             Text(session.title)
                 .font(Theme.text(compact ? 20 : 24, .semibold))
                 .foregroundStyle(Theme.ink)
                 .multilineTextAlignment(.center)
                 .lineLimit(3)
-                .padding(.top, 14)
                 .accessibilityAddTraits(.isHeader)
             Text(left.clock)
                 .font(.system(size: compact ? 52 : 64, weight: .semibold, design: .rounded))
@@ -56,6 +53,12 @@ struct FocusView: View {
                 .accessibilityLabel(isUp ? Text("Time’s up")
                     : Text("\(Estimate.spoken(Int((left / 60).rounded(.up)))) left"))
                 .accessibilityAddTraits(.updatesFrequently)
+            // Keeps its room while the time runs, so nothing moves when it's up.
+            Text("Time’s up")
+                .font(Theme.text(compact ? 15 : 17, .semibold))
+                .foregroundStyle(Theme.accent)
+                .opacity(isUp ? 1 : 0)
+                .accessibilityHidden(true)
             progress(session.progress(at: now))
                 .padding(.top, 10)
                 .padding(.horizontal, 40)
@@ -66,44 +69,6 @@ struct FocusView: View {
         .padding(.top, 8)
         .padding(.bottom, 20)
         .sensoryFeedback(.success, trigger: isUp) { _, up in up }
-    }
-
-    // MARK: Gazza
-
-    private func conductor(running: Bool, line: String) -> some View {
-        VStack(spacing: 4) {
-            GazzaSpeech(text: line, size: compact ? 22 : 26,
-                        // Down toward his beak, which is left of centre: he faces left.
-                        pointer: SpeechPointer(at: 0.42, to: CGSize(width: -10, height: 22), bow: -6))
-                .frame(maxWidth: 300)
-                .frame(height: compact ? 60 : 72, alignment: .bottom)
-                .accessibilityLabel(Text("Gazza: \(line)"))
-            // In time with a slow four: the baton sways, he bobs on the beat.
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: !running || reduceMotion)) { context in
-                let beat = context.date.timeIntervalSinceReferenceDate * .pi * 2 / 1.4
-                let sway = running && !reduceMotion ? sin(beat) * 4 : 0
-                let bob = running && !reduceMotion ? -abs(sin(beat)) * 5 : 0
-                ReferenceGazza(asset: "GazzaConductor")
-                    .frame(height: compact ? 170 : 230)
-                    .rotationEffect(.degrees(sway), anchor: .bottom)
-                    .offset(y: bob)
-            }
-        }
-    }
-
-    private func line(_ session: FocusTimer.Session, left: TimeInterval, isUp: Bool) -> String {
-        if isUp { return String(localized: "Bravo! Time’s up. Curtain on it?") }
-        if session.isPaused { return String(localized: "A fermata. Take a breath.") }
-        let lines = [
-            String(localized: "Andante, darling. One bar at a time."),
-            String(localized: "Pianissimo. Nobody disturbs the maestro."),
-            String(localized: "Eyes on the score, cara."),
-            String(localized: "Tempo! Keep it steady."),
-            String(localized: "The orchestra is with you."),
-        ]
-        // A new line every five minutes of the stretch.
-        let bar = Int((session.length - left) / 300)
-        return lines[bar % lines.count]
     }
 
     // MARK: Time and controls
@@ -231,7 +196,7 @@ struct FocusChip: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(timer.isFocusing(on: task.id) ? "Focus timer" : "Focus on \(task.title)")
-        .accessibilityHint(timer.isFocusing(on: task.id) ? "Opens the timer" : "Starts a focus timer with Gazza")
+        .accessibilityHint(timer.isFocusing(on: task.id) ? "Opens the timer" : "Starts a focus timer")
         .accessibilityIdentifier("focusChip")
     }
 }

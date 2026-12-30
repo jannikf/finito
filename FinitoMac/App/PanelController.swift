@@ -16,7 +16,7 @@ final class PanelModel {
         case settings
         /// Settings → Advanced: the newer features, each to turn on or off.
         case advanced
-        /// Tasks planned for a later day or someday.
+        /// Tasks planned for a later day or someday, in a sheet over Today.
         case later
         /// The focus timer for Up Next.
         case focus

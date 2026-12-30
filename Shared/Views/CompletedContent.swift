@@ -22,7 +22,7 @@ extension ArchiveDay {
     }
 }
 
-/// Today's Completed page: Gazza's review, the last seven days on a card, and earlier days
+/// Today's Completed page: the last seven days on a card, and earlier days
 /// underneath.
 struct CompletedContent: View {
     let metrics: CompletedMetrics
@@ -55,7 +55,7 @@ struct CompletedContent: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     pageTitle
-                    todayPart(withGazza: false)
+                    daySoFar
                 }
                     .padding(.horizontal, metrics.inset)
                     .padding(.bottom, 28)
@@ -83,18 +83,13 @@ struct CompletedContent: View {
         .scrollIndicators(metrics.scrollIndicators)
     }
 
-    /// The day so far: the overview and the week's chart.
-    private func todayPart(withGazza: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if !withGazza && !store.filedToday.isEmpty {
-                perchedOverview()
-            } else {
-                CompletedOverview(count: store.filedToday.count, compact: metrics.compact, withGazza: withGazza)
-                if !withGazza { Spacer().frame(height: 22) }
-            }
-            if hasWeek { week }
-            if dayDone { todayList }
+    /// The day so far: the week's chart, or a word on what will be here.
+    @ViewBuilder private var daySoFar: some View {
+        Group {
+            if hasWeek { week } else { NothingCompletedNote(compact: metrics.compact) }
         }
+        .padding(.top, 14)
+        if dayDone { todayList }
     }
 
     private var column: some View {
@@ -121,16 +116,7 @@ struct CompletedContent: View {
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     pageTitle
-                    // Under a scrolling title Gazza perches on the card just as on the open
-                    // spread's left page, so opening the Duo keeps the page as it was.
-                    // With nothing finished today he perches all the same, on the week's card.
-                    if scrollingTitle != nil && (!store.filedToday.isEmpty || hasWeek) {
-                        perchedOverview()
-                    } else {
-                        CompletedOverview(count: store.filedToday.count, compact: compact)
-                    }
-                    if hasWeek { week }
-                    if dayDone { todayList }
+                    daySoFar
                     if !store.earlierDays.isEmpty {
                         EarlierSection(days: store.earlierDays, today: store.today, calendar: store.calendar,
                                        compact: compact, openDay: onOpenDay, openAllDays: onOpenAllDays)
@@ -145,67 +131,6 @@ struct CompletedContent: View {
         .scrollIndicators(metrics.scrollIndicators)
     }
 
-    /// Gazza perched on the Finished card, his review under the title to his left, so the
-    /// card keeps close under the title; the day's count moves into the card. Under a
-    /// scrolling title he rises up beside it, which brings the card up. The card hides his
-    /// bottom, as he's drawn for. He's the same shut and opened up: the spread's left page
-    /// is the shut screen, widened.
-    private func perchedOverview() -> some View {
-        let count = store.filedToday.count
-        // Nothing finished yet today: he's still conducting, in a wider picture, kept a little
-        // lower so he's no bigger than with his bouquet.
-        let conducting = count == 0
-        let scale: CGFloat = scrollingTitle == nil ? 1 : 1.55
-        let words = min(scale, 1.15)
-        let height = (conducting ? 80 : 94) * scale
-        // Where he stands: his right edge this far in from the card's, his top this far from
-        // under the title (above it, under a scrolling title, rising up beside it).
-        let trailing: CGFloat = scrollingTitle == nil ? 56 : 29
-        let gazzaTop: CGFloat = scrollingTitle == nil ? 6 : -20
-        let wordsTop: CGFloat = scrollingTitle == nil ? 40 : 20
-        // The line leaves from just above the last letter of the review's first line and
-        // stops short of his beak's tip, which the picture has a sixteenth of the way down
-        // and a fifth of the way in. (Not under it, at his chin: a Christmas beard fills
-        // that.) Both ends in the words' own frame.
-        let wordsWidth = (metrics.compact ? 140 : 155) * words
-        let gap = 21 * words * 6 / 26
-        let lines = 2 * 21 * words * 28 / 26
-        let beak = gazzaTop + height * 0.06 - wordsTop
-        let reach = 6 + height * 0.703 * 0.2 + 14
-        // Room between his words and him: more while conducting, where the line has to stop
-        // at the edge of his picture.
-        let spacing: CGFloat = conducting ? 30 : 6
-        // Where the line leaves the words, from their top: just above the end of the first
-        // line, or conducting, past its end and a little lower. (The ends below were tuned
-        // from 6 above the words, hence the 6.)
-        let from = conducting ? CGPoint(x: wordsWidth + 14, y: 20) : CGPoint(x: wordsWidth - 6, y: 0)
-        // Conducting, his raised wing and baton are between his words and his beak, so the
-        // line stops at the picture's edge, short of the baton's tip, a tenth of the way down.
-        let to = conducting
-            ? CGPoint(x: wordsWidth + spacing - 4, y: gazzaTop + 94 * scale - height - wordsTop + height * 0.1)
-            : CGPoint(x: wordsWidth + gap + reach * 0.55 - 8,
-                      y: lines * 0.45 + (beak + 6 - lines * 0.45) * 0.55 - 20)
-        return ZStack(alignment: .topLeading) {
-            HStack(alignment: .top, spacing: spacing) {
-                GazzaSpeech(text: CompletedGazza.review(count), size: 21 * words,
-                            pointer: SpeechPointer(at: (from.x - gap) / wordsWidth,
-                                                   to: CGSize(width: to.x - from.x, height: to.y + 6 - from.y),
-                                                   bow: -3, beside: from.y / lines),
-                            // Flush right, so the line leaves from the words' end.
-                            flushRight: true)
-                    .frame(width: wordsWidth)
-                    .padding(.top, wordsTop)
-                ReferenceGazza(asset: conducting ? "GazzaConductor" : "GazzaBouquet")
-                    .frame(height: height)
-                    // As tall a stage either way, so he stands on the card.
-                    .padding(.top, gazzaTop + 94 * scale - height)
-            }
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .padding(.trailing, trailing)
-        }
-        .padding(.bottom, -GazzaTaskPortrait.cardOverlap)
-    }
-
     /// Where the header would have put it: 17 under the wordmark (the page's header ends
     /// there, past the fade), 6 over the content.
     @ViewBuilder private var pageTitle: some View {
@@ -218,7 +143,7 @@ struct CompletedContent: View {
         }
     }
 
-    /// The last seven days as a chart, on the card Gazza perches on. Today's finished tasks
+    /// The last seven days as a chart, on a card. Today's finished tasks
     /// are listed below it, in `todayList`.
     private var week: some View {
         WeekChart(days: WeekChart.days(in: store), compact: metrics.compact, calendar: store.calendar)
@@ -264,7 +189,6 @@ struct AllDaysContent: View {
                 if let onOpenSeason { SeasonLinks(open: onOpenSeason) }
                 HistoryList(days: store.earlierDays, calendar: store.calendar,
                             rowHeight: metrics.compact ? 40 : 50, open: onOpenDay)
-                ReferenceGazza(asset: "GazzaLounging").frame(height: 110)
             }
             .padding(.horizontal, metrics.inset)
             .padding(.top, 24)
@@ -274,7 +198,7 @@ struct AllDaysContent: View {
     }
 }
 
-/// One past day's finished tasks, on a card over Gazza.
+/// One past day's finished tasks, on a card.
 struct DayContent: View {
     let day: ArchiveDay
     let metrics: CompletedMetrics
@@ -283,15 +207,14 @@ struct DayContent: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                ArchiveSpot(compact: metrics.compact)
                 // Looked up afresh, so a task reopened here leaves the list.
                 FinishedList(items: store.archiveDay(day.day)?.items ?? [], metrics: metrics)
                     .padding(.horizontal, metrics.compact ? 10 : 14)
                     .padding(.vertical, 6)
                     .notebookCard(tilted: false)
-                    .overGazza()
             }
             .padding(.horizontal, metrics.inset)
+            .padding(.top, 20)
             .padding(.bottom, 28)
         }
         .scrollIndicators(metrics.scrollIndicators)

@@ -32,8 +32,7 @@ struct MacSubpage: View {
                 case .season(let year): SeasonContent(year: year, metrics: .mac(inset: MacPage.inset))
                 case .settings: MacSettingsPage()
                 case .advanced: MacAdvancedPage()
-                case .later: MacLaterPage()
-                case .focus: EmptyView()  // PanelRootView shows the timer on its own
+                case .later, .focus: EmptyView()  // PanelRootView shows these on its own
                 }
             }
             .fadesUnderHeader(height: titleScrolls ? HeaderFade.underWordmark : HeaderFade.height)
@@ -41,7 +40,7 @@ struct MacSubpage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
-    /// Completed sets its title in its own content, beside Gazza, as on the iPhone and the Duo.
+    /// Completed sets its title in its own content, as on the iPhone and the Duo.
     private var titleScrolls: Bool { route == .completedTasks }
 
     private func goBack() {
@@ -116,20 +115,6 @@ private struct DayPage: View {
         if let day = store.archiveDay(date) {
             DayContent(day: day, metrics: .mac(inset: MacPage.inset))
         }
-    }
-}
-
-// MARK: - Later
-
-private struct MacLaterPage: View {
-    var body: some View {
-        ScrollView {
-            LaterList()
-                .padding(.horizontal, MacPage.inset)
-                .padding(.top, 16)
-                .padding(.bottom, 28)
-        }
-        .scrollIndicators(.never)
     }
 }
 

@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Today: compact Gazza overture, a taped paper Up Next card, and the original task controls.
+/// Today: the title, a taped paper Up Next card, and the original task controls.
 struct TodayView: View {
     @Environment(FinitoStore.self) var store
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -110,6 +110,9 @@ struct TodayView: View {
     @State var dragMoved = false
     /// The held task's menu, open from the hold until a choice, a tap elsewhere or a drag.
     @State var heldMenu: HeldMenu?
+    /// Another task held while a menu was open: the press began on the menu's backdrop, which
+    /// stays until it ends, or the drag would lose its finger.
+    @State var pressedThroughMenu = false
     @State var dragPointX: CGFloat = 0
     /// The left page, opened up: a task let go over it is finished.
     @State var donePageBox = FrameBox()
@@ -202,8 +205,9 @@ struct TodayView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $openDay) { ArchiveDayView(day: $0) }
             .navigationDestination(isPresented: $showAllDays) { AllDaysView() }
-            // Where the column turns pages, Trash and Settings are pages of the book instead.
-            .navigationDestination(isPresented: pushesTrash) { TrashView() }
+            // A quick look in the bin: it slides up from the bottom, where the bin is. Where the
+            // column turns pages, Trash and Settings are pages of the book instead.
+            .sheet(isPresented: pushesTrash) { TrashView(inSheet: true) }
         }
         // The page curl lies over the pages, under the column.
         .overlay { if hasSidebar { paperGrain } }
@@ -264,7 +268,7 @@ struct TodayView: View {
         }
         .onChange(of: store.tasks.isEmpty) { _, empty in
             // The last task finished with the typing row still up: the row would hold the
-            // list (and Gazza's overture) up instead of the cleared workbench. Closing the
+            // list up instead of the cleared workbench. Closing the
             // field is as tapping away: anything typed is kept.
             // The keyboard goes first, while the list that follows it is still here to hear.
             guard empty && drafting else { return }
@@ -325,7 +329,7 @@ struct TodayView: View {
             header
             HStack(spacing: 0) {
                 if isSpread {
-                    GazzaPage(reaction: reaction, scene: gazzaScene, inset: inset, isDropTarget: overDonePage,
+                    GazzaPage(reaction: reaction, cleared: isDayCleared, inset: inset, isDropTarget: overDonePage,
                               doneFrames: doneFrames, carriedID: carriedDone?.item.id,
                               onTapGazza: { finisher.gazza.anotherLine() })
                         .modifier(TaskReorderPress.Attach(canBegin: { finishedItem(at: $0) != nil }, onPress: carryFinished))

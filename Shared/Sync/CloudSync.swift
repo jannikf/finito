@@ -87,7 +87,13 @@ final class CloudSync {
             database: container.sharedCloudDatabase, stateSerialization: state.sharedEngine, delegate: self))
         store.onLocalChange = { [weak self] changes in self?.enqueue(changes) }
         log.notice("CloudKit environment: \(CloudEnvironment.current.rawValue, privacy: .public)")
-        if firstRun {
+        if firstRun, Self.syncedWithOtherEnvironment(stateURL: stateURL) {
+            // The local records came from the other iCloud environment (an Xcode build, then a
+            // release one, on the same device). Uploading them would copy test data into this
+            // one, so drop them and take this environment's records instead.
+            log.notice("First run after the other environment: dropping \(self.store.allRecordIDs.count) local records")
+            store.applyRemote(saved: [], deleted: store.allRecordIDs)
+        } else if firstRun {
             log.notice("First run: uploading \(self.store.allRecordIDs.count) local records")
             enqueueEverything()
         }
@@ -95,6 +101,14 @@ final class CloudSync {
             await refreshAccountStatus()
             await refreshShare()
         }
+    }
+
+    /// Whether this device has synced with the other CloudKit environment, so its local records
+    /// belong there. The other environment's state file sits beside this one.
+    static func syncedWithOtherEnvironment(stateURL: URL, current: CloudEnvironment = .current) -> Bool {
+        let other: CloudEnvironment = current == .production ? .development : .production
+        let otherURL = stateURL.deletingLastPathComponent().appendingPathComponent(other.stateFileName)
+        return otherURL != stateURL && FileManager.default.fileExists(atPath: otherURL.path)
     }
 
     /// Pull the latest from iCloud (on launch, foreground, panel open, push).
