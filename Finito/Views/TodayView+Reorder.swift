@@ -106,7 +106,7 @@ extension TodayView {
         // The way through the list: the aim's own movement plus however far the list has
         // scrolled under it since the lift.
         let moved = current.track(carry.aimY - dragStartY + carry.scroll - current.stackTop,
-                                  order: store.tasks.map(\.id))
+                                  order: store.tasks.map(\.id), keepsUpNext: carry.scrollsUp)
         dragPointY = carry.point.y
         dragScroll = carry.scroll
         if moved {

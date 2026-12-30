@@ -18,6 +18,9 @@ enum TaskReorderPress {
         var aimY: CGFloat
         /// How far the list is scrolled.
         var scroll: CGFloat
+        /// Held at the top edge with more of the list above. Taking Up Next's place while its
+        /// card is half out of sight would make the list jump back down.
+        var scrollsUp = false
     }
 
     static var isAvailable: Bool {
@@ -213,15 +216,17 @@ enum TaskReorderPress {
         /// first visible row would make the list hold those rows still and undo the scrolling.
         private var carry: Carry {
             var aim = point.y
+            var scrollsUp = false
             if let list = scrollView {
                 let visible = list.convert(list.bounds, to: nil)
                 if aim < visible.minY + Self.edge, list.contentOffset.y > Self.lowest(list) + 0.5 {
                     aim = visible.minY + Self.edge
+                    scrollsUp = true
                 } else if aim > visible.maxY - Self.edge, list.contentOffset.y < Self.highest(list) - 0.5 {
                     aim = visible.maxY - Self.edge
                 }
             }
-            return Carry(point: point, aimY: aim, scroll: offset)
+            return Carry(point: point, aimY: aim, scroll: offset, scrollsUp: scrollsUp)
         }
 
         @objc private func step(_ link: CADisplayLink) {
